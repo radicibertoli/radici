@@ -236,3 +236,4 @@ async function rdReact(fid, photo_id, uid, emoji) {
   if (!emoji) { sbCheck(await sb.from('photo_reactions').delete().eq('photo_id', photo_id).eq('user_id', uid)); return; }
   sbCheck(await sb.from('photo_reactions').upsert({ photo_id, user_id: uid, family_id: fid, emoji }, { onConflict: 'photo_id,user_id' }));
 }
+async function rdReadNoteIds(ids) { if (ids.length) sbCheck(await sb.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids)); }
