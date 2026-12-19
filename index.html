@@ -588,9 +588,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=61"></script>
+<script src="i18n.js?v=62"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=61"></script>
+<script src="radici-data.js?v=62"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1361,7 +1361,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v61 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v62 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2542,6 +2542,8 @@ const RS={
  fr:{you:'Toi',how:'Étape par étape',is:'est',was:'était',all:(b,a)=>`Voici comment ${b} est lié(e) à ${a}`,youO:'toi',bro:'frères',sis:'sœurs',bs:'frère et sœur',tap:'Touche un visage pour le voir dans l’arbre'},
  ar:{you:'أنت',how:'خطوة بخطوة',all:(b,a)=>`هكذا ترتبط العائلة بين ${b} و${a}`,youO:'بينك',bro:'أخوان',sis:'أختان',bs:'أخ وأخت',tap:'اضغط على أي وجه لتراه في الشجرة'},
  it:{you:'Tu',how:'Passo dopo passo',is:'è',was:'era',all:(b,a)=>`Ecco come ${b} è imparentato/a con ${a}`,youO:'te',bro:'fratelli',sis:'sorelle',bs:'fratello e sorella',tap:'Tocca un volto per vederlo nell’albero'}};
+let RDUP=new Set();
+const rN=id=>{const p=P[id],f=p.first||name(p),y=yr(p.born);return esc(f)+(RDUP.has(f)&&y?` (${y})`:'')};
 const sxI=s=>s==='M'?0:s==='F'?1:2;
 const rw=t=>RW[RLG][t.k][sxI(t.s)];
 const VOW=/^[aeiouhéèêàâîôûœ]/i;
@@ -2581,13 +2583,13 @@ function rOf(o,tK,tM,M){ /* "the brother of your dad, Sandro" */
  return `the ${rw(tK)} of ${np}, ${M}`}
 function rPair(a,b){const S=RS[RLG];return a==='M'&&b==='M'?S.bro:a==='F'&&b==='F'?S.sis:S.bs}
 function rCou(o,K,X,Y){ /* her mum, Rita, and your dad, Sandro, are brother and sister */
- const tX={k:'up1',s:P[X].sex},tY={k:'up1',s:P[Y].sex},xn=`<b>${esc(P[X].first||name(P[X]))}</b>`,yn=`<b>${esc(P[Y].first||name(P[Y]))}</b>`,pr=rPair(P[X].sex,P[Y].sex),ks=P[K].sex;
+ const tX={k:'up1',s:P[X].sex},tY={k:'up1',s:P[Y].sex},xn=`<b>${rN(X)}</b>`,yn=`<b>${rN(Y)}</b>`,pr=rPair(P[X].sex,P[Y].sex),ks=P[K].sex;
  if(RLG==='ar')return `${ar3(tX,ks)} ${xn} و${o.you?arY(tY,'nom'):arC(tY,'nom')+' '+o.name} ${yn} ${pr}`;
  if(RLG==='fr')return `${tX.s==='F'?'sa':'son'} ${rw(tX)}, ${xn}, et ${rNP(o,[tY])}, ${yn}, sont ${pr}`;
  if(RLG==='it')return `${tX.s==='F'?'sua':'suo'} ${rw(tX)}, ${xn}, e ${rNP(o,[tY])}, ${yn}, sono ${pr}`;
  return `${ks==='F'?'her':ks==='M'?'his':'their'} ${rw(tX)}, ${xn}, and ${rNP(o,[tY])}, ${yn}, are ${pr}`}
 function rSame(o,K,M){ /* half siblings: the same dad, Sandro */
- const t={k:'up1',s:P[M].sex},m=`<b>${esc(P[M].first||name(P[M]))}</b>`,k=`<b>${esc(P[K].first||name(P[K]))}</b>`;
+ const t={k:'up1',s:P[M].sex},m=`<b>${rN(M)}</b>`,k=`<b>${rN(K)}</b>`;
  if(RLG==='ar')return `${o.you?'لديكما':`لدى ${o.name} و${k}`} ${t.s==='F'?'الأم':'الأب'} نفسه، ${m}`.replace('نفسه، ',t.s==='F'?'نفسها، ':'نفسه، ');
  if(RLG==='fr')return `${o.you?'vous avez':`${o.name} et ${k} ont`} ${t.s==='F'?'la même':'le même'} ${rw(t)}, ${m}`;
  if(RLG==='it')return `${o.you?'avete':`${o.name} e ${k} hanno`} ${t.s==='F'?'la stessa':'lo stesso'} ${rw(t)}, ${m}`;
@@ -2601,8 +2603,8 @@ const rCap=s=>s.replace(/^(<[^>]+>)?(.)/,(m,a,c)=>(a||'')+c.toUpperCase());
 function relHops(path){const h=[];for(let i=0;i+1<path.length;i++){const x=path[i],y=path[i+1];h.push(parentsOf(x).includes(y)?'p':childrenOf(x).includes(y)?'c':'s')}return h}
 const RPAT={s:'sp',p:'up1',pp:'up2',c:'down1',cc:'down2',pc:'sib',ppc:'unc',pcc:'nep',ppcc:'cou'};
 /* split the path into short, everyday links (dad, grandma, brother, uncle, nephew, cousin, partner) */
-function relSegs(path,hops){const segs=[];let i=0;
- while(i<hops.length){let L=Math.min(4,hops.length-i);while(L>1&&!RPAT[hops.slice(i,i+L).join('')])L--;
+function relSegs(path,hops){const segs=[];let i=0;const line=hops.length>=3&&(hops.every(h=>h==='p')||hops.every(h=>h==='c'));
+ while(i<hops.length){let L=Math.min(4,hops.length-i);if(line)L=1;while(L>1&&!RPAT[hops.slice(i,i+L).join('')])L--;
   const n=path.slice(i,i+L+1),Y=n[n.length-1],X=n[0];let k=RPAT[hops.slice(i,i+L).join('')];const t={k,s:P[Y].sex};
   if(k==='sp'){const u=unionBetween(X,Y);if(u&&u.divorced)t.k='exsp'}
   if(k==='sib'){const a=parentsOf(X),b=parentsOf(Y);if(a.length!==b.length||a.some(z=>!b.includes(z)))t.k='hsib'}
@@ -2611,7 +2613,7 @@ function relSegs(path,hops){const segs=[];let i=0;
   if(k==='cou'){t.side=P[n[1]].sex==='F'?'m':'f';t.via=P[n[3]].sex}
   segs.push({n,X,Y,t});i+=L}
  return segs}
-function relWhy(o,sg){const n=sg.n,nm=id=>`<b>${esc(P[id].first||name(P[id]))}</b>`;switch(sg.t.k){
+function relWhy(o,sg){const n=sg.n,nm=id=>`<b>${rN(id)}</b>`;switch(sg.t.k){
  case'up2':return rOf(o,{k:'up1',s:P[sg.Y].sex},{k:'up1',s:P[n[1]].sex},nm(n[1]));
  case'down2':return rOf(o,{k:'down1',s:P[sg.Y].sex},{k:'down1',s:P[n[1]].sex},nm(n[1]));
  case'unc':return rOf(o,{k:'sib',s:P[sg.Y].sex},{k:'up1',s:P[n[1]].sex},nm(n[1]));
@@ -2620,15 +2622,15 @@ function relWhy(o,sg){const n=sg.n,nm=id=>`<b>${esc(P[id].first||name(P[id]))}</
  case'hsib':return rSame(o,sg.Y,n[1])}
  return ''}
 function relFriendly(a,b){const me=(myPerson()||{}).id;const path=pathBetween(a,b);if(!path||path.length<2)return null;
- const hops=relHops(path),segs=relSegs(path,hops);
- const own=id=>id===a&&a===me?{you:1}:{name:`<b>${esc(P[id].first||name(P[id]))}</b>`};
+ const hops=relHops(path),segs=relSegs(path,hops);{const c={};path.forEach(id=>{const f=P[id].first||name(P[id]);c[f]=(c[f]||0)+1});RDUP=new Set(Object.keys(c).filter(k=>c[k]>1))}
+ const own=id=>id===a&&a===me?{you:1}:{name:`<b>${rN(id)}</b>`};
  const oA=own(a);
- const allP=hops.every(h=>h==='p'),allC=hops.every(h=>h==='c'),gn=hops.length,Bn=`<b>${esc(P[b].first||name(P[b]))}</b>`,dd=P[b].died;
+ const allP=hops.every(h=>h==='p'),allC=hops.every(h=>h==='c'),gn=hops.length,Bn=`<b>${rN(b)}</b>`,dd=P[b].died;
  const line=(allP||allC)&&gn>=3?({en:o=>`${Bn} ${dd?'was':'is'} ${o.you?'your':o.name+'’s'} ${allP?`ancestor, ${gn} generations back`:`descendant, ${gn} generations down`}`,
    fr:o=>`${Bn} ${dd?'était':'est'} ${allP?(o.you?'ton ancêtre':"l'ancêtre "+frDeN(o.name)):(o.you?'ton descendant':'le descendant '+frDeN(o.name))}, ${gn} générations plus ${allP?'haut':'bas'}`,
    it:o=>`${Bn} ${dd?'era':'è'} ${o.you?(allP?'un tuo antenato':'un tuo discendente'):(allP?'un antenato di ':'un discendente di ')+o.name}, ${allP?`${gn} generazioni prima`:`${gn} generazioni dopo`}`,
    ar:o=>`${Bn} ${allP?'من أجداد':'من أحفاد'}${o.you?'ك':' '+o.name}، ${allP?'قبل':'بعد'} ${gn} أجيال`})[RLG](oA):null;
- let head=line?line:segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${esc(P[b].first||name(P[b]))}</b>`,oA.you?RS[RLG].youO:oA.name);
+ let head=line?line:segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name);
  const steps=segs.map(sg=>{const w=relWhy(own(sg.X),sg);return {id:sg.Y,html:rIs(sg.Y,rNP(own(sg.X),[sg.t]))+(w?rCol()+w:'')+'.'}}).reverse();
  /* label under each face: how that person is related to the first one */
  const labels=path.map((id,i)=>{if(!i)return oA.you?RS[RLG].you:'';const sg=relSegs(path.slice(0,i+1),hops.slice(0,i));return sg.length<=2?rCap(rNP(oA,sg.map(s=>s.t))).replace(/<[^>]+>/g,''):''});
