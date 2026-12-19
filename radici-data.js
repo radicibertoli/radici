@@ -282,7 +282,7 @@ async function rdRemoveGroupPerson(gid, pid) { sbCheck(await sb.from('chat_group
 /* ---------- profiles: avatar + short bio ---------- */
 async function rdProfiles(ids) {
   if (!ids.length) return [];
-  return sbCheck(await sb.from('profiles').select('id,display_name,avatar,bio').in('id', ids)) || [];
+  return sbCheck(await sb.from('profiles').select('id,display_name,avatar,bio,about').in('id', ids)) || [];
 }
 async function rdSaveProfile(me, fields) {
   const r = sbCheck(await sb.from('profiles').update(fields).eq('id', me).select('id'));

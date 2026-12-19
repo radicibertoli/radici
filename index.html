@@ -586,9 +586,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=47"></script>
+<script src="i18n.js?v=48"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=47"></script>
+<script src="radici-data.js?v=48"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -726,7 +726,9 @@ async function openTree(id){
 $('#homeBtn').addEventListener('click',()=>{unsub.forEach(f=>f());unsub=[];stopChat();lsSet('ft.last','');showHome(false)});
 
 function isManager(){return tree&&(tree.ownerId===me||(tree.helpers||[]).includes(me))}
-function canEditP(p){return isManager()||(tree&&tree.selfEdit&&p&&p.claimedBy===me)}
+function isMinor(p){if(!p||p.died)return false;if(p.tooYoung)return true;const y=yr(p.born);return !!y&&y>new Date().getFullYear()-18}
+function isMyKid(p){const mp=myPerson();return !!(mp&&p&&Array.isArray(p.parents)&&p.parents.includes(mp.id)&&isMinor(p))}
+function canEditP(p){return isManager()||(tree&&tree.selfEdit&&p&&p.claimedBy===me)||isMyKid(p)}
 const myPerson=()=>Object.values(P).find(p=>p.claimedBy===me);
 
 /* ---------- graph ---------- */
@@ -1349,7 +1351,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v47 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v48 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2078,7 +2080,7 @@ $('#sheet').addEventListener('input',e=>{const st=sheetState;if(!st||st.kind!=='
 /* leaving without saving puts your saved colours back */
 {const cs=closeSheet;closeSheet=function(){if(sheetState&&sheetState.kind==='account')rdApplyTheme(myTheme());cs()}}
 /* your colours follow your account to other devices */
-function themeFromAccount(u){const t=u&&u.user_metadata&&u.user_metadata.theme;if(!t)return;try{if(localStorage.getItem('rd.theme')!==JSON.stringify(t)){localStorage.setItem('rd.theme',JSON.stringify(t));rdApplyTheme(t)}}catch(e){}}
+function themeFromAccount(u){if(!u)return;const t=u.user_metadata&&u.user_metadata.theme;if(!t){try{if(localStorage.getItem('rd.theme')||localStorage.getItem('rd.look')){localStorage.removeItem('rd.theme');localStorage.removeItem('rd.look');rdApplyTheme(null)}}catch(e){}return}try{if(localStorage.getItem('rd.theme')!==JSON.stringify(t)){localStorage.setItem('rd.theme',JSON.stringify(t));rdApplyTheme(t)}}catch(e){}}
 
 /* ---------- little numbers on the Calendar and Memories tabs ---------- */
 const isPhotoNote=n=>!!n.photo_id||/^photo_/.test(n.kind||'');
@@ -2094,29 +2096,44 @@ async function readNotesOf(photo){const ids=NOTES.filter(n=>!n.read_at&&isPhotoN
 {const ml=memLoad;memLoad=async function(){await ml();navBadges()}}
 
 /* ---------- avatar maker (a little cartoon of yourself, saved in profiles.avatar) ---------- */
-const AV_DEF={body:'boy',size:'m',height:'m',skin:'#e9b48c',eyes:'#5b3a1e',hair:'crop',hairColor:'#3a2618',top:'tshirt',topColor:'#3d7fc6',bottom:'jeans',bottomColor:'#2f4a7a',socks:'#ffffff',shoes:'sneakers',shoeColor:'#2b2b2b',glasses:false};
-const AV_SKIN=['#fde4d0','#f5cfae','#e9b48c','#d6a074','#c08552','#9a6339','#73462a','#4e2e1b'];
-const AV_EYES=['#5b3a1e','#2b1a0e','#3b6fb6','#4f8a43','#8a6a2e','#6f7f8f'];
+const AV_DEF={body:'boy',size:'m',height:'m',skin:'#e9b48c',eyes:'#5b3a1e',hair:'crop',hairColor:'#3a2618',top:'tshirt',topColor:'#3d7fc6',bottom:'jeans',bottomColor:'#2f4a7a',socks:'#ffffff',shoes:'sneakers',shoeColor:'#2b2b2b',glasses:false,eyeShape:'round',brows:'soft',mouth:'smile',lipColor:'#c9545a',beard:'none',freckles:false,blush:true,earrings:'none',specs:'none',hat:'none',hatColor:'#d64545',necklace:'none',pattern:'plain',patColor:'#ffffff'};
+const AV_SKIN=['#ffeee2','#fde4d0','#f5cfae','#ecc29c','#e9b48c','#d6a074','#c08552','#b0703f','#9a6339','#73462a','#4e2e1b','#3b2214'];
+const AV_EYES=['#5b3a1e','#2b1a0e','#9a7b4f','#3b6fb6','#2f5f7a','#4f8a43','#8a6a2e','#6f7f8f']
+const AV_LIPS=['#c9545a','#e0707a','#a8323e','#d98c8c','#8e3b5c','#f2a0a0','#b5653f'];
 const AV_HAIRC=['#1b1310','#3a2618','#6b4226','#a0662f','#d9a55b','#f1d38a','#b5452b','#8c8c8c','#f2f2f2','#d64f9a','#3c6fd6','#46a36b'];
 const AV_CLOTH=['#ffffff','#1f1f1f','#8b8f96','#2f4a7a','#3d7fc6','#86c5f0','#2e7d4f','#9bd17a','#f2c94c','#f2994a','#d64545','#e889b5','#8e5bd6','#8b5a2b','#efe4cf','#14213d'];
-const AV_HAIR_BOY=[['crop','Short crop'],['sidepart','Side part'],['spiky','Spiky'],['buzz','Buzz cut'],['curlytop','Curly top'],['medium','Medium'],['afro','Afro'],['manbun','Man bun'],['longboy','Long'],['bald','Bald']];
-const AV_HAIR_GIRL=[['longstraight','Long straight'],['wavy','Long wavy'],['ponytail','Ponytail'],['bun','Top bun'],['bob','Bob'],['braids','Braids'],['curlylong','Long curly'],['pixie','Pixie cut'],['puffs','Two puffs'],['halfup','Half up']];
+const AV_HAIR_BOY=[['crop','Short crop'],['sidepart','Side part'],['spiky','Spiky'],['buzz','Buzz cut'],['curlytop','Curly top'],['medium','Medium'],['afro','Afro'],['manbun','Man bun'],['longboy','Long'],['quiff','Quiff'],['mohawk','Mohawk'],['waves','Waves'],['bald','Bald']];
+const AV_HAIR_GIRL=[['longstraight','Long straight'],['wavy','Long wavy'],['ponytail','Ponytail'],['bun','Top bun'],['bob','Bob'],['braids','Braids'],['curlylong','Long curly'],['pixie','Pixie cut'],['puffs','Two puffs'],['halfup','Half up'],['pigtails','Pigtails'],['sidesweep','Side fringe']];
 const AV_OPTS={
   body:[['boy','Boy'],['girl','Girl']],size:[['s','Slim'],['m','Medium'],['l','Big']],height:[['s','Short'],['m','Medium'],['l','Tall']],
   hair:[...AV_HAIR_BOY,...AV_HAIR_GIRL],
-  top:[['tshirt','T-shirt'],['shirt','Shirt'],['hoodie','Hoodie'],['sweater','Sweater'],['tank','Tank top'],['dress','Dress']],
-  bottom:[['jeans','Jeans'],['trousers','Trousers'],['sweatpants','Sweatpants'],['shorts','Shorts'],['skirt','Skirt']],
-  shoes:[['sneakers','Sneakers'],['boots','Boots'],['flats','Flat shoes'],['sandals','Sandals']]};
+  top:[['tshirt','T-shirt'],['shirt','Shirt'],['polo','Polo'],['hoodie','Hoodie'],['sweater','Sweater'],['jacket','Jacket'],['jersey','Football shirt'],['blouse','Blouse'],['tank','Tank top'],['dress','Dress']],
+  bottom:[['jeans','Jeans'],['trousers','Trousers'],['cargo','Cargo trousers'],['sweatpants','Sweatpants'],['leggings','Leggings'],['shorts','Shorts'],['skirt','Skirt'],['maxiskirt','Long skirt']],
+  shoes:[['sneakers','Sneakers'],['hightops','High-tops'],['boots','Boots'],['flats','Flat shoes'],['heels','Heels'],['sandals','Sandals']],
+  eyeShape:[['round','Round'],['big','Big'],['almond','Almond'],['sleepy','Sleepy'],['happy','Happy'],['wink','Wink']],
+  brows:[['soft','Soft'],['straight','Straight'],['thick','Thick'],['arched','Arched'],['raised','Raised'],['angry','Cross']],
+  mouth:[['smile','Smile'],['lips','Lips'],['grin','Big smile'],['laugh','Laughing'],['smirk','Smirk'],['neutral','Calm'],['surprised','Surprised'],['tongue','Tongue out']],
+  beard:[['none','None'],['stubble','Stubble'],['mustache','Moustache'],['goatee','Goatee'],['full','Full beard']],
+  earrings:[['none','None'],['studs','Studs'],['hoops','Hoops'],['drops','Drops']],
+  specs:[['none','None'],['classic','Classic'],['round','Round'],['square','Square'],['sun','Sunglasses']],
+  hat:[['none','None'],['cap','Cap'],['beanie','Beanie'],['headband','Headband'],['bow','Bow'],['flowers','Flower crown'],['scarf','Headscarf']],
+  necklace:[['none','None'],['chain','Chain'],['pearls','Pearls'],['pendant','Pendant']],
+  pattern:[['plain','Plain'],['stripes','Stripes'],['dots','Dots'],['check','Checks']]};
 const AV_OLDHAIR={short:'crop',curly:'curlytop',long:'longstraight'};
 function avShade(c,k){const n=parseInt(String(c).slice(1),16);if(isNaN(n))return c;let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
-function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object')for(const k in AV_DEF){let v=a[k];if(v==null)continue;if(k==='hair'&&AV_OLDHAIR[v])v=AV_OLDHAIR[v];
+function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object'&&a.glasses===true&&!a.specs)o.specs='classic';if(a&&typeof a==='object')for(const k in AV_DEF){let v=a[k];if(v==null)continue;if(k==='hair'&&AV_OLDHAIR[v])v=AV_OLDHAIR[v];
   if(typeof AV_DEF[k]==='boolean')o[k]=!!v;else if(/^#[0-9a-f]{6}$/i.test(String(v))&&String(AV_DEF[k]).startsWith('#'))o[k]=String(v);else if(AV_OPTS[k]&&AV_OPTS[k].some(x=>x[0]===v))o[k]=v}return o}
 function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl',uid='av'+Math.random().toString(36).slice(2,7);
   const w={s:.88,m:1,l:1.2}[a.size],hl={s:.82,m:1,l:1.16}[a.height];
   const yN=104,yS=124,yW=192,crotch=214,ank=crotch+Math.round(64*hl),yF=ank+12,H=yF+14;
   const sh=(girl?33:38)*w,wa=(girl?24:30)*w,hp=(girl?32:30)*w;
   const sk=a.skin,skD=avShade(sk,-.13),skDD=avShade(sk,-.25),hc=a.hairColor,hcD=avShade(hc,-.28),hcL=avShade(hc,.22),tc=a.topColor,tcD=avShade(tc,-.16),bc=a.bottomColor,bcD=avShade(bc,-.2),bcL=avShade(bc,.12);
-  const dress=a.top==='dress',bot=dress?'none':a.bottom;let s='';
+  const dress=a.top==='dress',bot=dress?'none':a.bottom,scarf=a.hat==='scarf';let s='',defs='';
+  const pc=a.patColor,pid=uid+'p';
+  if(a.pattern==='stripes')defs+=`<pattern id="${pid}" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="4" fill="${pc}"/></pattern>`;
+  if(a.pattern==='dots')defs+=`<pattern id="${pid}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="${pc}"/></pattern>`;
+  if(a.pattern==='check')defs+=`<pattern id="${pid}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="8" height="16" fill="${pc}" opacity=".5"/><rect width="16" height="8" fill="${pc}" opacity=".5"/></pattern>`;
+  const pat=d=>a.pattern!=='plain'?`<path d="${d}" fill="url(#${pid})" opacity=".6"/>`:'';
   // ---- hair that sits behind the head/body
   const backs={
     longstraight:`<path d="M${cx-42} 70 C${cx-46} 120 ${cx-44} 160 ${cx-38} 176 L${cx+38} 176 C${cx+44} 160 ${cx+46} 120 ${cx+42} 70 Z" fill="${hcD}"/>`,
@@ -2128,40 +2145,47 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
     afro:`<path d="M${cx} 8 C${cx+40} 6 ${cx+62} 30 ${cx+60} 64 C${cx+62} 96 ${cx+44} 112 ${cx+36} 104 L${cx-36} 104 C${cx-44} 112 ${cx-62} 96 ${cx-60} 64 C${cx-62} 30 ${cx-40} 6 ${cx} 8 Z" fill="${hc}"/>`,
     puffs:`<circle cx="${cx-40}" cy="30" r="22" fill="${hc}"/><circle cx="${cx+40}" cy="30" r="22" fill="${hc}"/>`,
     longboy:`<path d="M${cx-42} 70 C${cx-46} 104 ${cx-44} 126 ${cx-38} 134 L${cx+38} 134 C${cx+44} 126 ${cx+46} 104 ${cx+42} 70 Z" fill="${hcD}"/>`,
-    manbun:`<circle cx="${cx}" cy="22" r="14" fill="${hc}"/>`,bun:`<circle cx="${cx}" cy="18" r="18" fill="${hc}"/><path d="M${cx-12} 12 q12 -8 24 0" stroke="${hcL}" stroke-width="3" fill="none"/>`};
-  s+=backs[a.hair]||'';
+    manbun:`<circle cx="${cx}" cy="22" r="14" fill="${hc}"/>`,
+    sidesweep:`<path d="M${cx-42} 70 C${cx-46} 120 ${cx-44} 160 ${cx-38} 176 L${cx+38} 176 C${cx+44} 160 ${cx+46} 120 ${cx+42} 70 Z" fill="${hcD}"/>`,
+    pigtails:[-1,1].map(sd=>`<path d="M${cx+sd*34} 58 C${cx+sd*70} 64 ${cx+sd*66} 112 ${cx+sd*54} 146 C${cx+sd*50} 154 ${cx+sd*42} 152 ${cx+sd*44} 142 C${cx+sd*52} 112 ${cx+sd*50} 84 ${cx+sd*30} 70 Z" fill="${hc}"/>`).join(''),bun:`<circle cx="${cx}" cy="18" r="18" fill="${hc}"/><path d="M${cx-12} 12 q12 -8 24 0" stroke="${hcL}" stroke-width="3" fill="none"/>`};
+  if(!scarf)s+=backs[a.hair]||'';
   // ---- legs (skin) and the shape of each leg
   const leg=(side,yTop,yBot,inset)=>{const o=side*hp,i=side*1.5;return `M${cx+o} ${yTop} L${cx+i} ${yTop} L${cx+i+side*2} ${yBot} L${cx+o-side*inset} ${yBot} Z`};
   s+=`<path d="${leg(-1,crotch-6,ank,5)}" fill="${sk}"/><path d="${leg(1,crotch-6,ank,5)}" fill="${sk}"/>`;
   // socks + shoes
-  const longB=/jeans|trousers|sweatpants/.test(bot),sockTop=longB?ank-4:ank-14;
+  const longB=/jeans|trousers|sweatpants|cargo|leggings/.test(bot),sockTop=longB?ank-4:ank-14;
   for(const side of[-1,1])s+=`<path d="${leg(side,sockTop,ank+2,5)}" fill="${a.socks}"/>`;
   const shoe=side=>{const c=a.shoeColor,cD=avShade(c,-.3),inX=cx+side*3,outX=cx+side*(hp+4),toeX=cx+side*(hp+10),x0=Math.min(inX,toeX),x1=Math.max(inX,toeX);
     if(a.shoes==='boots')return `<path d="M${cx+side*(hp-4)} ${ank-22} L${inX} ${ank-22} L${inX} ${yF} L${toeX} ${yF} Q${toeX} ${ank-2} ${outX} ${ank-6} L${cx+side*(hp-4)} ${ank-6} Z" fill="${c}"/><rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2" fill="${cD}"/><path d="M${inX} ${ank-18} L${cx+side*(hp-4)} ${ank-18}" stroke="${avShade(c,.25)}" stroke-width="3"/>`;
     if(a.shoes==='sandals')return `<rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2.5" fill="${cD}"/><path d="M${inX} ${ank+4} L${toeX-side*4} ${yF-3} M${outX} ${ank+2} L${inX+side*4} ${yF-3}" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
+    if(a.shoes==='hightops')return `<path d="M${inX} ${ank-14} L${inX} ${yF} L${toeX} ${yF} Q${toeX+side*2} ${ank+2} ${outX} ${ank-4} L${cx+side*(hp-3)} ${ank-14} Z" fill="${c}"/><rect x="${x0}" y="${yF-4}" width="${x1-x0}" height="6" rx="3" fill="#fff"/><circle cx="${cx+side*(hp-6)}" cy="${ank-8}" r="3.2" fill="#fff"/><path d="M${cx+side*6} ${ank-10} l${side*8} 0 M${cx+side*6} ${ank-5} l${side*8} 0" stroke="#fff" stroke-width="1.6"/>`;
+    if(a.shoes==='heels')return `<path d="M${inX} ${ank+3} L${inX} ${yF-1} L${toeX} ${yF+1} Q${toeX+side*1} ${ank+4} ${outX} ${ank+3} Z" fill="${c}"/><rect x="${outX-side*2-1.5}" y="${yF-3}" width="3" height="7" rx="1" fill="${cD}"/>`;
     if(a.shoes==='flats')return `<path d="M${inX} ${ank+4} L${inX} ${yF+1} L${toeX} ${yF+1} Q${toeX+side*1} ${ank+4} ${outX} ${ank+4} Z" fill="${c}"/><circle cx="${(inX+outX)/2}" cy="${ank+6}" r="2" fill="${cD}"/>`;
     return `<path d="M${inX} ${ank-2} L${inX} ${yF} L${toeX} ${yF} Q${toeX+side*2} ${ank+2} ${outX} ${ank-4} Q${cx+side*hp/2} ${ank-8} ${inX} ${ank-2} Z" fill="${c}"/><rect x="${x0}" y="${yF-4}" width="${x1-x0}" height="6" rx="3" fill="#fff"/><path d="M${cx+side*8} ${ank+1} l${side*8} 0 M${cx+side*9} ${ank+5} l${side*8} 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`};
   s+=shoe(-1)+shoe(1);
   // ---- bottoms
   if(bot!=='none'){
-    if(bot==='skirt'){s+=`<path d="M${cx-wa-2} ${yW-4} L${cx+wa+2} ${yW-4} L${cx+hp+16} ${crotch+26} Q${cx} ${crotch+32} ${cx-hp-16} ${crotch+26} Z" fill="${bc}"/><path d="M${cx-hp+2} ${yW+12} L${cx-hp-6} ${crotch+24} M${cx} ${yW+6} L${cx} ${crotch+28} M${cx+hp-2} ${yW+12} L${cx+hp+6} ${crotch+24}" stroke="${bcD}" stroke-width="1.4" opacity=".6"/><rect x="${cx-wa-2}" y="${yW-6}" width="${(wa+2)*2}" height="6" rx="2" fill="${bcD}"/>`}
-    else{const end=bot==='shorts'?crotch+26:ank-(bot==='sweatpants'?0:2);
+    if(bot==='maxiskirt'){s+=`<path d="M${cx-wa-2} ${yW-4} L${cx+wa+2} ${yW-4} L${cx+hp+16} ${ank-4} Q${cx} ${ank+2} ${cx-hp-16} ${ank-4} Z" fill="${bc}"/><path d="M${cx-hp+2} ${yW+14} L${cx-hp-8} ${ank-6} M${cx} ${yW+8} L${cx} ${ank-2} M${cx+hp-2} ${yW+14} L${cx+hp+8} ${ank-6}" stroke="${bcD}" stroke-width="1.4" opacity=".55"/><rect x="${cx-wa-2}" y="${yW-6}" width="${(wa+2)*2}" height="6" rx="2" fill="${bcD}"/>`}
+    else if(bot==='skirt'){s+=`<path d="M${cx-wa-2} ${yW-4} L${cx+wa+2} ${yW-4} L${cx+hp+16} ${crotch+26} Q${cx} ${crotch+32} ${cx-hp-16} ${crotch+26} Z" fill="${bc}"/><path d="M${cx-hp+2} ${yW+12} L${cx-hp-6} ${crotch+24} M${cx} ${yW+6} L${cx} ${crotch+28} M${cx+hp-2} ${yW+12} L${cx+hp+6} ${crotch+24}" stroke="${bcD}" stroke-width="1.4" opacity=".6"/><rect x="${cx-wa-2}" y="${yW-6}" width="${(wa+2)*2}" height="6" rx="2" fill="${bcD}"/>`}
+    else{const end=bot==='shorts'?crotch+26:ank-(bot==='sweatpants'||bot==='leggings'?0:2);
       s+=`<path d="M${cx-hp} ${yW-6} L${cx+hp} ${yW-6} L${cx+hp} ${crotch} L${cx-hp} ${crotch} Z" fill="${bc}"/>`;
       for(const side of[-1,1])s+=`<path d="${leg(side,crotch-2,end,bot==='sweatpants'?2:3)}" fill="${bc}"/>`;
       s+=`<path d="M${cx} ${yW+6} L${cx} ${crotch+2}" stroke="${bcD}" stroke-width="1.6"/>`;
       if(bot==='sweatpants')for(const side of[-1,1])s+=`<path d="${leg(side,end-7,end,2)}" fill="${bcD}"/>`;
       if(bot==='jeans')s+=`<path d="M${cx-hp+5} ${yW+2} q8 8 16 2 M${cx+hp-5} ${yW+2} q-8 8 -16 2" stroke="${bcL}" stroke-width="1.6" fill="none"/><path d="M${cx-hp/2-1} ${crotch+6} L${cx-hp/2} ${end-4} M${cx+hp/2+1} ${crotch+6} L${cx+hp/2} ${end-4}" stroke="${bcL}" stroke-width="1.1" stroke-dasharray="3 2" opacity=".8"/>`;
+      if(bot==='cargo')s+=`<path d="M${cx-hp/2} ${crotch} L${cx-hp/2+1} ${end} M${cx+hp/2} ${crotch} L${cx+hp/2-1} ${end}" stroke="${bcD}" stroke-width="1.2"/>`+[-1,1].map(sd=>`<rect x="${cx+sd*(hp-4)-(sd>0?12:0)}" y="${crotch+16}" width="12" height="15" rx="2" fill="${bcD}" opacity=".7"/><path d="M${cx+sd*(hp-4)-(sd>0?12:0)} ${crotch+20} h12" stroke="${bcL}" stroke-width="1.2"/>`).join('');
       if(bot==='trousers')s+=`<path d="M${cx-hp/2} ${crotch} L${cx-hp/2+1} ${end} M${cx+hp/2} ${crotch} L${cx+hp/2-1} ${end}" stroke="${bcD}" stroke-width="1.2"/>`;
       s+=`<rect x="${cx-hp}" y="${yW-8}" width="${hp*2}" height="7" rx="2" fill="${bcD}"/>`;
-      if(bot==='jeans'||bot==='trousers')s+=`<rect x="${cx-4}" y="${yW-8}" width="8" height="7" rx="1.5" fill="#c9a85a"/>`;
+      if(bot==='jeans'||bot==='trousers'||bot==='cargo')s+=`<rect x="${cx-4}" y="${yW-8}" width="8" height="7" rx="1.5" fill="#c9a85a"/>`;
       if(bot==='sweatpants')s+=`<path d="M${cx-4} ${yW-1} q-2 10 -4 14 M${cx+4} ${yW-1} q2 10 4 14" stroke="#fff" stroke-width="1.6" fill="none"/>`}}
   // ---- arms + hands
-  const sleeve={tshirt:30,shirt:64,hoodie:66,sweater:66,tank:0,dress:16}[a.top];
+  const sleeve={tshirt:30,shirt:64,polo:30,hoodie:66,sweater:66,jacket:66,jersey:30,blouse:40,tank:0,dress:16}[a.top];
   const arm=side=>{const x=cx+side*(sh-2),xb=cx+side*(sh+8*w),yb=yS+70,aw=12*w;
     const path=`M${x} ${yS+2} Q${x+side*aw} ${yS} ${x+side*aw+side*2} ${yS+14} L${xb+side*aw/2} ${yb} Q${xb} ${yb+6} ${xb-side*aw/2} ${yb} L${x-side*1} ${yS+22} Z`;
     let r=`<path d="${path}" fill="${sk}"/><circle cx="${xb}" cy="${yb+3}" r="${aw/2+2}" fill="${sk}"/><path d="M${xb-side*4} ${yb+3} q${side*2} 3 ${side*6} 2" stroke="${skD}" stroke-width="1.2" fill="none"/>`;
     if(sleeve){const t=sleeve/70;const sx=x+(xb-x)*t,sy=yS+(yb-yS)*t;r+=`<path d="M${x} ${yS} Q${x+side*(aw+2)} ${yS-2} ${x+side*(aw+4)} ${yS+14} L${sx+side*(aw/2+2)} ${sy} L${sx-side*(aw/2+2)} ${sy} L${x-side*2} ${yS+24} Z" fill="${tc}"/>`;
-      if(a.top==='sweater'||a.top==='hoodie')r+=`<path d="M${sx+side*(aw/2+2)} ${sy} L${sx-side*(aw/2+2)} ${sy}" stroke="${tcD}" stroke-width="5" stroke-linecap="round"/>`;
+      if(a.top==='jersey')r+=`<path d="M${sx+side*(aw/2+1)} ${sy-4} L${sx-side*(aw/2+1)} ${sy-4}" stroke="${avShade(tc,.6)}" stroke-width="3"/>`;
+      if(a.top==='sweater'||a.top==='hoodie'||a.top==='jacket')r+=`<path d="M${sx+side*(aw/2+2)} ${sy} L${sx-side*(aw/2+2)} ${sy}" stroke="${tcD}" stroke-width="5" stroke-linecap="round"/>`;
       if(a.top==='shirt')r+=`<path d="M${sx+side*(aw/2+1)} ${sy-3} L${sx-side*(aw/2+1)} ${sy-3}" stroke="${tcD}" stroke-width="2"/>`}
     return r};
   s+=arm(-1)+arm(1);
@@ -2172,24 +2196,57 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
   const waistY=a.top==='hoodie'||a.top==='sweater'?yW+4:yW-4;
   const torso=`M${cx-sh+6} ${yS} Q${cx-sh} ${yS+1} ${cx-sh} ${yS+10} Q${cx-sh+2} ${yS+40} ${cx-wa} ${yW-30} Q${cx-wa} ${yW-14} ${cx-hp} ${waistY} L${cx+hp} ${waistY} Q${cx+wa} ${yW-14} ${cx+wa} ${yW-30} Q${cx+sh-2} ${yS+40} ${cx+sh} ${yS+10} Q${cx+sh} ${yS+1} ${cx+sh-6} ${yS} Z`;
   if(a.top==='tank'){s+=`<path d="M${cx-sh+10} ${yS-2} L${cx-sh+10} ${yS+14} Q${cx-wa} ${yS+40} ${cx-wa} ${yW-30} Q${cx-wa} ${yW-14} ${cx-hp} ${waistY} L${cx+hp} ${waistY} Q${cx+wa} ${yW-14} ${cx+wa} ${yW-30} Q${cx+wa} ${yS+40} ${cx+sh-10} ${yS+14} L${cx+sh-10} ${yS-2} L${cx+sh-16} ${yS-2} Q${cx} ${yS+22} ${cx-sh+16} ${yS-2} Z" fill="${tc}"/>`}
-  else if(dress){s+=`<path d="${torso}" fill="${tc}"/><path d="M${cx-wa} ${yW-12} L${cx+wa} ${yW-12} Q${cx+hp+14} ${crotch+10} ${cx+hp+20} ${crotch+30} Q${cx} ${crotch+38} ${cx-hp-20} ${crotch+30} Q${cx-hp-14} ${crotch+10} ${cx-wa} ${yW-12} Z" fill="${tc}"/><path d="M${cx-wa} ${yW-12} L${cx+wa} ${yW-12}" stroke="${tcD}" stroke-width="4"/><path d="M${cx-10} ${yS-1} Q${cx} ${yS+12} ${cx+10} ${yS-1}" fill="${sk}"/><path d="M${cx-hp+2} ${crotch-6} L${cx-hp-8} ${crotch+28} M${cx+hp-2} ${crotch-6} L${cx+hp+8} ${crotch+28}" stroke="${tcD}" stroke-width="1.3" opacity=".6"/>`}
-  else{s+=`<path d="${torso}" fill="${tc}"/>`;
+  else if(dress){const sk2=`M${cx-wa} ${yW-12} L${cx+wa} ${yW-12} Q${cx+hp+14} ${crotch+10} ${cx+hp+20} ${crotch+30} Q${cx} ${crotch+38} ${cx-hp-20} ${crotch+30} Q${cx-hp-14} ${crotch+10} ${cx-wa} ${yW-12} Z`;s+=`<path d="${torso}" fill="${tc}"/><path d="${sk2}" fill="${tc}"/>`+pat(torso)+pat(sk2)+`<path d="M${cx-wa} ${yW-12} L${cx+wa} ${yW-12}" stroke="${tcD}" stroke-width="4"/><path d="M${cx-10} ${yS-1} Q${cx} ${yS+12} ${cx+10} ${yS-1}" fill="${sk}"/><path d="M${cx-hp+2} ${crotch-6} L${cx-hp-8} ${crotch+28} M${cx+hp-2} ${crotch-6} L${cx+hp+8} ${crotch+28}" stroke="${tcD}" stroke-width="1.3" opacity=".6"/>`}
+  else{s+=`<path d="${torso}" fill="${tc}"/>`+pat(torso);
+    if(a.top==='polo')s+=`<path d="M${cx-13} ${yS-3} L${cx-2} ${yS+8} L${cx-4} ${yS-3}Z M${cx+13} ${yS-3} L${cx+2} ${yS+8} L${cx+4} ${yS-3}Z" fill="${avShade(tc,.3)}"/><path d="M${cx-4} ${yS-2} Q${cx} ${yS+4} ${cx+4} ${yS-2}" fill="${sk}"/><path d="M${cx} ${yS+2} L${cx} ${yS+22}" stroke="${tcD}" stroke-width="1.5"/><circle cx="${cx+2.5}" cy="${yS+10}" r="1.6" fill="${tcD}"/><circle cx="${cx+2.5}" cy="${yS+18}" r="1.6" fill="${tcD}"/>`;
+    if(a.top==='jacket')s+=`<path d="M${cx-12} ${yS-1} L${cx+12} ${yS-1} L${cx+9} ${waistY} L${cx-9} ${waistY} Z" fill="#f4f1ea"/><path d="M${cx-12} ${yS-1} Q${cx} ${yS+10} ${cx+12} ${yS-1}" fill="${sk}"/><path d="M${cx-14} ${yS-3} L${cx-9} ${yS+40} L${cx-20} ${yS+18} Z M${cx+14} ${yS-3} L${cx+9} ${yS+40} L${cx+20} ${yS+18} Z" fill="${tcD}"/><path d="M${cx-9} ${yS+40} L${cx-9} ${waistY} M${cx+9} ${yS+40} L${cx+9} ${waistY}" stroke="${tcD}" stroke-width="2"/><rect x="${cx-hp}" y="${waistY-6}" width="${hp*2}" height="6" rx="2" fill="${tcD}"/>`;
+    if(a.top==='jersey')s+=`<path d="M${cx-11} ${yS-1} L${cx} ${yS+12} L${cx+11} ${yS-1}" fill="${sk}" stroke="${avShade(tc,.6)}" stroke-width="3"/><text x="${cx}" y="${yS+50}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="24" fill="${avShade(tc,.65)}">10</text>`;
+    if(a.top==='blouse')s+=`<path d="M${cx-11} ${yS-1} Q${cx} ${yS+10} ${cx+11} ${yS-1}" fill="${sk}"/><path d="M${cx-16} ${yS-2} Q${cx-10} ${yS+9} ${cx-4} ${yS+3} Q${cx} ${yS+11} ${cx+4} ${yS+3} Q${cx+10} ${yS+9} ${cx+16} ${yS-2}" stroke="${avShade(tc,.5)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>${[0,1,2].map(i=>`<circle cx="${cx}" cy="${yS+18+i*14}" r="1.8" fill="${avShade(tc,.5)}"/>`).join('')}`;
     if(a.top==='tshirt')s+=`<path d="M${cx-11} ${yS-1} Q${cx} ${yS+12} ${cx+11} ${yS-1}" fill="${sk}" stroke="${tcD}" stroke-width="2.4"/>`;
     if(a.top==='shirt')s+=`<path d="M${cx-12} ${yS-3} L${cx} ${yS+12} L${cx+12} ${yS-3} L${cx+5} ${yS-3} L${cx} ${yS+4} L${cx-5} ${yS-3}Z" fill="${avShade(tc,.55)}"/><path d="M${cx} ${yS+12} L${cx} ${waistY}" stroke="${tcD}" stroke-width="1.5"/>${[0,1,2].map(i=>`<circle cx="${cx+3}" cy="${yS+24+i*18}" r="1.7" fill="${tcD}"/>`).join('')}<path d="M${cx-sh+10} ${yS+24} h14 v10 h-14z" fill="none" stroke="${tcD}" stroke-width="1.3"/>`;
     if(a.top==='hoodie')s+=`<path d="M${cx-20} ${waistY-30} h40 l3 22 h-46 Z" fill="${tcD}" opacity=".55"/><path d="M${cx-6} ${yS+6} q-1 14 -2 22 M${cx+6} ${yS+6} q1 14 2 22" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="${cx-hp}" y="${waistY-6}" width="${hp*2}" height="6" rx="3" fill="${tcD}"/>`;
     if(a.top==='sweater')s+=`<rect x="${cx-hp}" y="${waistY-7}" width="${hp*2}" height="7" rx="3" fill="${tcD}"/><path d="M${cx-12} ${yS-1} Q${cx} ${yS+11} ${cx+12} ${yS-1}" fill="${sk}" stroke="${tcD}" stroke-width="4"/>${[0,1,2,3].map(i=>`<path d="M${cx-wa+6+i*((wa*2-12)/3)} ${yS+30} l4 6 l4 -6" stroke="${tcD}" stroke-width="1.4" fill="none" opacity=".7"/>`).join('')}`}
+  if(a.necklace!=='none'&&!scarf){const gold='#e3b341';
+    if(a.necklace==='pearls')s+=[...Array(9)].map((_,i)=>{const t=i/8,x=cx-14+28*t,y=yS-1+Math.sin(Math.PI*t)*14;return `<circle cx="${x}" cy="${y}" r="2.4" fill="#fbf6ea" stroke="#d8cfbf" stroke-width=".6"/>`}).join('');
+    else s+=`<path d="M${cx-14} ${yS-2} Q${cx} ${yS+24} ${cx+14} ${yS-2}" stroke="${gold}" stroke-width="1.6" fill="none"/>`+(a.necklace==='pendant'?`<path d="M${cx} ${yS+9} l4 5 l-4 5 l-4 -5Z" fill="#d64545" stroke="${gold}" stroke-width="1.2"/>`:'');}
   // ---- head
   s+=`<ellipse cx="${cx-37}" cy="80" rx="7" ry="10" fill="${sk}"/><ellipse cx="${cx-37}" cy="80" rx="3.5" ry="6" fill="${skD}"/><ellipse cx="${cx+37}" cy="80" rx="7" ry="10" fill="${sk}"/><ellipse cx="${cx+37}" cy="80" rx="3.5" ry="6" fill="${skD}"/>`;
   s+=`<path d="M${cx} 30 C${cx+24} 30 ${cx+39} 46 ${cx+39} 72 C${cx+39} 98 ${cx+22} 114 ${cx} 114 C${cx-22} 114 ${cx-39} 98 ${cx-39} 72 C${cx-39} 46 ${cx-24} 30 ${cx} 30 Z" fill="${sk}"/>`;
+  if(a.earrings!=='none'&&!scarf){const gold='#e3b341';for(const sd of[-1,1]){const ex=cx+sd*37;
+    if(a.earrings==='studs')s+=`<circle cx="${ex}" cy="89" r="2.6" fill="${gold}"/>`;
+    if(a.earrings==='hoops')s+=`<circle cx="${ex+sd*1}" cy="95" r="5.5" fill="none" stroke="${gold}" stroke-width="2"/>`;
+    if(a.earrings==='drops')s+=`<path d="M${ex} 89 L${ex} 96" stroke="${gold}" stroke-width="1.4"/><path d="M${ex} 95 q4 5 0 9 q-4 -4 0 -9Z" fill="#3b8fd6" stroke="${gold}" stroke-width="1"/>`}}
+  if(!girl&&a.beard==='stubble')s+=`<path d="M${cx-35} 88 C${cx-32} 110 ${cx-14} 116 ${cx} 116 C${cx+14} 116 ${cx+32} 110 ${cx+35} 88 C${cx+26} 102 ${cx+12} 104 ${cx} 104 C${cx-12} 104 ${cx-26} 102 ${cx-35} 88Z" fill="${hc}" opacity=".3"/>`;
+  if(!girl&&a.beard==='full')s+=`<path d="M${cx-39} 76 C${cx-39} 108 ${cx-20} 124 ${cx} 124 C${cx+20} 124 ${cx+39} 108 ${cx+39} 76 L${cx+34} 80 C${cx+32} 96 ${cx+22} 104 ${cx+12} 105 Q${cx} 99 ${cx-12} 105 C${cx-22} 104 ${cx-32} 96 ${cx-34} 80Z" fill="${hc}"/>`;
   // ---- face
   const eye=(x,side)=>`<path d="M${x-9} 82 Q${x} 72 ${x+9} 82 Q${x} 89 ${x-9} 82 Z" fill="#fff"/><circle cx="${x}" cy="82" r="5.2" fill="${a.eyes}"/><circle cx="${x}" cy="82" r="2.6" fill="#141414"/><circle cx="${x+1.8}" cy="80.2" r="1.5" fill="#fff"/><path d="M${x-9.5} 81.5 Q${x} 71 ${x+9.5} 81.5" stroke="#2a1a12" stroke-width="${girl?2.6:1.8}" fill="none" stroke-linecap="round"/>${girl?`<path d="M${x+side*9} ${side<0?81:81} l${side*3.5} -3" stroke="#2a1a12" stroke-width="2.2" stroke-linecap="round"/>`:''}`;
-  s+=eye(cx-15,-1)+eye(cx+15,1);
-  s+=`<path d="M${cx-24} 68 Q${cx-15} ${girl?63:62} ${cx-6} 67" stroke="${hcD}" stroke-width="${girl?2.8:4}" fill="none" stroke-linecap="round"/><path d="M${cx+6} 67 Q${cx+15} ${girl?63:62} ${cx+24} 68" stroke="${hcD}" stroke-width="${girl?2.8:4}" fill="none" stroke-linecap="round"/>`;
+  const happyEye=x=>`<path d="M${x-8} 84 Q${x} 74 ${x+8} 84" stroke="#2a1a12" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const eyeOf=(x,side)=>{const sh=a.eyeShape;if(sh==='happy'||(sh==='wink'&&side>0))return happyEye(x);
+    const sx=sh==='big'?1.25:sh==='almond'?1.08:1,sy=sh==='big'?1.25:sh==='almond'?.72:1;let r=eye(x,side);
+    if(sx!==1||sy!==1)r=`<g transform="translate(${x} 82) scale(${sx} ${sy}) translate(${-x} -82)">${r}</g>`;
+    if(sh==='sleepy')r+=`<path d="M${x-10.5} 81.5 Q${x} 70 ${x+10.5} 81.5 Z" fill="${sk}"/><path d="M${x-10} 81.5 L${x+10} 81.5" stroke="#2a1a12" stroke-width="2" stroke-linecap="round"/>`;
+    return r};
+  s+=eyeOf(cx-15,-1)+eyeOf(cx+15,1);
+  {const bw=a.brows==='thick'?6:girl?2.8:4,bd={soft:[68,girl?63:62,67],thick:[68,62,67],straight:[66,65,66],arched:[69,58,67],raised:[63,56,62]}[a.brows];
+   if(a.brows==='angry')s+=`<path d="M${cx-24} 63 L${cx-6} 69 M${cx+6} 69 L${cx+24} 63" stroke="${hcD}" stroke-width="${bw}" stroke-linecap="round"/>`;
+   else{const[y0,ym,y1]=bd||[68,62,67];s+=`<path d="M${cx-24} ${y0} Q${cx-15} ${ym} ${cx-6} ${y1}" stroke="${hcD}" stroke-width="${bw}" fill="none" stroke-linecap="round"/><path d="M${cx+6} ${y1} Q${cx+15} ${ym} ${cx+24} ${y0}" stroke="${hcD}" stroke-width="${bw}" fill="none" stroke-linecap="round"/>`}}
   s+=`<path d="M${cx+1} 86 Q${cx+5} 95 ${cx} 96 Q${cx-3} 96 ${cx-4} 94" stroke="${skDD}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="${cx-24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".25"/><ellipse cx="${cx+24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".25"/>`;
-  s+=girl?`<path d="M${cx-9} 102 Q${cx} 109 ${cx+9} 102 Q${cx} 104 ${cx-9} 102 Z" fill="#c9545a"/><path d="M${cx-9} 102 Q${cx-4} 100 ${cx} 101.5 Q${cx+4} 100 ${cx+9} 102" stroke="#b0434a" stroke-width="1.2" fill="none"/>`
-    :`<path d="M${cx-9} 101 Q${cx} 109 ${cx+9} 101" stroke="#8c3f33" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  if(a.glasses)s+=`<g fill="rgb(255 255 255/.15)" stroke="#1f1f1f" stroke-width="2.4"><rect x="${cx-27}" y="73" width="22" height="17" rx="7"/><rect x="${cx+5}" y="73" width="22" height="17" rx="7"/></g><path d="M${cx-5} 79 q5 -3 10 0 M${cx-27} 78 l-10 -3 M${cx+27} 78 l10 -3" stroke="#1f1f1f" stroke-width="2.2" fill="none"/>`;
+  if(a.blush)s+=`<ellipse cx="${cx-24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".3"/><ellipse cx="${cx+24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".3"/>`;
+  if(a.freckles)s+=[[-27,90],[-22,93],[-17,90],[-24,97],[27,90],[22,93],[17,90],[24,97]].map(([dx,y])=>`<circle cx="${cx+dx}" cy="${y}" r="1.2" fill="${skDD}" opacity=".75"/>`).join('');
+  {const lc=a.lipColor,dk='#5a1f22',m=a.mouth;
+   if(m==='lips')s+=`<path d="M${cx-9} 102 Q${cx} 109 ${cx+9} 102 Q${cx} 104 ${cx-9} 102 Z" fill="${lc}"/><path d="M${cx-9} 102 Q${cx-4} 100 ${cx} 101.5 Q${cx+4} 100 ${cx+9} 102" stroke="${avShade(lc,-.15)}" stroke-width="1.2" fill="${avShade(lc,.1)}"/>`;
+   else if(m==='grin')s+=`<path d="M${cx-12} 100 Q${cx} 113 ${cx+12} 100 Z" fill="${dk}"/><path d="M${cx-11} 100.5 L${cx+11} 100.5 L${cx+9} 104 L${cx-9} 104Z" fill="#fff"/>`;
+   else if(m==='laugh')s+=`<path d="M${cx-13} 98 Q${cx} 118 ${cx+13} 98 Z" fill="${dk}"/><path d="M${cx-12} 98.5 L${cx+12} 98.5 L${cx+10} 102 L${cx-10} 102Z" fill="#fff"/><ellipse cx="${cx}" cy="109" rx="6" ry="3.4" fill="#e0707a"/>`;
+   else if(m==='smirk')s+=`<path d="M${cx-8} 103 Q${cx+3} 106 ${cx+10} 99" stroke="#8c3f33" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+   else if(m==='neutral')s+=`<path d="M${cx-7} 103 L${cx+7} 103" stroke="#8c3f33" stroke-width="2.6" stroke-linecap="round"/>`;
+   else if(m==='surprised')s+=`<ellipse cx="${cx}" cy="104" rx="4.5" ry="5.5" fill="${dk}"/>`;
+   else{s+=`<path d="M${cx-9} 101 Q${cx} 109 ${cx+9} 101" stroke="#8c3f33" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;if(m==='tongue')s+=`<path d="M${cx-4} 105 Q${cx} 114 ${cx+4} 105 Z" fill="#e0707a"/>`}
+   if(!girl&&(a.beard==='mustache'||a.beard==='goatee'||a.beard==='full'))s+=`<path d="M${cx-12} 99 Q${cx-6} 92 ${cx} 96 Q${cx+6} 92 ${cx+12} 99 Q${cx+6} 98 ${cx} 98.5 Q${cx-6} 98 ${cx-12} 99Z" fill="${hc}"/>`;
+   if(!girl&&a.beard==='goatee')s+=`<path d="M${cx-7} 109 Q${cx} 120 ${cx+7} 109 Q${cx} 112 ${cx-7} 109Z" fill="${hc}"/>`;}
+  if(a.specs!=='none'){const sun=a.specs==='sun',fl=sun?'rgb(20 20 20/.88)':'rgb(255 255 255/.15)',rx={classic:7,round:9,square:2,sun:6}[a.specs];
+    s+=a.specs==='round'?`<g fill="${fl}" stroke="#1f1f1f" stroke-width="2.4"><circle cx="${cx-15}" cy="82" r="10"/><circle cx="${cx+15}" cy="82" r="10"/></g>`
+      :`<g fill="${fl}" stroke="#1f1f1f" stroke-width="2.4"><rect x="${cx-27}" y="73" width="22" height="17" rx="${rx}"/><rect x="${cx+5}" y="73" width="22" height="17" rx="${rx}"/></g>`;
+    s+=`<path d="M${cx-5} 79 q5 -3 10 0 M${cx-27} 78 l-10 -3 M${cx+27} 78 l10 -3" stroke="#1f1f1f" stroke-width="2.2" fill="none"/>`+(sun?`<path d="M${cx-24} 77 l6 0 M${cx+8} 77 l6 0" stroke="#fff" stroke-width="1.6" opacity=".5"/>`:'')}
   // ---- hair on top: always covers the whole scalp (bigger than the head)
   const cap=(v,side,hl,p)=>`<path d="M${cx-41-v} ${side} C${cx-46-v} ${36-v} ${cx-26} ${22-v} ${cx} ${22-v} C${cx+26} ${22-v} ${cx+46+v} ${36-v} ${cx+41+v} ${side} L${cx+36} ${side} C${cx+36} ${hl+10} ${cx+22} ${hl} ${cx+(p||0)} ${hl} C${cx-22} ${hl} ${cx-36} ${hl+10} ${cx-36} ${side} Z" fill="${hc}"/>`;
   const shine=`<path d="M${cx-18} 34 Q${cx-4} 27 ${cx+12} 31" stroke="${hcL}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/>`;
@@ -2203,6 +2260,11 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
     afro:[...Array(10)].map((_,i)=>{const t=Math.PI*(1.06+i*0.098);return `<circle cx="${cx+Math.cos(t)*34}" cy="${60+Math.sin(t)*30}" r="12" fill="${hc}"/>`}).join(''),
     manbun:cap(0,72,48)+`<path d="M${cx-30} 44 Q${cx} 34 ${cx+30} 44" stroke="${hcD}" stroke-width="2" fill="none"/>`,
     longboy:cap(3,100,50,4)+`<path d="M${cx+4} 30 Q${cx-4} 40 ${cx-2} 50" stroke="${hcD}" stroke-width="2" fill="none"/>`,
+    quiff:cap(1,74,52)+`<path d="M${cx-32} 54 C${cx-36} 30 ${cx-10} 8 ${cx+20} 12 C${cx+38} 14 ${cx+42} 34 ${cx+36} 52 C${cx+22} 36 ${cx-4} 38 ${cx-32} 54Z" fill="${hc}"/>`+shine,
+    mohawk:`<path d="M${cx-39} 70 C${cx-42} 38 ${cx-24} 27 ${cx} 27 C${cx+24} 27 ${cx+42} 38 ${cx+39} 70 L${cx+36} 70 C${cx+34} 54 ${cx+20} 47 ${cx} 47 C${cx-20} 47 ${cx-34} 54 ${cx-36} 70 Z" fill="${hc}" opacity=".45"/><path d="M${cx-9} 50 L${cx-14} 26 L${cx-5} 30 L${cx} 6 L${cx+5} 30 L${cx+14} 26 L${cx+9} 50Z" fill="${hc}"/>`,
+    waves:cap(1,72,48)+[0,1,2].map(i=>`<path d="M${cx-28+i*2} ${32+i*6} q7 -5 14 0 t14 0 t14 0 t14 0" stroke="${hcL}" stroke-width="2" fill="none" opacity=".75"/>`).join(''),
+    pigtails:cap(1,72,46,0)+`<path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`+[-1,1].map(sd=>`<circle cx="${cx+sd*36}" cy="60" r="5" fill="#e05a7a"/>`).join('')+shine,
+    sidesweep:cap(3,110,46,0)+`<path d="M${cx-41} 80 L${cx-44} 160 L${cx-32} 156 L${cx-34} 80Z M${cx+41} 80 L${cx+44} 160 L${cx+32} 156 L${cx+34} 80Z" fill="${hc}"/><path d="M${cx+38} 50 Q${cx+4} 38 ${cx-37} 72 L${cx-39} 56 Q${cx-22} 30 ${cx+22} 32Z" fill="${hc}"/>`+shine,
     bald:`<path d="M${cx-38} 76 C${cx-40} 66 ${cx-40} 60 ${cx-38} 56 L${cx-35} 74 Z M${cx+38} 76 C${cx+40} 66 ${cx+40} 60 ${cx+38} 56 L${cx+35} 74 Z" fill="${hc}" opacity=".8"/><ellipse cx="${cx-10}" cy="40" rx="10" ry="4" fill="#fff" opacity=".25"/>`,
     longstraight:cap(3,110,48,0)+`<path d="M${cx-41} 80 L${cx-44} 160 L${cx-32} 156 L${cx-34} 80Z M${cx+41} 80 L${cx+44} 160 L${cx+32} 156 L${cx+34} 80Z" fill="${hc}"/><path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`+shine,
     wavy:cap(4,110,50,-6)+`<path d="M${cx-42} 80 C${cx-50} 104 ${cx-36} 124 ${cx-46} 150 L${cx-34} 152 C${cx-26} 126 ${cx-40} 104 ${cx-34} 80Z M${cx+42} 80 C${cx+50} 104 ${cx+36} 124 ${cx+46} 150 L${cx+34} 152 C${cx+26} 126 ${cx+40} 104 ${cx+34} 80Z" fill="${hc}"/><path d="M${cx-6} 24 Q${cx-14} 36 ${cx-30} 52" stroke="${hcD}" stroke-width="2" fill="none"/>`+shine,
@@ -2214,9 +2276,17 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
     braids:cap(2,76,46,0)+`<path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`+[-1,1].map(side=>[0,1,2,3,4,5].map(k=>`<ellipse cx="${cx+side*38}" cy="${88+k*11}" rx="7" ry="7.5" fill="${k%2?hc:hcD}"/>`).join('')+`<rect x="${cx+side*38-4}" y="${150}" width="8" height="5" rx="2" fill="#e05a7a"/>`).join(''),
     pixie:cap(1,72,50,0)+`<path d="M${cx+34} 50 Q${cx+6} 42 ${cx-26} 62 Q${cx-30} 54 ${cx-24} 46 Q${cx} 34 ${cx+34} 50Z" fill="${hc}"/>`+shine,
     puffs:cap(0,70,46,0)+`<path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`};
-  s+=fr[a.hair]||'';
+  if(!scarf)s+=fr[a.hair]||'';
+  // ---- hats
+  {const h=a.hatColor,hD=avShade(h,-.25),hL=avShade(h,.3);
+   if(a.hat==='cap')s+=`<path d="M${cx-41} 60 C${cx-43} 28 ${cx-20} 16 ${cx} 16 C${cx+20} 16 ${cx+43} 28 ${cx+41} 60 Z" fill="${h}"/><path d="M${cx-41} 58 Q${cx-4} 50 ${cx+34} 56 L${cx+64} 64 Q${cx+40} 70 ${cx-41} 64Z" fill="${hD}"/><circle cx="${cx}" cy="17" r="3.5" fill="${hD}"/><path d="M${cx} 18 L${cx} 54" stroke="${hD}" stroke-width="1.2" opacity=".6"/>`;
+   if(a.hat==='beanie')s+=`<path d="M${cx-42} 62 C${cx-44} 26 ${cx-20} 14 ${cx} 14 C${cx+20} 14 ${cx+44} 26 ${cx+42} 62 Z" fill="${h}"/><rect x="${cx-44}" y="50" width="88" height="15" rx="6" fill="${hD}"/>${[...Array(10)].map((_,i)=>`<path d="M${cx-40+i*9} 52 l0 11" stroke="${h}" stroke-width="2" opacity=".6"/>`).join('')}<circle cx="${cx}" cy="12" r="9" fill="${hL}"/>`;
+   if(a.hat==='headband')s+=`<path d="M${cx-39} 62 C${cx-38} 30 ${cx+38} 30 ${cx+39} 62" stroke="${h}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+   if(a.hat==='bow')s+=`<path d="M${cx-39} 62 C${cx-38} 30 ${cx+38} 30 ${cx+39} 62" stroke="${h}" stroke-width="4" fill="none"/><path d="M${cx+20} 34 L${cx+6} 22 L${cx+8} 44Z M${cx+20} 34 L${cx+34} 22 L${cx+32} 44Z" fill="${h}"/><circle cx="${cx+20}" cy="34" r="4.5" fill="${hD}"/>`;
+   if(a.hat==='flowers')s+=[-34,-22,-8,8,22,34].map((dx,i)=>{const y=dx*dx/52+24,c=['#f28bb0','#f2c94c','#ffffff','#e05a7a','#8e5bd6','#f2994a'][i];return `<g>${[0,1,2,3,4].map(k=>{const t=k*Math.PI*2/5;return `<circle cx="${cx+dx+Math.cos(t)*4.5}" cy="${y+Math.sin(t)*4.5}" r="3.6" fill="${c}"/>`}).join('')}<circle cx="${cx+dx}" cy="${y}" r="2.6" fill="#f2c94c"/></g>`}).join('')+[-28,-15,0,15,28].map(dx=>`<ellipse cx="${cx+dx}" cy="${dx*dx/52+30}" rx="4" ry="2" fill="#4f8a43"/>`).join('');
+   if(scarf)s+=`<path fill-rule="evenodd" d="M${cx} 16 C${cx+42} 16 ${cx+56} 44 ${cx+54} 82 C${cx+52} 110 ${cx+46} 120 ${cx+54} 130 L${cx+60} 142 Q${cx} 156 ${cx-60} 142 L${cx-54} 130 C${cx-46} 120 ${cx-52} 110 ${cx-54} 82 C${cx-56} 44 ${cx-42} 16 ${cx} 16 Z M${cx-31} 76 C${cx-31} 50 ${cx-18} 40 ${cx} 40 C${cx+18} 40 ${cx+31} 50 ${cx+31} 76 C${cx+31} 100 ${cx+18} 114 ${cx} 114 C${cx-18} 114 ${cx-31} 100 ${cx-31} 76 Z" fill="${h}"/><path d="M${cx-31} 74 C${cx-30} 50 ${cx-18} 41 ${cx} 41 C${cx+18} 41 ${cx+30} 50 ${cx+31} 74" stroke="${hD}" stroke-width="2.5" fill="none"/><path d="M${cx+40} 118 Q${cx+20} 132 ${cx-10} 136" stroke="${hD}" stroke-width="1.6" fill="none" opacity=".6"/>`;}
   const vb=mode==='head'?`${cx-48} 14 96 96`:`0 0 200 ${H}`;
-  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(T_('Avatar'))}">${s}</svg>`}
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(T_('Avatar'))}">${defs?`<defs>${defs}</defs>`:''}${s}</svg>`}
 
 /* ---------- profiles of the people in this family (avatar + bio) ---------- */
 let PROF={};
@@ -2286,6 +2356,7 @@ function renderProf(){const box=$('#profIn');if(!box)return;const uid=profUid||m
     <p class="bio">${pr.bio?esc(pr.bio):mine?`<span class="muted">${esc(T_('Write a few words about yourself.'))}</span>`:''}</p>
     <div class="acts">${mine?`<button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button><button class="btn" data-avedit>${esc(av?T_('Edit my avatar'):T_('Create my avatar'))}</button><button class="btn" data-bioedit>${esc(T_('Edit my bio'))}</button>`
       :`${ss.length?`<button class="btn pri" data-stu="${esc(uid)}">▶ ${esc(T_('Watch story'))}</button>`:''}<button class="btn" data-msg="${esc(uid)}">${esc(T_('Message'))}</button>${per?`<button class="btn" data-card="${esc(per.id)}">${esc(T_('Card in the tree'))}</button>`:''}`}</div></div></section>`;
+  h+=aboutHTML(uid,mine);
   if(mine)h+=`<section><h3>${esc(T_('My story'))}</h3>${storiesRow('mine')}</section>`;
   h+=`<section><h3>${esc(T_('Posts'))}</h3>${posts.length?`<div class="pgrid">${posts.map(p=>`<button data-popen="${esc(p.id)}"><img src="${esc(fdUrls[p.thumb_path]||'')}" alt="" loading="lazy">${commentsOf(p.id).length||likesOf(p.id).length?`<small>❤ ${likesOf(p.id).length} · 💬 ${commentsOf(p.id).length}</small>`:''}</button>`).join('')}</div>`:`<p class="muted">${esc(mine?T_('You have not posted anything yet.'):T_('No posts yet.'))}</p>`}</section>`;
   box.innerHTML=h}
@@ -2338,6 +2409,15 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcf
   catch(x){toast(T_('Could not save. Check your connection and try again.'))}finally{btn.disabled=false}});
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='pnFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
   pnFile=f;$('#pnPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#pnGo').disabled=false});
+const ABOUT_F=[['w','💼','What I do','Studies, job, school, what keeps you busy…'],['l','❤️','What I love','Hobbies, sports, music, food, places…'],['m','✍️','More about me','Anything you want the family to know about you.']];
+function aboutOf(uid){const a=(PROF[uid]||{}).about;if(!a)return{};try{const o=JSON.parse(a);return o&&typeof o==='object'?o:{m:String(a)}}catch(e){return{m:String(a)}}}
+function aboutHTML(uid,mine){const a=aboutOf(uid);const rows=ABOUT_F.filter(f=>a[f[0]]).map(f=>`<div class="abrow"><span class="abic" aria-hidden="true">${f[1]}</span><div><b>${esc(T_(f[2]))}</b><p>${esc(a[f[0]])}</p></div></div>`).join('');
+  if(!rows&&!mine)return '';
+  return `<section class="about"><div class="abhead"><h3>${esc(mine?T_('About me'):T_('About')+' '+((memberPerson(uid)?.first)||userName(uid)))}</h3>${mine?`<button class="btn sm" data-aboutedit>${esc(rows?T_('Edit'):T_('Write it'))}</button>`:''}</div>${rows||`<button class="abempty" data-aboutedit><span aria-hidden="true">👋</span><b>${esc(T_('Tell the family more about you'))}</b><small>${esc(T_('What you do in life, what you love, anything you want to share.'))}</small></button>`}</section>`}
+function openAboutEdit(){const a=aboutOf(me);openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('About me'))}</h2>${ABOUT_F.map(f=>`<label for="ab_${f[0]}" style="display:block;margin:12px 0 4px;font-weight:600">${f[1]} ${esc(T_(f[2]))}</label><textarea id="ab_${f[0]}" maxlength="450" rows="3" style="width:100%" placeholder="${esc(T_(f[3]))}">${esc(a[f[0]]||'')}</textarea>`).join('')}<button class="btn pri" id="aboutSave" style="width:100%;margin-top:14px">${esc(T_('Save'))}</button></div>`,{kind:'about'})}
+document.addEventListener('click',async e=>{if(e.target.closest('[data-aboutedit]')){openAboutEdit();return}
+  const b=e.target.closest('#aboutSave');if(!b)return;const o={};ABOUT_F.forEach(f=>{const v=($('#ab_'+f[0])?.value||'').trim().slice(0,450);if(v)o[f[0]]=v});const txt=Object.keys(o).length?JSON.stringify(o):null;b.disabled=true;
+  try{await rdSaveProfile(me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt};closeSheet();renderProf();toast(T_('Saved'))}catch(x){b.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
 function openBioEdit(){const pr=PROF[me]||{};openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Edit my bio'))}</h2><textarea id="bioIn" maxlength="300" rows="4" style="width:100%;margin:12px 0" placeholder="${esc(T_('Write a few words about yourself.'))}">${esc(pr.bio||'')}</textarea><button class="btn pri" id="bioSave" style="width:100%">${esc(T_('Save'))}</button></div>`,{kind:'bio'});setTimeout(()=>$('#bioIn')?.focus(),60)}
 $('#sheet').addEventListener('click',async e=>{if(!e.target.closest('#bioSave'))return;const v=($('#bioIn').value||'').trim().slice(0,300);e.target.disabled=true;
   try{await rdSaveProfile(me,{bio:v||null});PROF[me]={...(PROF[me]||{id:me}),bio:v||null};closeSheet();renderProf();toast(T_('Saved'))}catch(x){e.target.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
@@ -2396,23 +2476,25 @@ $('#nav').addEventListener('click',e=>{if(e.target.closest('[data-v="vProf"]'))p
 let AVD=null,avTab='body';
 function hairList(){return AVD&&AVD.body==='girl'?AV_HAIR_GIRL:AV_HAIR_BOY}
 function openAvatarMaker(){AVD=avClean(avatarOf(me)||AV_DEF);if(!hairList().some(h=>h[0]===AVD.hair))AVD.hair=hairList()[0][0];avTab='body';openSheet(`<div class="avmk"><div class="avprev" id="avPrev"></div><div class="avside"><h2>${esc(T_('My avatar'))}</h2>
-  <div class="avtabs" role="tablist">${[['body','Body'],['hair','Hair'],['face','Face'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
+  <div class="avtabs" role="tablist">${[['body','Body'],['hair','Hair'],['face','Face'],['extras','Extras'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
   <div id="avOpts"></div><div class="acts"><button class="btn" data-avrand>🎲 ${esc(T_('Surprise me'))}</button><button class="btn pri" data-avsave>${esc(T_('Save my avatar'))}</button></div></div></div>`,{kind:'avatar'});$('#sheet').classList.add('wide');avPaint()}
 function avChips(k,list){return `<div class="avchips">${(list||AV_OPTS[k]).map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
 function avColors(k,list){const cur=AVD[k];const custom=!list.includes(cur);return `<div class="avcols">${list.map(c=>`<button data-avk="${k}" data-avv="${c}" style="background:${c}" aria-label="${c}"${cur===c?' class="on"':''}></button>`).join('')}<label class="avother${custom?' on':''}"><input type="color" data-avc="${k}" value="${cur}">${esc(T_('Others'))}</label></div>`}
+function avYN(k){return `<div class="avchips"><button data-avk="${k}" data-avv="0"${!AVD[k]?' class="on"':''}>${esc(T_('No'))}</button><button data-avk="${k}" data-avv="1"${AVD[k]?' class="on"':''}>${esc(T_('Yes'))}</button></div>`}
 function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forEach(b=>b.classList.toggle('on',b.dataset.avtab===avTab));const g=(t,x)=>`<h4>${esc(T_(t))}</h4>${x}`;let h='';
   if(avTab==='body')h=g('Boy or girl',avChips('body'))+g('Body size',avChips('size'))+g('Height',avChips('height'))+g('Skin colour',avColors('skin',AV_SKIN));
   if(avTab==='hair')h=g(AVD.body==='girl'?'Girls\' hairstyles':'Boys\' hairstyles',avChips('hair',hairList()))+g('Hair colour',avColors('hairColor',AV_HAIRC));
-  if(avTab==='face')h=g('Eye colour',avColors('eyes',AV_EYES))+g('Glasses',`<div class="avchips"><button data-avk="glasses" data-avv="0"${!AVD.glasses?' class="on"':''}>${esc(T_('No'))}</button><button data-avk="glasses" data-avv="1"${AVD.glasses?' class="on"':''}>${esc(T_('Yes'))}</button></div>`);
-  if(avTab==='top')h=g('Top',avChips('top'))+g('Colour',avColors('topColor',AV_CLOTH));
+  if(avTab==='face')h=g('Eyes',avChips('eyeShape'))+g('Eye colour',avColors('eyes',AV_EYES))+g('Eyebrows',avChips('brows'))+g('Mouth',avChips('mouth'))+(AVD.mouth==='lips'?g('Lip colour',avColors('lipColor',AV_LIPS)):'')+(AVD.body==='boy'?g('Beard',avChips('beard')):'')+g('Freckles',avYN('freckles'))+g('Rosy cheeks',avYN('blush'));
+  if(avTab==='extras')h=g('Glasses',avChips('specs'))+g('On the head',avChips('hat'))+(AVD.hat!=='none'&&AVD.hat!=='flowers'?g('Colour',avColors('hatColor',AV_CLOTH)):'')+g('Earrings',avChips('earrings'))+g('Necklace',avChips('necklace'));
+  if(avTab==='top')h=g('Top',avChips('top'))+g('Colour',avColors('topColor',AV_CLOTH))+(AVD.top!=='tank'?g('Pattern',avChips('pattern'))+(AVD.pattern!=='plain'?g('Pattern colour',avColors('patColor',AV_CLOTH)):''):'');
   if(avTab==='bottom')h=AVD.top==='dress'?`<p class="muted">${esc(T_('You are wearing a dress. Pick another top to choose trousers or a skirt.'))}</p>`:g('Bottom',avChips('bottom'))+g('Colour',avColors('bottomColor',AV_CLOTH));
   if(avTab==='shoes')h=g('Shoes',avChips('shoes'))+g('Shoe colour',avColors('shoeColor',AV_CLOTH))+g('Socks colour',avColors('socks',AV_CLOTH));
   $('#avOpts').innerHTML=h}
 $('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!=='avatar')return;
   const t=e.target.closest('[data-avtab]');if(t){avTab=t.dataset.avtab;avPaint();return}
-  const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=k==='glasses'?o.dataset.avv==='1':o.dataset.avv;
+  const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=typeof AV_DEF[k]==='boolean'?o.dataset.avv==='1':o.dataset.avv;if(k==='body'){if(AVD.body==='girl'&&AVD.mouth==='smile')AVD.mouth='lips';if(AVD.body==='boy'&&AVD.mouth==='lips')AVD.mouth='smile'}
     if(k==='body'&&!hairList().some(h=>h[0]===AVD.hair)){AVD.hair=hairList()[0][0];if(AVD.body==='girl'&&AVD.bottom==='jeans'&&AVD.top==='tshirt'){}}avPaint();return}
-  if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,hair:r(hairList())[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top.filter(x=>AVD.body==='girl'||x[0]!=='dress'))[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom.filter(x=>AVD.body==='girl'||x[0]!=='skirt'))[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),glasses:Math.random()<.2};avPaint();return}
+  if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,hair:r(hairList())[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top.filter(x=>AVD.body==='girl'||x[0]!=='dress'))[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom.filter(x=>AVD.body==='girl'||x[0]!=='skirt'))[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),specs:Math.random()<.25?r(AV_OPTS.specs.slice(1))[0]:'none',eyeShape:r(AV_OPTS.eyeShape)[0],brows:r(AV_OPTS.brows)[0],mouth:AVD.body==='girl'&&Math.random()<.5?'lips':r(AV_OPTS.mouth)[0],lipColor:r(AV_LIPS),beard:AVD.body==='boy'&&Math.random()<.35?r(AV_OPTS.beard)[0]:'none',freckles:Math.random()<.25,hat:Math.random()<.3?r(AV_OPTS.hat.slice(1,6))[0]:'none',hatColor:r(AV_CLOTH),earrings:AVD.body==='girl'&&Math.random()<.5?r(AV_OPTS.earrings)[0]:'none',necklace:Math.random()<.2?r(AV_OPTS.necklace)[0]:'none',pattern:Math.random()<.3?r(AV_OPTS.pattern)[0]:'plain',patColor:r(AV_CLOTH)};avPaint();return}
   const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'))}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
 $('#sheet').addEventListener('input',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD){AVD[c.dataset.avc]=c.value;$('#avPrev').innerHTML=avatarSVG(AVD);c.parentElement.classList.add('on')}});
 $('#sheet').addEventListener('change',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD)avPaint()});
@@ -2867,6 +2949,9 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 @media (max-width:600px){#vTree .tools{top:auto!important;bottom:12px;transform:none;right:8px!important}#vTree .tools .tb{min-width:54px;min-height:50px;font-size:11.5px}}
 </style>
 <style id="prof">
+.about{margin-top:14px}.abhead{display:flex;align-items:center;gap:8px}.abhead h3{flex:1;margin:0}
+.abrow{display:flex;gap:12px;padding:12px 14px;margin-top:10px;background:var(--card,#fff);border:1px solid var(--line,#e4ddd0);border-radius:16px}.abic{font-size:22px;line-height:1.2}.abrow b{display:block;font-size:14px;opacity:.75}.abrow p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.abempty{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin-top:10px;padding:18px;border:1.5px dashed var(--line,#d8cfbf);border-radius:16px;background:transparent;color:inherit;font:inherit;cursor:pointer}.abempty span{font-size:28px}.abempty small{opacity:.7}
 .avbig{display:flex;justify-content:center;background:linear-gradient(180deg,var(--card,#fff),var(--bg,#f3efe7));border-radius:20px;padding:12px}.avbig svg{width:min(70vw,300px);height:auto;max-height:62vh}
 .navface{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;overflow:hidden}.navface svg{width:24px;height:24px}.navface.pic{border:1.5px solid currentColor;background:var(--green2)}.navface.pic svg,.navface img{width:100%;height:100%;object-fit:cover}
 @media (max-width:420px){.navface{width:21px;height:21px}}
