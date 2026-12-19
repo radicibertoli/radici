@@ -123,6 +123,9 @@ async function rdGroups(fid) {
   if (!gs.length) return [];
   const ms = sbCheck(await sb.from('chat_group_members').select('group_id,user_id').in('group_id', gs.map(g => g.id))) || [];
   gs.forEach(g => g.members = ms.filter(m => m.group_id === g.id).map(m => m.user_id));
+  let pp = [];
+  try { pp = await rdGroupPeople(gs.map(g => g.id)); } catch (e) {}
+  gs.forEach(g => g.pending = pp.filter(x => x.group_id === g.id).map(x => x.person_id));
   return gs;
 }
 async function rdCreateGroup(fid, me, name, users) {
@@ -265,3 +268,57 @@ async function rdReact(fid, photo_id, uid, emoji) {
   sbCheck(await sb.from('photo_reactions').upsert({ photo_id, user_id: uid, family_id: fid, emoji }, { onConflict: 'photo_id,user_id' }));
 }
 async function rdReadNoteIds(ids) { if (ids.length) sbCheck(await sb.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids)); }
+
+/* ---------- group members not on Radici yet (they join when they claim their card) ---------- */
+async function rdGroupPeople(gids) {
+  if (!gids.length) return [];
+  return sbCheck(await sb.from('chat_group_people').select('group_id,person_id').in('group_id', gids)) || [];
+}
+async function rdAddGroupPeople(gid, pids) {
+  if (pids.length) sbCheck(await sb.from('chat_group_people').insert(pids.map(person_id => ({ group_id: gid, person_id }))));
+}
+async function rdRemoveGroupPerson(gid, pid) { sbCheck(await sb.from('chat_group_people').delete().eq('group_id', gid).eq('person_id', pid)); }
+
+/* ---------- profiles: avatar + short bio ---------- */
+async function rdProfiles(ids) {
+  if (!ids.length) return [];
+  return sbCheck(await sb.from('profiles').select('id,display_name,avatar,bio').in('id', ids)) || [];
+}
+async function rdSaveProfile(me, fields) {
+  const r = sbCheck(await sb.from('profiles').update(fields).eq('id', me).select('id'));
+  if (!r || !r.length) sbCheck(await sb.from('profiles').insert({ id: me, ...fields }));
+}
+
+/* ---------- stories (24 hours, private bucket "stories": <family>/<user>/<id>.jpg) ---------- */
+async function rdStories(fid) {
+  const rows = sbCheck(await sb.from('stories').select('*').eq('family_id', fid).order('created_at')) || [];
+  const ids = rows.map(r => r.id);
+  let seen = [];
+  if (ids.length) seen = sbCheck(await sb.from('story_views').select('story_id,user_id,viewed_at').in('story_id', ids)) || [];
+  return { rows, seen };
+}
+async function rdAddStory(fid, me, blob, caption) {
+  const id = crypto.randomUUID(), path = `${fid}/${me}/${id}.jpg`;
+  sbCheck(await sb.storage.from('stories').upload(path, blob, { contentType: 'image/jpeg', upsert: false }));
+  try { return sbCheck(await sb.from('stories').insert({ id, family_id: fid, user_id: me, path, caption: caption || null }).select().single()); }
+  catch (e) { await sb.storage.from('stories').remove([path]); throw e; }
+}
+async function rdDeleteStory(s) {
+  const r = sbCheck(await sb.from('stories').delete().eq('id', s.id).select('id'));
+  rdNoRows(r || []);
+  await sb.storage.from('stories').remove([s.path]);
+}
+async function rdViewStory(id) { const r = await sb.from('story_views').insert({ story_id: id }); if (r.error && r.error.code !== '23505') throw r.error; }
+async function rdStoryUrls(paths) {
+  const out = {};
+  if (!paths.length) return out;
+  const r = sbCheck(await sb.storage.from('stories').createSignedUrls(paths, 3600));
+  for (const x of r || []) if (x.signedUrl && !x.error) out[x.path] = x.signedUrl;
+  return out;
+}
+function rdLiveStories(fid, cb) {
+  const ch = sb.channel(`st-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stories', filter: `family_id=eq.${fid}` }, () => cb())
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
