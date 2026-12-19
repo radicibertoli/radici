@@ -168,7 +168,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 #lines path{fill:none;stroke:var(--line);stroke-width:2}
 #lines .far{stroke-dasharray:6 6}
 .pc .kp{color:var(--accent);font-weight:600;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;display:block}
-#lines path.fam{stroke-width:2.4;opacity:.85}#lines .f0{stroke:#8a9a6b}#lines .f1{stroke:#c08a5b}#lines .f2{stroke:#6f8fb0}#lines .f3{stroke:#b07a9a}#lines .f4{stroke:#5f9a8f}#lines .f5{stroke:#a39350}
+#lines path.fam{stroke-width:2.6}#lines path.halo{stroke:var(--bg);stroke-width:7;stroke-linecap:butt}#lines .f0{stroke:#8a9a6b}#lines .f1{stroke:#c08a5b}#lines .f2{stroke:#6f8fb0}#lines .f3{stroke:#b07a9a}#lines .f4{stroke:#5f9a8f}#lines .f5{stroke:#a39350}
 #lines .hl{stroke:var(--accent);stroke-width:5;stroke-linecap:round}
 #lines circle{fill:var(--card);stroke:var(--line);stroke-width:2}
 .pc{position:absolute;width:118px;height:172px;border-radius:16px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--m);box-shadow:var(--shadow);padding:10px 6px 6px;text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -588,9 +588,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=55"></script>
+<script src="i18n.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=55"></script>
+<script src="radici-data.js?v=56"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -839,12 +839,17 @@ function chartLayout(cfg){
       const yb=l.y+CH+8;(u.divorced?far:links).push(`M${l.x+CW/2} ${l.y+CH}V${yb}H${r.x+CW/2}V${r.y+CH}`);hearts.push({x:(l.x+r.x+CW)/2,y:yb,ex:!!u.divorced,far:1});uLow[[u.a,u.b].sort().join('+')]={x:(l.x+r.x+CW)/2,y:yb};continue}
     (u.divorced?far:links).push(`M${l.x+CW} ${l.y+CH/2}H${r.x}`);if(r.x-l.x-CW>=10)hearts.push({x:(l.x+CW+r.x)/2,y:l.y+CH/2,ex:!!u.divorced})}
   const fams=new Map();for(const id of ids){const ps=parentsOf(id).filter(p=>pos[p]);if(!ps.length)continue;const k=ps.slice().sort().join('+');if(!fams.has(k))fams.set(k,{ps,kids:[]});fams.get(k).kids.push(id)}
-  let fi=0;for(const f of fams.values()){const pp=f.ps.map(p=>pos[p]);let px,py;
+  /* each family gets its own colour and its own lane, so two families' lines never sit on top of each other */
+  const FL=[];let fi=0;for(const f of fams.values()){const pp=f.ps.map(p=>pos[p]);let px,py;
     const ul=uLow[f.ps.slice().sort().join('+')];if(ul){px=ul.x;py=ul.y}else if(pp.length===2&&pp[0].y===pp[1].y&&Math.abs(pp[0].x-pp[1].x)<=XU*1.6){px=(pp[0].x+pp[1].x+CW)/2;py=pp[0].y+CH/2}else{px=pp[0].x+CW/2;py=pp[0].y+CH}
-    const ky=Math.min(...f.kids.map(k=>pos[k].y)),fc=fi%6,bar=ky-22-(fi++%5)*8;
-    const xs=f.kids.map(k=>pos[k].x+CW/2);
-    let d=`M${px} ${py}V${bar}`;const lo=Math.min(px,...xs),hi=Math.max(px,...xs);d+=`M${lo} ${bar}H${hi}`;
-    for(const k of f.kids)d+=`M${pos[k].x+CW/2} ${bar}V${pos[k].y}`;links.push({d,c:fc})}
+    const ky=Math.min(...f.kids.map(k=>pos[k].y)),xs=f.kids.map(k=>pos[k].x+CW/2);FL.push({f,px,py,ky,xs,lo:Math.min(px,...xs),hi:Math.max(px,...xs),c:fi++%6})}
+  const byRow={};FL.forEach(x=>(byRow[x.ky]=byRow[x.ky]||[]).push(x));
+  for(const row of Object.values(byRow)){row.sort((a,b)=>a.lo-b.lo);const ends=[];
+    for(const x of row){let l=ends.findIndex(e=>e<x.lo-10);if(l<0){l=ends.length;ends.push(0)}ends[l]=x.hi;x.lane=l}
+    const n=ends.length,gap=Math.max(4,Math.min(9,44/Math.max(1,n)));
+    /* neighbouring families must not get the same colour */
+    row.forEach((x,i)=>{const used=new Set(row.filter(y=>y!==x&&y.lo<x.hi+10&&y.hi>x.lo-10&&y.cc!=null).map(y=>y.cc));let c=x.c;for(let k=0;k<6&&used.has(c);k++)c=(c+1)%6;x.cc=c});
+    for(const x of row){const bar=x.ky-12-x.lane*gap;let d=`M${x.px} ${x.py}V${bar}M${x.lo} ${bar}H${x.hi}`;for(const k of x.f.kids)d+=`M${pos[k].x+CW/2} ${bar}V${pos[k].y}`;links.push({d,c:x.cc})}}
 }
 
 let showOld=false,rankMap=null;
@@ -866,17 +871,18 @@ function bgTree(W,H){let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;retu
   for(let i=0;i<7;i++)out.push(`<path d="M${S/2} ${H+10}Q${S/2+(i-3)*S*.06} ${H-20} ${S/2+(i-3)*S*.12} ${H+30}" stroke-width="${8+rnd()*8}"/>`);
   const sx=Math.max(1,W/S*.9);return `<g fill="none" stroke-linecap="round" transform="translate(${W/2} 0) scale(${sx.toFixed(3)} 1) translate(${-S/2} 0)">${out.join('').replace(/<path /g,'<path vector-effect="non-scaling-stroke" ')}</g>`}
 function kidOf(id){const p=P[id],ps=parentsOf(id).filter(x=>P[x]);if(!ps.length)return'';const mixed=(ps.length===1&&unionsOf(ps[0]).length)||ps.some(x=>unionsOf(x).length>1);if(!mixed)return'';return G(p,'Son','Daughter','Child')+' of '+ps.map(x=>P[x].first||name(P[x])).join(' & ')}
-function renderTree(){
+function renderTree(){window.__gd=null;
   hearts=[];const full=P,V=chartView();computeRanks();if(V)P=V;try{if(V&&CHART[tid].pos)chartLayout(CHART[tid]);else computeLayout()}finally{P=full}
   const cfg=CHART[tid];
   const xs=Object.values(pos);const W=Math.max(...xs.map(p=>p.x+CW),400)+40,H=Math.max(...xs.map(p=>p.y+CH),300)+60;
   const svg=$('#lines');svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  let s=links.map(d=>typeof d==='string'?`<path d="${d}"/>`:`<path class="fam f${d.c}" d="${d.d}"/>`).join('')+far.map(d=>`<path class="far" d="${d}"/>`).join('');
+  let s=links.map(d=>typeof d==='string'?`<path d="${d}"/>`:`<path class="halo" d="${d.d}"/><path class="fam f${d.c}" d="${d.d}"/>`).join('')+far.map(d=>`<path class="far" d="${d}"/>`).join('');
   if(hl&&hl.path.length>1){for(let i=0;i<hl.path.length-1;i++){const a=pos[hl.path[i]],b=pos[hl.path[i+1]];if(a&&b)s+=`<path class="hl" d="M${a.x+CW/2} ${a.y+CH/2}L${b.x+CW/2} ${b.y+CH/2}"/>`}}
   s+=hearts.map(h=>(h.far?`<circle cx="${h.x}" cy="${h.y}" r="9"/>`:'')+`<text class="heart${h.ex?' ex':''}" x="${h.x}" y="${h.y+4}" text-anchor="middle">${h.ex?'ex':'♥'}</text>`).join('');
   {const rows=[...new Set(Object.values(pos).map(p=>p.y))].sort((a,b)=>a-b);let bands='';
    rows.forEach((y,i)=>{const ys=Object.keys(pos).filter(id=>pos[id].y===y).map(id=>yr(P[id]&&P[id].born)).filter(Boolean).sort((a,b)=>a-b);const med=ys.length?ys[Math.floor(ys.length/2)]:0;
-     bands+=`<text class="glbl" x="18" y="${y-10}">${esc(T_('Generation'))} ${i+1}${med?' · '+esc(T_('born around'))+' '+(Math.floor(med/10)*10)+'s':''}</text>`});
+     const gd=window.__gd||(window.__gd=genDepth());const ds=Object.keys(pos).filter(id=>pos[id].y===y&&(P[id].parents||[]).some(x=>P[x])).map(id=>gd[id]);const cnt={};ds.forEach(d=>cnt[d]=(cnt[d]||0)+1);const gnum=ds.length?+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]+1:i+1;
+     bands+=`<text class="glbl" x="18" y="${y-10}">${esc(T_('Generation'))} ${gnum}${med?' · '+esc(T_('born around'))+' '+(Math.floor(med/10)*10)+'s':''}</text>`});
    s=bands+s}
   svg.innerHTML=s;const myId=(myPerson()||{}).id;
   $('#cards').innerHTML=Object.keys(pos).map(id=>{const p=P[id];const c=['pc',p.sex==='F'?'F':'',p.died?'dead':'',hl?(hl.ids.has(id)?'hl':'dim'):''].join(' ');
@@ -1355,7 +1361,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v55 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v56 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1667,6 +1673,12 @@ function maybeBdaySplash(){if(!tree||!P)return;const today=upcoming().filter(x=>
   <button class="btn pri" data-a="wish">${esc(T_('Send wishes in the family chat'))}</button><br><button class="btn ghost" data-a="close">${esc(T_('Later'))}</button></div>`;
   document.body.appendChild(d);confetti(d.querySelector('canvas'),7000);
   d.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;d.remove();if(a.dataset.a==='wish')sendWishes(x.p)})}
+function genDepth(){const gen={};const depth=id=>{if(gen[id]!=null)return gen[id];gen[id]=0;const ps=(P[id].parents||[]).filter(x=>P[x]);gen[id]=ps.length?1+Math.max(...ps.map(depth)):0;return gen[id]};
+  Object.keys(P).forEach(depth);/* married-in partners take their partner's generation */
+  Object.keys(P).forEach(id=>{if((P[id].parents||[]).some(x=>P[x]))return;const o=unionsOf(id).map(u=>u.other).filter(x=>P[x]&&(P[x].parents||[]).some(y=>P[y]));if(o.length)gen[id]=Math.max(...o.map(x=>gen[x]))});return gen}
+function genLabel(y){return y>=2013?'Gen Alpha':y>=1997?'Gen Z':y>=1981?'Millennials':y>=1965?'Gen X':y>=1946?'Baby boomers':y>=1928?'Silent generation':y>=1901?'Greatest generation':''}
+function genList(){const gen=genDepth();const by={};Object.keys(P).forEach(id=>{const g=gen[id];(by[g]=by[g]||[]).push(id)});
+  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(g=>{const ys=by[g].map(id=>yr(P[id].born)).filter(Boolean).sort((a,b)=>a-b);const med=ys.length?ys[Math.floor(ys.length/2)]:0;return{g:g+1,n:by[g].length,lo:ys[0],hi:ys[ys.length-1],lab:med?genLabel(med):''}})}
 function famStats(){const L=Object.values(P);const alive=L.filter(p=>!p.died);
   const gen={};const depth=id=>{if(gen[id]!=null)return gen[id];gen[id]=0;const ps=(P[id].parents||[]).filter(x=>P[x]);gen[id]=ps.length?1+Math.max(...ps.map(depth)):0;return gen[id]};L.forEach(p=>depth(p.id));
   const gens=1+Math.max(0,...Object.values(gen));
@@ -1696,7 +1708,12 @@ function renderUs(){const box=$('#usIn');if(!box||!tree)return;const u=upcoming(
   h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
   h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
   h+=`<h3 class="kick">${esc(T_('Our family in numbers'))}</h3><div class="stats">${famStats().map((s,i)=>`<div class="stat" style="animation-delay:${i*60}ms"><div class="n" data-n="${s[0]}">0</div><div class="l">${esc(s[1])}</div>${s[2]?`<small>${esc(s[2])}</small>`:''}</div>`).join('')}</div>`;
+  {const gl=genList();h+=`<h3 class="kick">${esc(T_('Our generations'))}</h3><p class="sub" style="font-size:13px">${esc(T_('A generation = one step from parents to children. Counted from the oldest ancestor we know. The tree opens at 1850; tap Older on the tree to see the earliest ones.'))}</p><div class="glist">${gl.map(x=>`<div class="grow"><b>${esc(T_('Generation'))} ${x.g}</b><span>${x.lo?(x.lo===x.hi?x.lo:x.lo+'–'+x.hi):esc(T_('years not known'))}</span>${x.lab?`<i>${esc(T_(x.lab))}</i>`:''}<small>${x.n} ${esc(T_(x.n===1?'person':'people'))}</small></div>`).join('')}</div>`;}
+  h+=`<h3 class="kick">${esc(T_('Who has this name?'))}</h3><div class="nsearch"><input id="nameQ" type="search" placeholder="${esc(T_('Type a first or last name'))}" autocomplete="off"><div id="nameRes"></div></div>`;
   box.innerHTML=h;box.querySelectorAll('.stat .n').forEach(countUp);box.querySelectorAll('.bhero canvas').forEach(c=>confetti(c,6000))}
+document.addEventListener('input',e=>{if(e.target.id!=='nameQ')return;const q=norm(e.target.value.trim());const out=$('#nameRes');if(!out)return;if(!q){out.innerHTML='';return}
+  const hits=Object.values(P).filter(p=>[p.first,p.last].some(v=>String(v||'').split(/[\s-]+/).some(w=>norm(w).startsWith(q)))).sort((a,b)=>name(a).localeCompare(name(b)));
+  out.innerHTML=`<p class="ncount"><b>${hits.length}</b> ${esc(T_(hits.length===1?'person':'people'))}</p><div class="nchips">${hits.map(p=>`<button class="brow2" data-p="${esc(p.id)}">${phHTML(p)}<span style="text-align:left"><b>${esc(name(p))}</b><small>${esc(yrsShort(p)||'')}</small></span></button>`).join('')}</div>`});
 document.addEventListener('click',e=>{const w=e.target.closest('[data-wish2]');if(w){sendWishes(P[w.dataset.wish2]);return}const b=e.target.closest('#usIn .brow2[data-p]');if(b){const id=b.dataset.p;show('vTree');setTimeout(()=>{if(typeof setFocus==='function'&&treeMode==='fam')setFocus(id);else centerOn(id,1)},60)}});
 if(typeof T_!=='function')window.T_=s=>s;
 
@@ -1912,7 +1929,7 @@ function renderMemGrid(){const g=$('#memGrid');if(!g)return;memList=memFiltered(
   if(!memReady){g.innerHTML=`<p class="muted" style="text-align:center;padding:30px">${esc(T_('Loading photos…'))}</p>`;return}
   if(!MEM.photos.length){g.innerHTML=`<div class="memempty"><div class="frames"><span></span><span></span><span></span></div><h3>${esc(T_('No photos yet'))}</h3><p>${esc(T_('Old photos from a drawer, a wedding, last Christmas… Add them here and say who is in them. The whole family will see them, and only the family.'))}</p><button class="btn pri big" data-memup="1">${ICO.up}<span>${esc(T_('Add the first photos'))}</span></button></div>`;return}
   if(!memList.length){g.innerHTML=`<div class="memempty sm"><h3>${esc(T_('No photos found'))}</h3><p>${esc(memAlbum!=='all'&&!memQ&&!memPerson?T_('This album is empty for now.'):T_('Try another name or word.'))}</p>${memAlbum!=='all'&&!memQ?`<button class="btn pri" data-memaddalb="${memAlbum}">+ ${esc(T_('Add photos here'))}</button>`:''}</div>`;return}
-  g.innerHTML=`<div class="mgrid2">${memList.map((ph,i)=>{const tg=tagsOf(ph.id);return `<button class="mph" data-ph="${ph.id}" style="--i:${Math.min(i,20)}" aria-label="${esc(phTitle(ph))}">${mimg(ph.thumb_path,'',phTitle(ph))}
+  g.innerHTML=`<div class="mgrid2">${memList.map((ph,i)=>{const tg=tagsOf(ph.id);return `<button class="mph" data-ph="${ph.id}" style="--i:${Math.min(i,20)}" aria-label="${esc(phTitle(ph))}">${ph.visibility==='tagged'?'<span class="mlock" aria-label="private">🔒</span>':''}${mimg(ph.thumb_path,'',phTitle(ph))}
     <span class="mcap"><b data-noi18n>${esc(phTitle(ph))}</b><small>${esc(uidName(ph.created_by))} · ${esc(phAdded(ph))}</small></span>
     ${tg.length?`<span class="mfaces" aria-label="${tg.length} ${esc(T_('people'))}">${tg.slice(0,3).map(id=>phHTML(P[id])).join('')}${tg.length>3?`<i>+${tg.length-3}</i>`:''}</span>`:''}</button>`}).join('')}</div>`;hydrate(g)}
 $('#memIn').addEventListener('input',e=>{if(e.target.id==='memQ'){memQ=e.target.value;renderMemGrid()}});
@@ -1955,7 +1972,7 @@ function openMemUp(albumId,tagIds){TE=(tagIds||[]).slice();muFiles=[];
   <label class="fl">${esc(T_('Album'))}<select id="muAlb">${albOptions(albumId)}</select></label><input id="muNewAlb" class="fl" hidden maxlength="80" placeholder="${esc(T_('Name of the new album'))}">
   ${dateFields()}
   <h3 class="kick">${esc(T_('Who is in the photo?'))}</h3>${tagBoxHTML()}
-  <label class="chk"><input type="checkbox" id="muDl" checked> ${esc(T_('Family can download it'))}</label>
+  <fieldset class="visch"><legend>${esc(T_('Who can see it?'))}</legend><label><input type="radio" name="muVis" value="family"${'family'!=='tagged'?' checked':''}> 👪 ${esc(T_('The whole family'))}</label><label><input type="radio" name="muVis" value="tagged"${'family'==='tagged'?' checked':''}> 🔒 ${esc(T_('Only the people I tag'))}</label></fieldset><label class="chk"><input type="checkbox" id="muDl" checked> ${esc(T_('Family can download it'))}</label>
   <button class="btn pri big wide" id="muGo">${esc(T_('Share with the family'))}</button><p class="muted" id="muProg" aria-live="polite"></p></form>`,{kind:'memup'});teRender()}
 function resizeImg(file,max,q){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);c.toBlob(b=>b?ok({blob:b,w,h}):no(new Error('image')),'image/jpeg',q)};img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('image'))};img.src=url})}
@@ -1965,7 +1982,7 @@ async function memUpload(){if(!muFiles.length){toast(T_('Choose at least one pho
   let dt;try{dt=readDate()}catch(e){toast(T_('The year should look like 1985.'));$('#muYear').focus();return}
   const go=$('#muGo'),pr=$('#muProg');go.disabled=true;
   try{let album_id=$('#muAlb').value||null;if(album_id==='__new'){const t=$('#muNewAlb').value.trim();album_id=t?await makeAlbum(t,''):null}
-    const meta={title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked},tags=TE.slice();let done=0;
+    const meta={title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked,visibility:($('input[name=muVis]:checked')||{}).value==='tagged'?'tagged':'family'},tags=TE.slice();let done=0;
     for(const f of muFiles){pr.textContent=`${T_('Uploading')} ${done+1} / ${muFiles.length}…`;const [full,th]=await Promise.all([resizeImg(f,2048,.86),resizeImg(f,520,.8)]);await rdAddPhoto(tid,meta,full,th,tags);done++}
     closeSheet();toast(tags.length?T_('Shared! Tagged relatives who use Radici get a notification.'):T_('Shared with the family!'));if(album_id)memAlbum=album_id;show('vMem');await memLoad()}
   catch(err){go.disabled=false;pr.textContent='';if(err&&err.message==='image')toast(T_('One of the photos could not be read. Try a JPG or PNG.'));else writeErr(err)}}
@@ -1981,7 +1998,7 @@ function openPhoto(id,keep){const ph=phById(id);if(!ph){if(sheetState&&sheetStat
   <div class="pad"><h2 class="evt" data-noi18n>${esc(phTitle(ph))}</h2>${ph.caption?`<p class="evdesc" data-noi18n>${esc(ph.caption)}</p>`:''}
   <div class="evmeta"><p><span>${esc(T_('Shared by'))}</span>${esc(uidName(ph.created_by))} · ${esc(phAdded(ph))}</p><p><span>${esc(T_('Taken'))}</span>${esc(phTaken(ph)||T_('Date not known'))}</p>${a?`<p><span>${esc(T_('Album'))}</span><button class="linkbtn" data-phalb="${a.id}" data-noi18n>${esc(a.title)}</button></p>`:''}</div>
   <div class="reacts" role="group" aria-label="${esc(T_('React'))}">${REACTS.map(r=>{const c=rc.all.filter(x=>x.emoji===r).length;return `<button data-react="${r}" class="${rc.mine===r?'on':''}" aria-pressed="${rc.mine===r}"><span>${r}</span>${c?`<b>${c}</b>`:''}</button>`}).join('')}</div>
-  <h3 class="kick">${esc(T_('In this photo'))}</h3>
+  ${ph.visibility==='tagged'?`<p class="vislock">🔒 ${esc(T_('Only the people tagged here (and whoever shared it) can see this photo.'))}</p>`:''}<h3 class="kick">${esc(T_('In this photo'))}</h3>
   ${phAsk?`<p class="askhint">${esc(T_('Tap the person who should be removed. We will ask the person who shared the photo.'))}</p>`:''}
   ${tg.length?`<div class="chips">${tg.map(pid=>`<button class="chip${phAsk?' ask':''}" ${phAsk?`data-askrm="${esc(pid)}"`:`data-p="${esc(pid)}"`}>${phHTML(P[pid])}${esc(name(P[pid]))}</button>`).join('')}</div>`:`<p class="muted">${esc(T_('Nobody tagged yet.'))}</p>`}
   <div class="acts phacts">${mng?`<button class="btn" data-pa="edit">${ICO.ppl}<span>${esc(T_('Tag people & edit'))}</span></button>`:''}${meTagged?`<button class="btn ghost" data-pa="untagme">${esc(T_('Remove me from this photo'))}</button>`:''}${!mng&&tg.length&&!meTagged?`<button class="btn ghost" data-pa="ask">${esc(phAsk?T_('Cancel'):T_('Ask to remove a tag'))}</button>`:''}${ph.allow_download||mng?`<button class="btn" data-pa="dl">${ICO.dl}<span>${esc(T_('Download'))}</span></button>`:''}</div>
@@ -1995,12 +2012,12 @@ function openPhEdit(id){const ph=phById(id);if(!ph)return;TE=tagsOf(id);
   <label class="fl">${esc(T_('Title'))}<input id="muTitle" maxlength="120" value="${esc(ph.title)}"></label>
   <label class="fl">${esc(T_('Description'))}<textarea id="muCap" maxlength="2000" rows="3">${esc(ph.caption)}</textarea></label>
   <label class="fl">${esc(T_('Album'))}<select id="muAlb">${albOptions(ph.album_id)}</select></label><input id="muNewAlb" class="fl" hidden maxlength="80" placeholder="${esc(T_('Name of the new album'))}">
-  ${dateFields(ph)}<label class="chk"><input type="checkbox" id="muDl"${ph.allow_download?' checked':''}> ${esc(T_('Family can download it'))}</label>
+  ${dateFields(ph)}<fieldset class="visch"><legend>${esc(T_('Who can see it?'))}</legend><label><input type="radio" name="muVis" value="family"${ph.visibility!=='tagged'?' checked':''}> 👪 ${esc(T_('The whole family'))}</label><label><input type="radio" name="muVis" value="tagged"${ph.visibility==='tagged'?' checked':''}> 🔒 ${esc(T_('Only the people I tag'))}</label></fieldset><label class="chk"><input type="checkbox" id="muDl"${ph.allow_download?' checked':''}> ${esc(T_('Family can download it'))}</label>
   <button class="btn pri big wide" id="peGo">${esc(T_('Save'))}</button></form>`,{kind:'phedit',id});teRender();hydrate($('#sheet'))}
 async function savePhEdit(id){const ph=phById(id);if(!ph)return;let dt;try{dt=readDate()}catch(e){toast(T_('The year should look like 1985.'));return}
   const b=$('#peGo');b.disabled=true;
   try{let album_id=$('#muAlb').value||null;if(album_id==='__new'){const t=$('#muNewAlb').value.trim();album_id=t?await makeAlbum(t,''):null}
-    await rdUpdatePhoto(id,{title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked});
+    await rdUpdatePhoto(id,{title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked,visibility:($('input[name=muVis]:checked')||{}).value==='tagged'?'tagged':'family'});
     const old=tagsOf(id),add=TE.filter(x=>!old.includes(x)),rm=old.filter(x=>!TE.includes(x));await rdTag(tid,id,add);for(const x of rm)await rdUntag(id,x);
     toast(add.length?T_('Saved. New people tagged were told.'):T_('Saved'));await memLoad();openPhoto(id)}catch(err){b.disabled=false;writeErr(err)}}
 async function phDownload(ph){try{const fn=(ph.title||'radici-photo').replace(/[^\p{L}\p{N} _-]+/gu,'').trim().slice(0,60)||'radici-photo';const u=await rdDownloadUrl(ph.path,fn+'.jpg');const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(err){writeErr(err)}}
@@ -2406,7 +2423,7 @@ document.addEventListener('click',async e=>{const inApp=e.target.closest('#vFeed
   const cdl=e.target.closest('[data-fcdel]');if(cdl){if(cdl.dataset.sure!=='1'){cdl.dataset.sure='1';cdl.textContent=T_('Tap again');return}try{await rdDeletePostComment(cdl.dataset.fcdel);FD.comments=FD.comments.filter(c=>c.id!==cdl.dataset.fcdel);openPost(sheetState.id,true);if(view==='vFeed')renderFeed()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
   const su=e.target.closest('[data-stu]');if(su){const u=su.dataset.stu;if(su.dataset.mine&&!storiesBy(me).length){openStoryAdd();return}if(!storiesBy(u).length)return;const order=u===me?[me]:storyUsers();openStoryViewer(order.includes(u)?order:[u],Math.max(0,order.indexOf(u)));return}
   if(e.target.closest('#pnGo')&&pnFile){const b=$('#pnGo');b.disabled=true;b.textContent=T_('Sharing…');$('#pnErr').hidden=true;
-    try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,await rdPostUrls([p.path,p.thumb_path]));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'));confetti()}
+    try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,await rdPostUrls([p.path,p.thumb_path]));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'));popConfetti()}
     catch(x){$('#pnErr').textContent=T_('Could not share. Check your connection and try again.');$('#pnErr').hidden=false;b.disabled=false;b.textContent=T_('Share')}return}});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcform]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;
   try{const c=await rdPostComment(f.dataset.pcform,t);if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
@@ -2502,13 +2519,13 @@ $('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!==
   const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=typeof AV_DEF[k]==='boolean'?o.dataset.avv==='1':o.dataset.avv;if(k==='body'){if(AVD.body==='girl'&&AVD.mouth==='smile')AVD.mouth='lips';if(AVD.body==='boy'&&AVD.mouth==='lips')AVD.mouth='smile'}
     if(k==='body'&&!hairList().some(h=>h[0]===AVD.hair)){AVD.hair=hairList()[0][0];if(AVD.body==='girl'&&AVD.bottom==='jeans'&&AVD.top==='tshirt'){}}avPaint();return}
   if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,hair:r(hairList())[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top.filter(x=>AVD.body==='girl'||x[0]!=='dress'))[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom.filter(x=>AVD.body==='girl'||x[0]!=='skirt'))[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),specs:Math.random()<.25?r(AV_OPTS.specs.slice(1))[0]:'none',eyeShape:r(AV_OPTS.eyeShape)[0],brows:r(AV_OPTS.brows)[0],mouth:AVD.body==='girl'&&Math.random()<.5?'lips':r(AV_OPTS.mouth)[0],lipColor:r(AV_LIPS),beard:AVD.body==='boy'&&Math.random()<.35?r(AV_OPTS.beard)[0]:'none',freckles:Math.random()<.25,hat:Math.random()<.3?r(AV_OPTS.hat.slice(1,6))[0]:'none',hatColor:r(AV_CLOTH),earrings:AVD.body==='girl'&&Math.random()<.5?r(AV_OPTS.earrings)[0]:'none',necklace:Math.random()<.2?r(AV_OPTS.necklace)[0]:'none',pattern:Math.random()<.3?r(AV_OPTS.pattern)[0]:'plain',patColor:r(AV_CLOTH)};avPaint();return}
-  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'));confetti()}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
+  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'));popConfetti()}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
 $('#sheet').addEventListener('input',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD){AVD[c.dataset.avc]=c.value;$('#avPrev').innerHTML=avatarSVG(AVD);c.parentElement.classList.add('on')}});
 $('#sheet').addEventListener('change',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD)avPaint()});
 {const rm=refreshMembers;refreshMembers=async function(){await rm();loadProfiles()}}
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-avedit2]'))openAvatarMaker()});
-function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confetti';const cs=['#e05a7a','#f2c94c','#3d7fc6','#46a36b','#f2994a','#8e5bd6'];
+function popConfetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confetti';const cs=['#e05a7a','#f2c94c','#3d7fc6','#46a36b','#f2994a','#8e5bd6'];
   for(let i=0;i<60;i++){const c=document.createElement('i');c.style.left=(Math.random()*100)+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=(Math.random()*.35)+'s';c.style.setProperty('--dx',(Math.random()*120-60)+'px');c.style.setProperty('--r',(Math.random()*720-360)+'deg');box.appendChild(c)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),2600)}
 boot();
@@ -3095,6 +3112,10 @@ header.top{position:relative;z-index:40}
   .avmk .acts{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin:0}
   .profcard .acts .btn{min-height:46px}
 }
+.glist{display:grid;gap:6px;margin:8px 0 6px}.grow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}.grow span{color:var(--muted);font-size:14px}.grow i{font-style:normal;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 8px;border-radius:99px}.grow small{grid-column:1/-1;color:var(--muted);font-size:12px}
+.nsearch input{width:100%;margin:6px 0 8px}.ncount{margin:4px 0 8px}.nchips{display:grid;gap:6px}
+.visch{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.visch legend{font-weight:700;padding:0 6px}.visch label{display:flex;gap:8px;align-items:center;padding:6px 0}.vislock{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:12px;padding:8px 12px;font-size:14px}
+.mph{position:relative}.mlock{position:absolute;top:6px;left:6px;z-index:2;background:rgb(0 0 0/.55);border-radius:99px;padding:2px 6px;font-size:12px}
 </style>
 </body>
 </html>
