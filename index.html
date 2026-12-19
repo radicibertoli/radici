@@ -577,9 +577,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=33"></script>
+<script src="i18n.js?v=34"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=33"></script>
+<script src="radici-data.js?v=34"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1162,7 +1162,7 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
   try{await loadGlobe()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
   $('#mapNote').hidden=true;const el=$('#mapEl');
-  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#d6f0ff').atmosphereAltitude(.24);try{const mt=globe.globeMaterial();mt.emissive&&mt.emissive.setRGB(.22,.24,.26);mt.shininess=12;mt.needsUpdate=true}catch(e){}globe
+  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#8fd3ff').atmosphereAltitude(.24);try{const mt=globe.globeMaterial();mt.shininess=10;const lit=()=>{if(!mt.map)return setTimeout(lit,300);mt.emissiveMap=mt.map;mt.emissive.setRGB(.45,.45,.45);mt.needsUpdate=true};lit()}catch(e){}globe
       .width(el.clientWidth).height(el.clientHeight)
       .htmlElement(d=>{const b=document.createElement('button');b.className='gpin';b.style.setProperty('--s',(26+Math.min(22,Math.sqrt(d.n)*6))+'px');b.innerHTML=`<b>${d.n}</b>`;b.setAttribute('aria-label',d.label+': '+d.n);b.title=d.label;b.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(d.i,true)});return b});
     const c=globe.controls();c.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.autoRotateSpeed=0.6;c.enableDamping=true;c.minDistance=130;c.maxDistance=600;
@@ -1329,7 +1329,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v33 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v34 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2528,7 +2528,7 @@ header.top{position:relative;z-index:40}
 .sw.rainbow{background:conic-gradient(from 0deg,#e74c3c,#f39c12,#f1c40f,#2ecc71,#1abc9c,#3498db,#9b59b6,#e74c3c);justify-content:center;min-height:42px;align-items:center}
 .sw.rainbow input{width:32px;height:32px;border:3px solid #fff;border-radius:50%;padding:0;background:none;cursor:pointer;box-shadow:0 1px 4px rgb(0 0 0/.3)}
 .sw.rainbow input::-webkit-color-swatch-wrapper{padding:0}.sw.rainbow input::-webkit-color-swatch{border:0;border-radius:50%}
-#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 42%,#e4f4ff 0%,#a9d6fb 38%,#5fa3e3 75%,#3d7fc6 100%)!important;border:0!important;touch-action:none}
+#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 42%,#bfe6ff 0%,#6cb8f5 40%,#2f80d6 78%,#1d5fae 100%)!important;border:0!important;touch-action:none}
 #mapBox .note{color:#1f3b5c!important}
 .gpin{pointer-events:auto;cursor:pointer;width:var(--s);height:var(--s);border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb08a,var(--accent) 60%);color:#fff;display:grid;place-items:center;font:700 12px Figtree,sans-serif;box-shadow:0 0 0 4px rgb(255 255 255/.18),0 0 18px 4px rgb(255 170 120/.55);transform:translate(-50%,-50%);animation:gpulse 2.4s ease-in-out infinite;padding:0}
 @keyframes gpulse{50%{box-shadow:0 0 0 8px rgb(255 255 255/.08),0 0 26px 8px rgb(255 170 120/.45)}}
