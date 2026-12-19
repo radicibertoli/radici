@@ -588,9 +588,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=59"></script>
+<script src="i18n.js?v=60"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=59"></script>
+<script src="radici-data.js?v=60"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1164,7 +1164,7 @@ $('#relSwap').addEventListener('click',()=>{[relA,relB]=[relB,relA];renderRelPic
 $('#relMe').addEventListener('click',()=>{const m=myPerson();if(m){relA=m.id;renderRelPickers(true)}else openWhoAmI()});
 $('#relRand').addEventListener('click',()=>{const L=Object.values(P).filter(p=>p.id!==relA);if(!L.length)return;relB=L[Math.floor(Math.random()*L.length)].id;renderRelPickers(true)});
 $('#relOut').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){setFocus(g.dataset.go);show('vTree');return}
-  if(e.target.id!=='relShow')return;userMoved=true;const path=pathBetween(relA,relB);if(path.some(id=>!pos[id]))showOld=true;hl={ids:new Set(path),path};$('#relBarTxt').textContent=relSentence(relA,relB).h;$('#relBar').hidden=false;show('vTree');setMode('all');renderTree();
+  if(e.target.id!=='relShow')return;userMoved=true;const path=pathBetween(relA,relB);if(path.some(id=>!pos[id]))showOld=true;hl={ids:new Set(path),path};$('#relBarTxt').textContent=(()=>{const f=relFriendly(relA,relB);return f?f.head.replace(/<[^>]+>/g,''):relSentence(relA,relB).h})();$('#relBar').hidden=false;show('vTree');setMode('all');renderTree();
   const xs=path.map(id=>pos[id]);const r=vp.getBoundingClientRect();const x0=Math.min(...xs.map(p=>p.x)),x1=Math.max(...xs.map(p=>p.x+CW)),y0=Math.min(...xs.map(p=>p.y)),y1=Math.max(...xs.map(p=>p.y+CH));
   const k=Math.min(1,r.width/(x1-x0+80),(r.height-140)/(y1-y0+80));T={k,x:r.width/2-(x0+x1)/2*k,y:(r.height-60)/2-(y0+y1)/2*k};applyT()});
 
@@ -1361,7 +1361,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v59 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v60 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2531,6 +2531,124 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-avedit2]'))open
 function popConfetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confetti';const cs=['#e05a7a','#f2c94c','#3d7fc6','#46a36b','#f2994a','#8e5bd6'];
   for(let i=0;i<60;i++){const c=document.createElement('i');c.style.left=(Math.random()*100)+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=(Math.random()*.35)+'s';c.style.setProperty('--dx',(Math.random()*120-60)+'px');c.style.setProperty('--r',(Math.random()*720-360)+'deg');box.appendChild(c)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),2600)}
+/* ---------- friendly "how are we related": plain sentences through real people + a mini tree ---------- */
+const RLG=['fr','ar','it'].includes(window.RD_LANG)?window.RD_LANG:'en';
+const RW={
+ en:{up1:['dad','mum','parent'],up2:['grandpa','grandma','grandparent'],down1:['son','daughter','child'],down2:['grandson','granddaughter','grandchild'],sib:['brother','sister','sibling'],hsib:['half-brother','half-sister','half-sibling'],unc:['uncle','aunt','uncle or aunt'],nep:['nephew','niece','nephew or niece'],cou:['cousin','cousin','cousin'],sp:['husband','wife','partner'],exsp:['ex-husband','ex-wife','ex-partner']},
+ fr:{up1:['père','mère','parent'],up2:['grand-père','grand-mère','grand-parent'],down1:['fils','fille','enfant'],down2:['petit-fils','petite-fille','petit-enfant'],sib:['frère','sœur','frère ou sœur'],hsib:['demi-frère','demi-sœur','demi-frère ou sœur'],unc:['oncle','tante','oncle ou tante'],nep:['neveu','nièce','neveu ou nièce'],cou:['cousin','cousine','cousin'],sp:['mari','femme','conjoint'],exsp:['ex-mari','ex-femme','ex-conjoint']},
+ it:{up1:['papà','mamma','genitore'],up2:['nonno','nonna','nonno'],down1:['figlio','figlia','figlio'],down2:['nipote','nipote','nipote'],sib:['fratello','sorella','fratello'],hsib:['fratellastro','sorellastra','fratellastro'],unc:['zio','zia','zio'],nep:['nipote','nipote','nipote'],cou:['cugino','cugina','cugino'],sp:['marito','moglie','partner'],exsp:['ex marito','ex moglie','ex partner']}};
+const RS={
+ en:{you:'You',how:'Step by step',is:'is',was:'was',all:(b,a)=>`Here’s how ${b} is related to ${a}`,youO:'you',bro:'brothers',sis:'sisters',bs:'brother and sister',same:(o,k,w,m)=>`${o?'you both have':''}${o?'':`they both have`} the same ${w}, ${m}`,tap:'Tap a face to see them in the tree'},
+ fr:{you:'Toi',how:'Étape par étape',is:'est',was:'était',all:(b,a)=>`Voici comment ${b} est lié(e) à ${a}`,youO:'toi',bro:'frères',sis:'sœurs',bs:'frère et sœur',tap:'Touche un visage pour le voir dans l’arbre'},
+ ar:{you:'أنت',how:'خطوة بخطوة',all:(b,a)=>`هكذا ترتبط العائلة بين ${b} و${a}`,youO:'بينك',bro:'أخوان',sis:'أختان',bs:'أخ وأخت',tap:'اضغط على أي وجه لتراه في الشجرة'},
+ it:{you:'Tu',how:'Passo dopo passo',is:'è',was:'era',all:(b,a)=>`Ecco come ${b} è imparentato/a con ${a}`,youO:'te',bro:'fratelli',sis:'sorelle',bs:'fratello e sorella',tap:'Tocca un volto per vederlo nell’albero'}};
+const sxI=s=>s==='M'?0:s==='F'?1:2;
+const rw=t=>RW[RLG][t.k][sxI(t.s)];
+const VOW=/^[aeiouhéèêàâîôûœ]/i;
+/* French helpers */
+const frArt=t=>VOW.test(rw(t))?"l'":(t.s==='F'?'la ':'le ');
+const frPoss=t=>(t.s!=='F'||VOW.test(rw(t))?'ton ':'ta ')+rw(t);
+const frDe=x=>x.startsWith('le ')?'du '+x.slice(3):x.startsWith('les ')?'des '+x.slice(4):'de '+x;
+const frDeN=n=>(VOW.test(n.replace(/<[^>]+>/g,''))?"d'":'de ')+n;
+/* Italian helpers */
+const IT_ART=new Set(['genitore','fratellastro','sorellastra','ex marito','ex moglie','ex partner','partner']);
+const itArt=t=>{const w=rw(t);if(t.s==='F')return /^[aeiou]/i.test(w)?"l'":'la ';return /^[aeiou]/i.test(w)?"l'":/^(z|s[^aeiou]|gn|ps|x)/i.test(w)?'lo ':'il '};
+const itPoss=t=>{const w=rw(t),f=t.s==='F';return IT_ART.has(w)?(f?'la tua ':'il tuo ')+w:(f?'tua ':'tuo ')+w};
+const itDi=x=>x.startsWith('il ')?'del '+x.slice(3):x.startsWith('lo ')?'dello '+x.slice(3):x.startsWith('la ')?'della '+x.slice(3):x.startsWith("l'")?"dell'"+x.slice(2):'di '+x;
+/* Arabic: words with the right side (عم / خال) and simple case endings */
+function arW(t){const f=t.s==='F';switch(t.k){
+ case'up1':return f?'والدة':'والد';case'up2':return f?'جدة':'جد';case'down1':return f?'ابنة':'ابن';case'down2':return f?'حفيدة':'حفيد';
+ case'sib':case'hsib':return f?'أخت':'أخ';
+ case'unc':return t.side==='m'?(f?'خالة':'خال'):(f?'عمة':'عم');
+ case'nep':return (f?'ابنة ':'ابن ')+(t.via==='F'?'أخت':'أخ');
+ case'cou':return (f?'ابنة ':'ابن ')+(t.side==='m'?(t.via==='F'?'خالة':'خال'):(t.via==='F'?'عمة':'عم'));
+ case'sp':return f?'زوجة':'زوج';case'exsp':return f?'طليقة':'طليق'}}
+const arC=(t,c)=>{const w=arW(t);return w==='أخ'?(c==='gen'?'أخي':'أخو'):w};
+const arY=(t,c)=>{const w=arW(t),i=w.lastIndexOf(' '),h=w.slice(0,i+1),l=w.slice(i+1);
+  return h+(l==='أخ'?(c==='gen'&&!h?'أخيك':h?'أخيك':'أخوك'):l.endsWith('ة')?l.slice(0,-1)+'تك':l+'ك')};
+const ar3=(t,s)=>{const w=arW(t),f=s==='F';return w.endsWith('ة')?w.slice(0,-1)+(f?'تها':'ته'):w+(f?'ها':'ه')};
+/* "your cousin’s son" / "le fils de ta cousine" / "ابن ابنة عمك" — terms from the owner outwards */
+function rNP(o,ts){const t1=ts[0];let s;
+ if(RLG==='ar'){const n=ts.length;let inner=o.you?arY(t1,n===1?'nom':'gen'):arC(t1,n===1?'nom':'gen')+' '+o.name;const outer=[];for(let i=n-1;i>=1;i--)outer.push(arC(ts[i],i===n-1?'nom':'gen'));return [...outer,inner].join(' ')}
+ if(RLG==='fr'){s=o.you?frPoss(t1):frArt(t1)+rw(t1)+' '+frDeN(o.name);for(const t of ts.slice(1))s=frArt(t)+rw(t)+' '+frDe(s);return s}
+ if(RLG==='it'){s=o.you?itPoss(t1):itArt(t1)+rw(t1)+' di '+o.name;for(const t of ts.slice(1))s=itArt(t)+rw(t)+' '+itDi(s);return s}
+ s=o.you?'your '+rw(t1):o.name+'’s '+rw(t1);for(const t of ts.slice(1))s+='’s '+rw(t);return s}
+function rOf(o,tK,tM,M){ /* "the brother of your dad, Sandro" */
+ if(RLG==='ar')return `${arC(tK,'nom')} ${o.you?arY(tM,'gen'):arC(tM,'gen')+' '+o.name}، ${M}`;
+ const np=rNP(o,[tM]);
+ if(RLG==='fr')return `${frArt(tK)}${rw(tK)} ${frDe(np)}, ${M}`;
+ if(RLG==='it')return `${itArt(tK)}${rw(tK)} ${itDi(np)}, ${M}`;
+ return `the ${rw(tK)} of ${np}, ${M}`}
+function rPair(a,b){const S=RS[RLG];return a==='M'&&b==='M'?S.bro:a==='F'&&b==='F'?S.sis:S.bs}
+function rCou(o,K,X,Y){ /* her mum, Rita, and your dad, Sandro, are brother and sister */
+ const tX={k:'up1',s:P[X].sex},tY={k:'up1',s:P[Y].sex},xn=`<b>${esc(P[X].first||name(P[X]))}</b>`,yn=`<b>${esc(P[Y].first||name(P[Y]))}</b>`,pr=rPair(P[X].sex,P[Y].sex),ks=P[K].sex;
+ if(RLG==='ar')return `${ar3(tX,ks)} ${xn} و${o.you?arY(tY,'nom'):arC(tY,'nom')+' '+o.name} ${yn} ${pr}`;
+ if(RLG==='fr')return `${tX.s==='F'?'sa':'son'} ${rw(tX)}, ${xn}, et ${rNP(o,[tY])}, ${yn}, sont ${pr}`;
+ if(RLG==='it')return `${tX.s==='F'?'sua':'suo'} ${rw(tX)}, ${xn}, e ${rNP(o,[tY])}, ${yn}, sono ${pr}`;
+ return `${ks==='F'?'her':ks==='M'?'his':'their'} ${rw(tX)}, ${xn}, and ${rNP(o,[tY])}, ${yn}, are ${pr}`}
+function rSame(o,K,M){ /* half siblings: the same dad, Sandro */
+ const t={k:'up1',s:P[M].sex},m=`<b>${esc(P[M].first||name(P[M]))}</b>`,k=`<b>${esc(P[K].first||name(P[K]))}</b>`;
+ if(RLG==='ar')return `${o.you?'لديكما':`لدى ${o.name} و${k}`} ${t.s==='F'?'الأم':'الأب'} نفسه، ${m}`.replace('نفسه، ',t.s==='F'?'نفسها، ':'نفسه، ');
+ if(RLG==='fr')return `${o.you?'vous avez':`${o.name} et ${k} ont`} ${t.s==='F'?'la même':'le même'} ${rw(t)}, ${m}`;
+ if(RLG==='it')return `${o.you?'avete':`${o.name} e ${k} hanno`} ${t.s==='F'?'la stessa':'lo stesso'} ${rw(t)}, ${m}`;
+ return `${o.you?'you both have':`${o.name} and ${k} both have`} the same ${rw(t)}, ${m}`}
+function rIs(Kid,np){const K=P[Kid],kn=`<b>${esc(K.first||name(K))}</b>`;
+ if(RLG==='ar')return `${kn} ${K.sex==='F'?'هي':'هو'} ${np}`;
+ const S=RS[RLG];return `${kn} ${K.died?S.was:S.is} ${np}`}
+const rCol=()=>RLG==='fr'?' : ':': ';
+const rCap=s=>s.replace(/^(<[^>]+>)?(.)/,(m,a,c)=>(a||'')+c.toUpperCase());
+/* hop types along the path: p = to a parent, c = to a child, s = to a partner */
+function relHops(path){const h=[];for(let i=0;i+1<path.length;i++){const x=path[i],y=path[i+1];h.push(parentsOf(x).includes(y)?'p':childrenOf(x).includes(y)?'c':'s')}return h}
+const RPAT={s:'sp',p:'up1',pp:'up2',c:'down1',cc:'down2',pc:'sib',ppc:'unc',pcc:'nep',ppcc:'cou'};
+/* split the path into short, everyday links (dad, grandma, brother, uncle, nephew, cousin, partner) */
+function relSegs(path,hops){const segs=[];let i=0;
+ while(i<hops.length){let L=Math.min(4,hops.length-i);while(L>1&&!RPAT[hops.slice(i,i+L).join('')])L--;
+  const n=path.slice(i,i+L+1),Y=n[n.length-1],X=n[0];let k=RPAT[hops.slice(i,i+L).join('')];const t={k,s:P[Y].sex};
+  if(k==='sp'){const u=unionBetween(X,Y);if(u&&u.divorced)t.k='exsp'}
+  if(k==='sib'){const a=parentsOf(X),b=parentsOf(Y);if(a.length!==b.length||a.some(z=>!b.includes(z)))t.k='hsib'}
+  if(k==='unc'){t.side=P[n[1]].sex==='F'?'m':'f'}
+  if(k==='nep'){t.via=P[n[2]].sex}
+  if(k==='cou'){t.side=P[n[1]].sex==='F'?'m':'f';t.via=P[n[3]].sex}
+  segs.push({n,X,Y,t});i+=L}
+ return segs}
+function relWhy(o,sg){const n=sg.n,nm=id=>`<b>${esc(P[id].first||name(P[id]))}</b>`;switch(sg.t.k){
+ case'up2':return rOf(o,{k:'up1',s:P[sg.Y].sex},{k:'up1',s:P[n[1]].sex},nm(n[1]));
+ case'down2':return rOf(o,{k:'down1',s:P[sg.Y].sex},{k:'down1',s:P[n[1]].sex},nm(n[1]));
+ case'unc':return rOf(o,{k:'sib',s:P[sg.Y].sex},{k:'up1',s:P[n[1]].sex},nm(n[1]));
+ case'nep':return rOf(o,{k:'down1',s:P[sg.Y].sex},{k:'sib',s:P[n[2]].sex},nm(n[2]));
+ case'cou':return rCou(o,sg.Y,n[3],n[1]);
+ case'hsib':return rSame(o,sg.Y,n[1])}
+ return ''}
+function relFriendly(a,b){const me=(myPerson()||{}).id;const path=pathBetween(a,b);if(!path||path.length<2)return null;
+ const hops=relHops(path),segs=relSegs(path,hops);
+ const own=id=>id===a&&a===me?{you:1}:{name:`<b>${esc(P[id].first||name(P[id]))}</b>`};
+ const oA=own(a);
+ let head=segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${esc(P[b].first||name(P[b]))}</b>`,oA.you?RS[RLG].youO:oA.name);
+ const steps=segs.map(sg=>{const w=relWhy(own(sg.X),sg);return {id:sg.Y,html:rIs(sg.Y,rNP(own(sg.X),[sg.t]))+(w?rCol()+w:'')+'.'}}).reverse();
+ /* label under each face: how that person is related to the first one */
+ const labels=path.map((id,i)=>{if(!i)return oA.you?RS[RLG].you:'';const sg=relSegs(path.slice(0,i+1),hops.slice(0,i));return sg.length<=2?rCap(rNP(oA,sg.map(s=>s.t))).replace(/<[^>]+>/g,''):''});
+ return {path,hops,head,steps,labels}}
+function miniTreeHTML(f){const {path,hops,labels}=f;const pos=[{x:0,y:0}];let x=0,y=0;
+ hops.forEach((h,i)=>{if(h==='p'){y--;if(hops[i-1]==='c')x++}else if(h==='c'){y++;if(hops[i-1]==='p'){pos[i].x=x+.5;x++}}else x++;pos[i+1]={x,y}});
+ const mx=Math.min(...pos.map(p=>p.x)),my=Math.min(...pos.map(p=>p.y));pos.forEach(p=>{p.x-=mx;p.y-=my});
+ const CW=104,RH=136,CH=104,cols=Math.max(...pos.map(p=>p.x))+1,rows=Math.max(...pos.map(p=>p.y))+1,W=cols*CW,H=(rows-1)*RH+CH;
+ const cx=i=>pos[i].x*CW+CW/2,ty=i=>pos[i].y*RH;let ln='';
+ hops.forEach((h,i)=>{const d=(0.15+i*0.12).toFixed(2);
+  if(h==='s'){const l=Math.min(cx(i),cx(i+1)),r=Math.max(cx(i),cx(i+1)),yy=ty(i)+30,u=unionBetween(path[i],path[i+1]);
+    ln+=`<path d="M${l+30} ${yy}H${r-30}" class="${u&&u.divorced?'ex':''}" style="animation-delay:${d}s"/><text x="${(l+r)/2}" y="${yy+5}" text-anchor="middle" style="animation-delay:${d}s">${u&&u.divorced?'':'♥'}</text>`;return}
+  const pa=h==='p'?i+1:i,ch=h==='p'?i:i+1,y1=ty(pa)+CH-4,y2=ty(ch)-2,ym=(y1+y2)/2;
+  ln+=`<path d="M${cx(pa)} ${y1}V${ym}H${cx(ch)}V${y2}" style="animation-delay:${d}s"/>`});
+ const cards=path.map((id,i)=>{const p=P[id];return `<button class="mtc ${!i||i===path.length-1?'end':''} ${p.died?'dead':''}" data-go="${esc(id)}" style="left:${cx(i)-46}px;top:${ty(i)}px;animation-delay:${(i*0.12).toFixed(2)}s">${phHTML(p)}<b>${esc(p.first||name(p))}</b><small>${esc(labels[i]||yrsShort(p)||'')}</small></button>`}).join('');
+ return `<div class="mtwrap" dir="ltr"><div class="mt" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${ln}</svg>${cards}</div></div><p class="mthint">${RS[RLG].tap}</p>`}
+renderRel=function(){if(!P[relA]||!P[relB])return;const f=relA===relB?null:relFriendly(relA,relB);
+ if(!f){const s=relSentence(relA,relB);$('#relOut').innerHTML=`<div class="relres"><h3>${esc(s.h)}</h3>${s.s?`<p>${esc(s.s)}</p>`:''}</div>`;return}
+ let h=`<div class="relres" data-noi18n><h3>${f.head}</h3></div>`;
+ const onlyOne=f.steps.length===1;
+ if(onlyOne){const w=f.steps[0].html;if(/: |: /.test(w))h=`<div class="relres" data-noi18n><h3>${f.head}</h3><p>${rCap(w.split(/ ?: /).slice(1).join(': '))}</p></div>`}
+ else h+=`<div class="relstory" data-noi18n><h4>${RS[RLG].how}</h4><ol>${f.steps.map((s,i)=>`<li style="animation-delay:${(0.1+i*0.15).toFixed(2)}s">${phHTML(P[s.id])}<p>${s.html}</p></li>`).join('')}</ol></div>`;
+ h+=`<div data-noi18n>${miniTreeHTML(f)}</div><div class="relquick" style="margin-top:14px"><button class="btn" id="relShow">See it on the whole tree</button></div>`;
+ $('#relOut').innerHTML=h};
+
 boot();
 }
 </script>
@@ -3119,6 +3237,29 @@ header.top{position:relative;z-index:40}
 .nsearch input{width:100%;margin:6px 0 8px}.ncount{margin:4px 0 8px}.nchips{display:grid;gap:6px}
 .visch{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.visch legend{font-weight:700;padding:0 6px}.visch label{display:flex;gap:8px;align-items:center;padding:6px 0}.vislock{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:12px;padding:8px 12px;font-size:14px}
 .mph{position:relative}.mlock{position:absolute;top:6px;left:6px;z-index:2;background:rgb(0 0 0/.55);border-radius:99px;padding:2px 6px;font-size:12px}
+.relres h3 b{font-weight:inherit}
+.relres p b{font-weight:800}
+.relstory{margin:16px auto 0;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow)}
+.relstory h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.relstory ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.relstory li{display:flex;gap:10px;align-items:flex-start;opacity:0;animation:stepIn .45s forwards}
+.relstory li .ph{width:34px;height:34px;font-size:12px;flex:none;margin-top:2px}
+.relstory li p{margin:0;font-size:15.5px;line-height:1.45}
+.relstory li b{color:var(--accent)}
+.mtwrap{margin:18px auto 0;overflow-x:auto;padding:4px 6px 8px;text-align:center}
+.mt{position:relative;margin:0 auto;display:inline-block;text-align:left}
+.mt svg{position:absolute;inset:0;overflow:visible}
+.mt svg path{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:mtIn .5s forwards}
+.mt svg path.ex{stroke-dasharray:5 6}
+.mt svg text{fill:var(--accent);font-size:15px;opacity:0;animation:mtIn .5s forwards}
+.mtc{position:absolute;width:92px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;opacity:0;animation:mtIn .45s forwards;color:var(--ink)}
+.mtc .ph{width:58px;height:58px;font-size:19px;border:3px solid var(--card);box-shadow:var(--shadow)}
+.mtc.end .ph{border-color:var(--accent)}
+.mtc.dead .ph{filter:grayscale(1)}
+.mtc b{font-size:13.5px;line-height:1.1;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtc small{font-size:11px;line-height:1.15;color:var(--muted);text-align:center;max-width:96px}
+@keyframes mtIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
 </html>
