@@ -586,9 +586,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=49"></script>
+<script src="i18n.js?v=50"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=49"></script>
+<script src="radici-data.js?v=50"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1351,7 +1351,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v49 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v50 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -3076,7 +3076,7 @@ header.top{position:relative;z-index:40}
   #vTree .tools{gap:0!important;border-radius:14px!important;opacity:.94}
   #vTree .tools .tb{min-width:42px!important;min-height:42px!important;font-size:0!important;gap:0!important;padding:0!important}
   #vTree .tools .tb svg{width:21px;height:21px}
-  .nav button{font-size:10.5px!important;padding:6px 0 4px!important;min-height:56px}
+  .nav button{font-size:9.5px!important;letter-spacing:-.03em!important;padding:6px 1px 4px!important;min-height:56px;min-width:0}
   .nav button span,.nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sheet,#sheet{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
   .avmk{display:block!important}
