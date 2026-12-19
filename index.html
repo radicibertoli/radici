@@ -586,9 +586,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=45"></script>
+<script src="i18n.js?v=46"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=45"></script>
+<script src="radici-data.js?v=46"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -713,7 +713,7 @@ $('#joinForm').addEventListener('submit',async e=>{e.preventDefault();const c=$(
 
 /* ---------- open a tree ---------- */
 async function openTree(id){
-  unsub.forEach(f=>f());unsub=[];tid=id;P={};U={};lsSet('ft.last',id);
+  unsub.forEach(f=>f());unsub=[];tid=id;P={};U={};lsSet('ft.last',id);T={x:0,y:0,k:1};userMoved=false;
   $('#home').hidden=true;$('#boot').hidden=true;$('#app').hidden=false;
   let first=true;const timer=setTimeout(()=>toast('Still loading the family…'),10000);
   unsub.push(db.doc('trees/'+id).onSnapshot(s=>{tree=s.exists?{...s.data()}:null;$('#treeTitle').textContent=tree?tree.name:'Family'},()=>{}));
@@ -878,7 +878,7 @@ function renderTree(){
     return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('');
   $('#world').style.width=W+'px';$('#world').style.height=H+'px';
   $('#bgTree').setAttribute('width',W);$('#bgTree').setAttribute('height',H);$('#bgTree').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#bgTree').innerHTML='';
-  const ttl=cfg&&!showOld?`${cfg.title} · ${cfg.since}–${new Date().getFullYear()}`:(tree?tree.name+' family':'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(34,Math.min(90,W/45))+'px';
+  const ttl=cfg&&!showOld?`${cfg.title} · ${cfg.since}–${new Date().getFullYear()}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family'):'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(34,Math.min(90,W/45))+'px';
   $('#oldBtn').hidden=!cfg;$('#oldBtn').setAttribute('aria-pressed',String(showOld));$('#oldBtn').title=showOld?'Start the tree at '+(cfg?cfg.since:''):'Show older generations';
   if(!Object.keys(pos).length)$('#cards').innerHTML=`<div style="position:absolute;left:40px;top:90px;width:280px" class="panel"><h3>No one here yet</h3><p class="muted">Start with yourself, then add parents, partners and children.</p>${isManager()?'<button class="btn pri" data-add="1">+ Add the first person</button>':''}</div>`;
 }
@@ -936,7 +936,7 @@ $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;ren
 function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem','vProf','vFeed'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vProf')renderProf();if(v==='vFeed')renderFeed();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
-function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
+function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];const empty=!Object.keys(P).length;if(empty){treeMode='fam';if(isManager()&&!(sheetState&&sheetState.kind==='edit'))setTimeout(()=>{if(!Object.keys(P).length&&!$('#fFirst'))openEdit(null,{first:true})},700)}else if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
 
 /* people list */
 let pf='all';
@@ -1243,7 +1243,7 @@ $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Copied')}catch(err){toast('Copy didn’t work here. Press and hold the text to copy it.')}return}
   const chip=e.target.closest('.chip[data-p]');if(chip&&st.kind==='profile'){openProfile(chip.dataset.p);return}
   if(st.kind==='bdays'){const ws=e.target.closest('[data-wish]');if(ws){const p=P[ws.dataset.wish];closeSheet();openThread(p.claimedBy);setTimeout(()=>{const t=$('#thIn');if(t&&!t.value)t.value='Happy birthday '+(p.first||'')+'! 🎉'},120);return}const w=e.target.closest('.who[data-p]');if(w){closeSheet();show('vTree');setFocus(w.dataset.p)}return}
-  if(st.kind==='whoami'){const c=e.target.closest('[data-claim]');if(c)claimMe(c.dataset.claim);const k=e.target.closest('[data-whoskip]');if(k){closeSheet();if(k.dataset.whoskip==='1')toast('Ask the family admin to add you. Then tap the person button to find yourself.')}return}
+  if(st.kind==='whoami'){const c=e.target.closest('[data-claim]');if(c)claimMe(c.dataset.claim);const k=e.target.closest('[data-whoskip]');if(k){closeSheet();if(k.dataset.whoskip==='1'){if(isManager()&&!myPerson())openEdit(null,{first:true,self:true});else toast('Ask the family admin to add you. Then tap the person button to find yourself.')}}return}
   if(st.kind==='addrel'){const b=e.target.closest('[data-addrel2]');if(b){closeSheet();openEdit(null,{rel:b.dataset.addrel2,to:st.id})}return}
   if(st.kind==='save'){const o=e.target.closest('[data-exp]');if(o)exportTree(o.dataset.exp);return}
   if(st.kind==='profile'&&e.target.closest('[data-act=photo]')){const p=P[st.id];if(photoSrc(p))lightbox(p);else if(canEditP(p))$('#camIn')?.click();return}
@@ -1260,9 +1260,9 @@ function writeErr(err){toast(err&&(err.code==='invalid_argument'||err.code==='pe
 
 /* ---------- edit form ---------- */
 let pendingPhoto=undefined,pendingPin=null;
-function openEdit(id,o){const p=id?P[id]:{first:'',last:'',sex:'',born:'',birthPlace:'',died:false,deathDate:'',phone:'',email:'',livesIn:''};
+function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+/):[];const p=id?P[id]:{first:mn[0]||'',last:mn.slice(1).join(' '),sex:'',born:'',birthPlace:'',died:false,deathDate:'',phone:'',email:'',livesIn:''};
   pendingPhoto=undefined;pendingPin=id&&typeof p.livesLat==='number'?{lat:p.livesLat,lon:p.livesLon}:null;
-  const relTxt=o.rel?{parent:'Add a parent of',partner:'Add a partner of',child:'Add a child of',sibling:'Add a brother or sister of'}[o.rel]+' '+(P[o.to].first||name(P[o.to])):o.first?'Add the first person':id?'Edit '+(p.first||'profile'):'Add a person';
+  const relTxt=o.rel?{parent:'Add a parent of',partner:'Add a partner of',child:'Add a child of',sibling:'Add a brother or sister of'}[o.rel]+' '+(P[o.to].first||name(P[o.to])):o.first?'Add yourself':id?'Edit '+(p.first||'profile'):'Add a person';
   const otherParents=o.rel==='child'?unionsOf(o.to):[];
   const sp=id?unionsOf(id):[];
   let h=`<form class="ed" id="edForm"><h2>${esc(relTxt)}</h2>
@@ -1349,7 +1349,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v45 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v46 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
