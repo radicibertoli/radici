@@ -563,9 +563,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=29"></script>
+<script src="radici-data.js?v=30"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1308,7 +1308,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v29 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v30 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1938,7 +1938,7 @@ $('#sheet').addEventListener('click',e=>{const st=sheetState;if(!st||st.kind!=='
   if(e.target.closest('#thSave')){acctSave();return}
   if(e.target.closest('#thReset')){acctDraft={preset:'album'};acctRender();return}
   if(e.target.closest('#acctOut')){closeSheet();$('#signOutBtn').click()}});
-$('#sheet').addEventListener('input',e=>{const st=sheetState;if(!st||st.kind!=='account')return;if(e.target.id==='thOther'){acctDraft=themeFromColor(e.target.value);acctRender(false,true);return}const k=e.target.dataset&&e.target.dataset.thc;if(!k)return;
+$('#sheet').addEventListener('input',e=>{const st=sheetState;if(!st||st.kind!=='account')return;if(e.target.id==='thOther'){acctDraft=themeFromColor(e.target.value);acctRender(false,true);document.querySelectorAll('#thGrid .thc').forEach(x=>x.classList.toggle('on',x.classList.contains('other')));return}const k=e.target.dataset&&e.target.dataset.thc;if(!k)return;
   acctDraft.custom=Object.assign({},acctDraft.custom||{},{[k]:e.target.value});delete acctDraft.other;if(acctDraft.preset==='gold')acctDraft.preset='album';acctRender(true)});
 /* leaving without saving puts your saved colours back */
 {const cs=closeSheet;closeSheet=function(){if(sheetState&&sheetState.kind==='account')rdApplyTheme(myTheme());cs()}}
