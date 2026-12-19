@@ -149,6 +149,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
     <h1 id="treeTitle">Family</h1>
     <div class="langwrap"><button class="ib flagbtn" id="flagBtn" aria-label="Language" aria-haspopup="true" aria-expanded="false" data-noi18n></button><div class="langmenu" id="langMenu" hidden data-noi18n></div></div>
     <button class="ib" id="bellBtn" aria-label="Notifications" style="position:relative" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="nbadge" hidden></i></button>
+    <button class="ib profbtn" id="profBtn" aria-label="My profile" title="My profile"><span class="pbface"></span></button>
     <button class="ib" id="acctBtn" aria-label="My account" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></button>
     <button class="ib" id="setBtn" aria-label="Family settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
@@ -484,6 +485,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
 .mpanel .ppl small{color:var(--muted);font-size:12px}
 </style>
 <div id="vCal" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap cal" id="calIn"></div></div>
+<div id="vProf" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap prof" id="profIn"></div></div>
 <div id="vMem" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap mem" id="memIn"></div></div>
 <div id="vUs" class="view" hidden style="position:absolute;inset:0">
   <div class="wrap us" id="usIn"></div>
@@ -582,9 +584,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=38"></script>
+<script src="radici-data.js?v=39"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -717,7 +719,7 @@ async function openTree(id){
   const done=()=>{if(gotP&&gotU){clearTimeout(timer);renderAll(first);first=false}};
   unsub.push(db.collection(`trees/${id}/people`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};P=n;gotP=true;done()},e=>{clearTimeout(timer);toast('Could not load the family.')}));
   unsub.push(db.collection(`trees/${id}/unions`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};U=n;gotU=true;done()},()=>{}));
-  show('vTree');startChat(id);calStart();memStart();
+  show('vTree');startChat(id);calStart();memStart();storiesStart();
 }
 $('#homeBtn').addEventListener('click',()=>{unsub.forEach(f=>f());unsub=[];stopChat();lsSet('ft.last','');showHome(false)});
 
@@ -929,8 +931,8 @@ function flash(id){const el=document.querySelector(`.pc[data-p="${CSS.escape(id)
 $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;renderTree()});
 
 /* ---------- views ---------- */
-function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
+function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem','vProf'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vProf')renderProf();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
 function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
 
@@ -1346,7 +1348,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v38 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v39 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2089,6 +2091,230 @@ async function readNotesOf(photo){const ids=NOTES.filter(n=>!n.read_at&&isPhotoN
   const t=new Date().toISOString();NOTES.forEach(n=>{if(ids.includes(n.id))n.read_at=t});navBadges();if(ids.length)try{await rdReadNoteIds(ids)}catch(e){}}
 {const sh=show;show=function(v){sh(v);if(v==='vCal')readNotesOf(false);if(v==='vMem')readNotesOf(true);navBadges()}}
 {const ml=memLoad;memLoad=async function(){await ml();navBadges()}}
+
+/* ---------- avatar maker (a little cartoon of yourself, saved in profiles.avatar) ---------- */
+const AV_DEF={body:'boy',size:'m',height:'m',skin:'#e9b48c',eyes:'#5b3a1e',hair:'short',hairColor:'#3a2618',top:'tshirt',topColor:'#3d7fc6',bottom:'jeans',bottomColor:'#2f4a7a',socks:'#ffffff',shoes:'sneakers',shoeColor:'#2b2b2b',glasses:false};
+const AV_SKIN=['#fbe2cf','#f3cba8','#e9b48c','#d39a6a','#b97a4b','#8d5a34','#6b4226','#4a2c18'];
+const AV_EYES=['#5b3a1e','#2b1a0e','#3b6fb6','#5a8f4a','#8a6a2e','#6f7f8f'];
+const AV_HAIRC=['#1b1310','#3a2618','#6b4226','#a0662f','#d9a55b','#f1d38a','#b5452b','#8c8c8c','#f2f2f2','#d64f9a','#3c6fd6','#46a36b'];
+const AV_CLOTH=['#ffffff','#1f1f1f','#8b8f96','#2f4a7a','#3d7fc6','#86c5f0','#2e7d4f','#9bd17a','#f2c94c','#f2994a','#d64545','#e889b5','#8e5bd6','#8b5a2b','#efe4cf','#14213d'];
+const AV_OPTS={
+  body:[['boy','Boy'],['girl','Girl']],size:[['s','Slim'],['m','Medium'],['l','Big']],height:[['s','Short'],['m','Medium'],['l','Tall']],
+  hair:[['short','Short'],['buzz','Buzz cut'],['curly','Curly'],['afro','Afro'],['bob','Bob'],['long','Long'],['ponytail','Ponytail'],['bun','Bun'],['braids','Braids'],['bald','Bald']],
+  top:[['tshirt','T-shirt'],['shirt','Shirt'],['hoodie','Hoodie'],['sweater','Sweater'],['tank','Tank top'],['dress','Dress']],
+  bottom:[['jeans','Jeans'],['trousers','Trousers'],['sweatpants','Sweatpants'],['shorts','Shorts'],['skirt','Skirt']],
+  shoes:[['sneakers','Sneakers'],['boots','Boots'],['flats','Flat shoes'],['sandals','Sandals']]};
+function avShade(c,k){const n=parseInt(String(c).slice(1),16);if(isNaN(n))return c;let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object')for(const k in AV_DEF){const v=a[k];if(v==null)continue;
+  if(typeof AV_DEF[k]==='boolean')o[k]=!!v;else if(/^#[0-9a-f]{6}$/i.test(String(v))&&String(AV_DEF[k]).startsWith('#'))o[k]=String(v);else if(AV_OPTS[k]&&AV_OPTS[k].some(x=>x[0]===v))o[k]=v}return o}
+function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl';
+  const w={s:.86,m:1,l:1.2}[a.size],hl={s:.84,m:1,l:1.14}[a.height];
+  const sh=(girl?36:40)*w,wa=(girl?27:33)*w,hip=(girl?37:34)*w,yS=120,yW=192,legTop=200,yF=legTop+Math.round(86*hl),lw=Math.round(17*w),H=yF+20;
+  const sk=a.skin,skD=avShade(sk,-.14),hc=a.hairColor,hcD=avShade(hc,-.25),tc=a.topColor,tcD=avShade(tc,-.18),bc=a.bottomColor,bcD=avShade(bc,-.2);
+  const dress=a.top==='dress',bot=dress?'none':a.bottom,longB=/jeans|trousers|sweatpants/.test(bot);
+  const L=cx-2-lw,R=cx+2;let s='';
+  // hair behind the head
+  const back={long:`<path d="M${cx-36} 64 Q${cx-44} 150 ${cx-30} 158 L${cx+30} 158 Q${cx+44} 150 ${cx+36} 64 Z" fill="${hc}"/>`,
+    bob:`<path d="M${cx-37} 64 Q${cx-42} 108 ${cx-30} 112 L${cx+30} 112 Q${cx+42} 108 ${cx+37} 64 Z" fill="${hc}"/>`,
+    afro:`<circle cx="${cx}" cy="62" r="50" fill="${hc}"/>`,bun:`<circle cx="${cx}" cy="30" r="15" fill="${hc}"/>`,
+    ponytail:`<path d="M${cx+22} 44 Q${cx+58} 50 ${cx+48} 104 Q${cx+44} 124 ${cx+34} 128 Q${cx+40} 96 ${cx+26} 66 Z" fill="${hc}"/>`}[a.hair]||'';
+  s+=back;
+  // legs + socks + shoes
+  const sockH=longB?7:16,legEnd=yF-4;
+  for(const x of [L,R]){s+=`<rect x="${x}" y="${legTop-6}" width="${lw}" height="${legEnd-legTop+6}" rx="${lw/2.4}" fill="${sk}"/>`;
+    s+=`<rect x="${x}" y="${legEnd-sockH}" width="${lw}" height="${sockH}" fill="${a.socks}"/>`}
+  const shoe=(x,dir)=>{const toe=dir<0?x-7:x+lw+7,heel=dir<0?x+lw+1:x-1,mn=Math.min(toe,heel),mx=Math.max(toe,heel),c=a.shoeColor;
+    if(a.shoes==='boots')return `<rect x="${x-1.5}" y="${yF-26}" width="${lw+3}" height="28" rx="4" fill="${c}"/><rect x="${mn}" y="${yF-7}" width="${mx-mn}" height="11" rx="5" fill="${c}"/><rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="4" rx="2" fill="${avShade(c,-.35)}"/><rect x="${x-1.5}" y="${yF-26}" width="${lw+3}" height="4" rx="2" fill="${avShade(c,.2)}"/>`;
+    if(a.shoes==='sandals')return `<rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="4" rx="2" fill="${avShade(c,-.2)}"/><path d="M${x} ${yF-5} L${x+lw} ${yF+1} M${x+lw} ${yF-5} L${x} ${yF+1}" stroke="${c}" stroke-width="3"/>`;
+    if(a.shoes==='flats')return `<path d="M${mn} ${yF+4} Q${mn} ${yF-6} ${(mn+mx)/2} ${yF-6} Q${mx} ${yF-6} ${mx} ${yF+4} Z" fill="${c}"/>`;
+    return `<path d="M${mn} ${yF+4} Q${mn} ${yF-9} ${(mn+mx)/2} ${yF-9} Q${mx} ${yF-9} ${mx} ${yF+4} Z" fill="${c}"/><rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="5" rx="2.5" fill="#fff"/><path d="M${(mn+mx)/2-4} ${yF-5} l6 0 M${(mn+mx)/2-3} ${yF-1} l6 0" stroke="#fff" stroke-width="1.5"/>`};
+  s+=shoe(L,-1)+shoe(R,1);
+  // bottoms
+  if(bot!=='none'){const hipsH=legTop-yW+14;
+    if(bot==='skirt')s+=`<path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip+16} ${legTop+40} Q${cx} ${legTop+46} ${cx-hip-16} ${legTop+40} Z" fill="${bc}"/><path d="M${cx-wa} ${yW+5} L${cx+wa} ${yW+5}" stroke="${bcD}" stroke-width="3"/>`;
+    else{const end=bot==='shorts'?legTop+34:legEnd-sockH+(bot==='sweatpants'?2:0),xw=bot==='sweatpants'?2:1;
+      s+=`<path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip} ${yW+hipsH} L${cx-hip} ${yW+hipsH} Z" fill="${bc}"/>`;
+      for(const x of [L,R])s+=`<rect x="${x-xw}" y="${legTop-4}" width="${lw+xw*2}" height="${end-legTop+4}" rx="3" fill="${bc}"/>`;
+      if(bot==='sweatpants')for(const x of [L,R])s+=`<rect x="${x-2}" y="${end-7}" width="${lw+4}" height="7" rx="3" fill="${bcD}"/>`;
+      if(bot==='jeans')s+=`<path d="M${L+lw/2} ${legTop+8} L${L+lw/2} ${end-2} M${R+lw/2} ${legTop+8} L${R+lw/2} ${end-2} M${cx-wa+6} ${yW+8} q6 6 12 0 M${cx+wa-18} ${yW+8} q6 6 12 0" stroke="${bcD}" stroke-width="1.4" fill="none" opacity=".8"/>`;
+      if(bot==='trousers')s+=`<path d="M${L+lw/2} ${legTop+4} L${L+lw/2} ${end} M${R+lw/2} ${legTop+4} L${R+lw/2} ${end}" stroke="${bcD}" stroke-width="1.2"/>`;
+      s+=`<rect x="${cx-wa}" y="${yW}" width="${wa*2}" height="5" fill="${bcD}"/>`}}
+  // arms (skin) then sleeves
+  const aw=Math.round(13*w),armY=yS+6,armL=74;
+  const sleeve={tshirt:26,shirt:armL-4,hoodie:armL-2,sweater:armL-2,tank:0,dress:14}[a.top];
+  for(const [x,dir] of [[cx-sh-aw+5,-1],[cx+sh-5,1]]){s+=`<rect x="${x}" y="${armY}" width="${aw}" height="${armL}" rx="${aw/2}" fill="${sk}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
+    if(sleeve)s+=`<rect x="${x-1}" y="${armY-2}" width="${aw+2}" height="${sleeve+2}" rx="${aw/2}" fill="${tc}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
+    if(a.top==='sweater'||a.top==='hoodie')s+=`<rect x="${x-1}" y="${armY+sleeve-6}" width="${aw+2}" height="6" rx="3" fill="${tcD}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
+    const hx=x+aw/2+dir*(armL-4)*Math.sin(6*Math.PI/180),hy=armY+(armL-4)*Math.cos(6*Math.PI/180);
+    s+=`<circle cx="${hx}" cy="${hy+2}" r="${aw/2+1.5}" fill="${sk}"/>`}
+  // neck
+  s+=`<rect x="${cx-9}" y="${yS-18}" width="18" height="24" rx="6" fill="${sk}"/><rect x="${cx-9}" y="${yS-6}" width="18" height="8" fill="${skD}" opacity=".5"/>`;
+  if(a.top==='hoodie')s+=`<path d="M${cx-30} ${yS+2} Q${cx} ${yS-24} ${cx+30} ${yS+2} Q${cx} ${yS+16} ${cx-30} ${yS+2}Z" fill="${tcD}"/>`;
+  // torso
+  const torso=`M${cx-sh+8} ${yS} Q${cx-sh} ${yS} ${cx-sh} ${yS+12} L${cx-wa} ${yW+4} L${cx+wa} ${yW+4} L${cx+sh} ${yS+12} Q${cx+sh} ${yS} ${cx+sh-8} ${yS} Z`;
+  if(a.top==='tank'){s+=`<path d="M${cx-sh+12} ${yS+2} L${cx-wa} ${yW+4} L${cx+wa} ${yW+4} L${cx+sh-12} ${yS+2} Q${cx} ${yS+16} ${cx-sh+12} ${yS+2}Z" fill="${tc}"/><path d="M${cx-sh+12} ${yS+2} l4 -4 M${cx+sh-12} ${yS+2} l-4 -4" stroke="${tc}" stroke-width="4"/>`}
+  else if(dress){s+=`<path d="${torso}" fill="${tc}"/><path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip+20} ${legTop+46} Q${cx} ${legTop+54} ${cx-hip-20} ${legTop+46} Z" fill="${tc}"/><path d="M${cx-wa} ${yW+2} L${cx+wa} ${yW+2}" stroke="${tcD}" stroke-width="4"/><path d="M${cx-12} ${yS} Q${cx} ${yS+12} ${cx+12} ${yS}" fill="${sk}"/>`}
+  else{s+=`<path d="${torso}" fill="${tc}"/>`;
+    if(a.top==='tshirt')s+=`<path d="M${cx-11} ${yS} Q${cx} ${yS+12} ${cx+11} ${yS}" fill="${sk}" stroke="${tcD}" stroke-width="2"/>`;
+    if(a.top==='shirt')s+=`<path d="M${cx-12} ${yS-2} L${cx} ${yS+12} L${cx+12} ${yS-2} L${cx+4} ${yS-2} L${cx} ${yS+4} L${cx-4} ${yS-2}Z" fill="#fff" opacity=".9"/><path d="M${cx} ${yS+12} L${cx} ${yW}" stroke="${tcD}" stroke-width="1.5"/>${[0,1,2,3].map(i=>`<circle cx="${cx}" cy="${yS+22+i*18}" r="1.8" fill="${tcD}"/>`).join('')}`;
+    if(a.top==='hoodie')s+=`<path d="M${cx-18} ${yW-26} h36 l4 22 h-44 Z" fill="${tcD}" opacity=".7"/><path d="M${cx-6} ${yS+4} v22 M${cx+6} ${yS+4} v22" stroke="#fff" stroke-width="2"/>`;
+    if(a.top==='sweater')s+=`<rect x="${cx-wa}" y="${yW-4}" width="${wa*2}" height="8" fill="${tcD}"/><path d="M${cx-11} ${yS} Q${cx} ${yS+10} ${cx+11} ${yS}" fill="none" stroke="${tcD}" stroke-width="4"/>`}
+  // head
+  s+=`<ellipse cx="${cx-31}" cy="76" rx="6" ry="8" fill="${skD}"/><ellipse cx="${cx+31}" cy="76" rx="6" ry="8" fill="${skD}"/><ellipse cx="${cx}" cy="70" rx="31" ry="35" fill="${sk}"/>`;
+  // face
+  const eye=x=>`<ellipse cx="${x}" cy="76" rx="6.2" ry="6.8" fill="#fff"/><circle cx="${x}" cy="77" r="4.2" fill="${a.eyes}"/><circle cx="${x}" cy="77" r="2" fill="#111"/><circle cx="${x+1.5}" cy="75.4" r="1.2" fill="#fff"/>`;
+  s+=eye(cx-12)+eye(cx+12);
+  if(girl)s+=`<path d="M${cx-18} 71 l-3 -3 M${cx-16} 70 l-2 -3.5 M${cx+18} 71 l3 -3 M${cx+16} 70 l2 -3.5" stroke="#222" stroke-width="1.4" stroke-linecap="round"/>`;
+  s+=`<path d="M${cx-18} 66 q6 -4 12 -1 M${cx+6} 65 q6 -3 12 1" stroke="${hcD}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  s+=`<path d="M${cx-1} 82 q-3 6 2 7" stroke="${skD}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="${cx-20}" cy="89" r="5" fill="#ff8a8a" opacity=".28"/><circle cx="${cx+20}" cy="89" r="5" fill="#ff8a8a" opacity=".28"/>`;
+  s+=`<path d="M${cx-9} 93 Q${cx} 101 ${cx+9} 93" stroke="#9c4a3a" stroke-width="2.6" fill="${girl?'#d9726a':'none'}" stroke-linecap="round"/>`;
+  if(a.glasses)s+=`<g fill="none" stroke="#222" stroke-width="2"><circle cx="${cx-12}" cy="76" r="9"/><circle cx="${cx+12}" cy="76" r="9"/><path d="M${cx-3} 76 h6 M${cx-21} 75 l-9 -2 M${cx+21} 75 l9 -2"/></g>`;
+  // hair in front
+  const cap=`M${cx-34} 78 C${cx-38} 28 ${cx+38} 28 ${cx+34} 78 C${cx+31} 58 ${cx+20} 48 ${cx} 48 C${cx-20} 48 ${cx-31} 58 ${cx-34} 78Z`;
+  const front={short:`<path d="${cap}" fill="${hc}"/><path d="M${cx-26} 52 q10 8 22 2 q8 6 20 -2 q-8 -10 -42 0Z" fill="${hc}"/>`,
+    buzz:`<path d="M${cx-32} 66 C${cx-34} 32 ${cx+34} 32 ${cx+32} 66 C${cx+26} 52 ${cx+16} 46 ${cx} 46 C${cx-16} 46 ${cx-26} 52 ${cx-32} 66Z" fill="${hc}" opacity=".85"/>`,
+    curly:[...Array(11)].map((_,i)=>{const t=Math.PI*(1.05+i*0.09);return `<circle cx="${cx+Math.cos(t)*30}" cy="${62+Math.sin(t)*30}" r="10" fill="${hc}"/>`}).join('')+`<circle cx="${cx}" cy="44" r="14" fill="${hc}"/>`,
+    afro:[...Array(9)].map((_,i)=>{const t=Math.PI*(1.1+i*0.1);return `<circle cx="${cx+Math.cos(t)*28}" cy="${58+Math.sin(t)*26}" r="11" fill="${hc}"/>`}).join(''),
+    bob:`<path d="${cap}" fill="${hc}"/><path d="M${cx-34} 76 L${cx-34} 108 L${cx-26} 108 L${cx-26} 64Z M${cx+34} 76 L${cx+34} 108 L${cx+26} 108 L${cx+26} 64Z" fill="${hc}"/><path d="M${cx-28} 56 q14 12 40 -4 q-6 -10 -40 4Z" fill="${hc}"/>`,
+    long:`<path d="${cap}" fill="${hc}"/><path d="M${cx-34} 74 L${cx-36} 140 L${cx-26} 136 L${cx-27} 62Z M${cx+34} 74 L${cx+36} 140 L${cx+26} 136 L${cx+27} 62Z" fill="${hc}"/><path d="M${cx+2} 44 q-20 4 -28 18 q16 -2 28 -18Z" fill="${hcD}" opacity=".35"/>`,
+    ponytail:`<path d="${cap}" fill="${hc}"/><path d="M${cx-26} 54 q18 4 44 -4 q-8 -8 -44 4Z" fill="${hc}"/>`,
+    bun:`<path d="${cap}" fill="${hc}"/>`,
+    braids:`<path d="${cap}" fill="${hc}"/>`+[cx-31,cx+31].map(x=>[0,1,2,3,4,5].map(i=>`<ellipse cx="${x}" cy="${88+i*11}" rx="6.5" ry="7" fill="${i%2?hc:hcD}"/>`).join('')).join(''),
+    bald:`<ellipse cx="${cx-10}" cy="44" rx="8" ry="4" fill="#fff" opacity=".25"/>`}[a.hair]||'';
+  s+=front;
+  const vb=mode==='head'?`${cx-44} 22 88 88`:`0 0 200 ${H}`;
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(T_('Avatar'))}">${s}</svg>`}
+
+/* ---------- profiles of the people in this family (avatar + bio) ---------- */
+let PROF={};
+async function loadProfiles(){if(!tid)return;const ids=[...new Set([me,...chatMlist.map(m=>m.user_id)])].filter(Boolean);try{const r=await rdProfiles(ids);PROF={};r.forEach(x=>PROF[x.id]=x)}catch(e){}profBtnPaint();if(view==='vProf')renderProf()}
+function avatarOf(uid){const p=PROF[uid];return p&&p.avatar&&Object.keys(p.avatar).length?p.avatar:null}
+function userName(uid){if(uid===me){const mp=myPerson();return mp?name(mp):((meUser&&meUser.user_metadata&&meUser.user_metadata.display_name)||T_('You'))}return memberName(uid)||(PROF[uid]&&PROF[uid].display_name)||T_('Relative')}
+function userFace(uid,cls='ph'){const av=avatarOf(uid);if(av)return `<span class="${cls} avface">${avatarSVG(av,'head')}</span>`;const per=uid===me?myPerson():memberPerson(uid);if(per)return phHTML(per,cls);return `<span class="${cls}">${esc(initials({first:userName(uid)}))}</span>`}
+
+/* ---------- stories: photos that everyone in the family can watch for 24 hours ---------- */
+let ST={rows:[],seen:[]},stUrls={},stReady=false;
+function storiesStart(){ST={rows:[],seen:[]};stUrls={};stReady=false;storiesLoad();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
+async function storiesLoad(){if(!tid)return;const t=tid;try{const r=await rdStories(t);if(t!==tid)return;ST=r;stReady=true;
+    const now=Date.now();const old=ST.rows.filter(s=>s.user_id===me&&Date.parse(s.expires_at)<now);
+    for(const s of old){try{await rdDeleteStory(s)}catch(e){}}if(old.length)ST.rows=ST.rows.filter(s=>!old.includes(s));
+    const need=ST.rows.map(s=>s.path).filter(p=>!stUrls[p]);if(need.length)Object.assign(stUrls,await rdStoryUrls(need))}catch(e){stReady=true}
+  profBtnPaint();if(view==='vProf')renderProf()}
+function liveStories(){const now=Date.now();return ST.rows.filter(s=>Date.parse(s.expires_at)>now)}
+function storiesBy(uid){return liveStories().filter(s=>s.user_id===uid)}
+function seenByMe(s){return s.user_id===me||ST.seen.some(v=>v.story_id===s.id&&v.user_id===me)}
+function storyUsers(){const by={};liveStories().forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
+  return Object.keys(by).filter(u=>u!==me).sort((a,b)=>{const ua=by[a].some(s=>!seenByMe(s)),ub=by[b].some(s=>!seenByMe(s));return (ub-ua)||(Date.parse(by[b].at(-1).created_at)-Date.parse(by[a].at(-1).created_at))})}
+function profBtnPaint(){const b=$('#profBtn');if(!b)return;const av=avatarOf(me);b.querySelector('.pbface').innerHTML=av?avatarSVG(av,'head'):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1.4-3 3.8-4.4 6.5-4.4s5.1 1.4 6.5 4.4"/><circle cx="12" cy="12" r="10"/></svg>';
+  b.classList.toggle('hasav',!!av);const n=storyUsers().filter(u=>storiesBy(u).some(s=>!seenByMe(s))).length;b.classList.toggle('ring',n>0)}
+function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';return Math.round(m/60)+' h'}
+
+/* ---------- the My profile page ---------- */
+let profPrev='vTree';
+function openMyProfile(){if(view!=='vProf')profPrev=view||'vTree';show('vProf')}
+function ringHTML(uid,label,mine){const ss=storiesBy(uid);const unseen=ss.some(s=>!seenByMe(s));
+  return `<button class="stbub${ss.length?(unseen?' new':' seen'):''}" data-stu="${esc(uid)}"${mine?' data-mine="1"':''}><span class="string">${userFace(uid,'stface')}</span>${mine?'<i class="stplus" aria-hidden="true">+</i>':''}<small>${esc(label)}</small></button>`}
+function renderProf(){const box=$('#profIn');if(!box)return;const mp=myPerson();const av=avatarOf(me);const pr=PROF[me]||{};const mine=storiesBy(me);
+  const users=storyUsers();
+  let h=`<div class="profhead"><button class="ib" id="profBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${esc(T_('My profile'))}</h2></div>`;
+  h+=`<section class="stories"><h3>${esc(T_('Family stories'))}</h3><div class="strow">${ringHTML(me,T_('Your story'),true)}${users.map(u=>ringHTML(u,(memberPerson(u)?.first)||userName(u))).join('')}</div>
+    ${!users.length?`<p class="muted" style="margin:6px 2px 0">${esc(T_('No stories from the family right now. Stories disappear after 24 hours.'))}</p>`:''}</section>`;
+  h+=`<section class="profcard"><div class="profav">${av?avatarSVG(av):`<button class="avempty" data-avedit>${avatarSVG({...AV_DEF,skin:'#d9cfc0',hairColor:'#b9ad9c',topColor:'#c9bfae',bottomColor:'#b3a894',shoeColor:'#9d927f',socks:'#e6dfd2'})}<b>${esc(T_('Create my avatar'))}</b></button>`}</div>
+    <div class="profinfo"><h1>${esc(userName(me))}</h1>${mp?`<p class="muted">${esc([personYears(mp),mp.livesIn].filter(Boolean).join(' · '))}</p>`:''}
+    <p class="bio" id="profBio">${pr.bio?esc(pr.bio):`<span class="muted">${esc(T_('Write a few words about yourself.'))}</span>`}</p>
+    <div class="acts"><button class="btn pri" data-staddon>${esc(T_('Add to my story'))}</button><button class="btn" data-avedit>${esc(av?T_('Edit my avatar'):T_('Create my avatar'))}</button><button class="btn" data-bioedit>${esc(T_('Edit my bio'))}</button>${mp?`<button class="btn" data-mycard>${esc(T_('My card in the tree'))}</button>`:''}</div></div></section>`;
+  if(mine.length)h+=`<section><h3>${esc(T_('My story now'))}</h3><div class="mystories">${mine.map(s=>{const n=ST.seen.filter(v=>v.story_id===s.id&&v.user_id!==me).length;return `<button data-stopen="${esc(s.id)}"><img src="${esc(stUrls[s.path]||'')}" alt=""><small>${esc(agoText(s.created_at))} · 👁 ${n}</small></button>`}).join('')}</div></section>`;
+  const fam=chatMlist.filter(m=>m.user_id!==me);
+  if(fam.length)h+=`<section><h3>${esc(T_('Family on Radici'))}</h3><div class="famgrid">${fam.map(m=>{const uid=m.user_id,per=memberPerson(uid),avx=avatarOf(uid);return `<button data-famu="${esc(uid)}">${avx?`<span class="famav">${avatarSVG(avx)}</span>`:`<span class="famav nofav">${userFace(uid,'ph')}</span>`}<b>${esc(userName(uid))}</b>${storiesBy(uid).length?`<small class="stnew">${esc(T_('Story'))}</small>`:''}${PROF[uid]?.bio?`<small>${esc(PROF[uid].bio)}</small>`:''}</button>`}).join('')}</div></section>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{if(e.target.closest('#profBtn')){openMyProfile();return}
+  if(!e.target.closest('#vProf'))return;
+  if(e.target.closest('#profBack')){show(profPrev&&profPrev!=='vProf'?profPrev:'vTree');return}
+  if(e.target.closest('[data-avedit]')){openAvatarMaker();return}
+  if(e.target.closest('[data-staddon]')){openStoryAdd();return}
+  if(e.target.closest('[data-bioedit]')){openBioEdit();return}
+  if(e.target.closest('[data-mycard]')){const mp=myPerson();if(mp)openProfile(mp.id);return}
+  const so=e.target.closest('[data-stopen]');if(so){const L=storiesBy(me);openStoryViewer([me],0,Math.max(0,L.findIndex(s=>s.id===so.dataset.stopen)));return}
+  const b=e.target.closest('[data-stu]');if(b){const u=b.dataset.stu;if(b.dataset.mine&&!storiesBy(me).length){openStoryAdd();return}
+    if(!storiesBy(u).length)return;const order=u===me?[me]:storyUsers();openStoryViewer(order,Math.max(0,order.indexOf(u)));return}
+  const f=e.target.closest('[data-famu]');if(f){const u=f.dataset.famu;if(storiesBy(u).length){openStoryViewer([u],0);return}const per=memberPerson(u);if(per)openProfile(per.id);else openThread(u)}});
+function openBioEdit(){const pr=PROF[me]||{};openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Edit my bio'))}</h2><textarea id="bioIn" maxlength="300" rows="4" style="width:100%;margin:12px 0" placeholder="${esc(T_('Write a few words about yourself.'))}">${esc(pr.bio||'')}</textarea><button class="btn pri" id="bioSave" style="width:100%">${esc(T_('Save'))}</button></div>`,{kind:'bio'});setTimeout(()=>$('#bioIn')?.focus(),60)}
+$('#sheet').addEventListener('click',async e=>{if(!e.target.closest('#bioSave'))return;const v=($('#bioIn').value||'').trim().slice(0,300);e.target.disabled=true;
+  try{await rdSaveProfile(me,{bio:v||null});PROF[me]={...(PROF[me]||{id:me}),bio:v||null};closeSheet();renderProf();toast(T_('Saved'))}catch(x){e.target.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
+
+/* ---------- add a story ---------- */
+let stFile=null;
+function openStoryAdd(){stFile=null;openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Add to my story'))}</h2>
+  <p class="muted" style="margin:4px 0 12px">${esc(T_('Everyone in the family can watch it for 24 hours.'))}</p>
+  <label class="stpick" id="stPick"><input type="file" id="stFile" accept="image/*"><span>📷 ${esc(T_('Choose a photo'))}</span></label>
+  <div id="stPrev"></div><input id="stCap" maxlength="200" placeholder="${esc(T_('Add a caption (optional)'))}" style="width:100%;margin-top:12px">
+  <p class="err" id="stErr" hidden></p><button class="btn pri" id="stGo" style="width:100%;margin-top:14px" disabled>${esc(T_('Share to my story'))}</button></div>`,{kind:'storyadd'})}
+$('#sheet').addEventListener('change',e=>{if(e.target.id!=='stFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
+  stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#stPick span').textContent='📷 '+T_('Change photo');$('#stGo').disabled=false});
+$('#sheet').addEventListener('click',async e=>{const b=e.target.closest('#stGo');if(!b||!stFile)return;b.disabled=true;const err=$('#stErr');err.hidden=true;b.textContent=T_('Sharing…');
+  try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,await rdStoryUrls([s.path]));closeSheet();renderProf();profBtnPaint();toast(T_('Added to your story'))}
+  catch(x){err.textContent=T_('Could not share. Check your connection and try again.');err.hidden=false;b.disabled=false;b.textContent=T_('Share to my story')}});
+
+/* ---------- story viewer (tap right = next, tap left = back, hold = pause) ---------- */
+let SV=null;
+function openStoryViewer(users,ui,si){closeStoryViewer();SV={users,ui,si:si||0,t0:0,paused:false,raf:0,dur:6000,el:document.createElement('div')};SV.el.id='storyV';SV.el.setAttribute('role','dialog');SV.el.setAttribute('aria-modal','true');document.body.appendChild(SV.el);svShow();document.addEventListener('keydown',svKey)}
+function closeStoryViewer(){if(!SV)return;cancelAnimationFrame(SV.raf);SV.el.remove();SV=null;document.removeEventListener('keydown',svKey);if(view==='vProf')renderProf();profBtnPaint()}
+function svKey(e){if(!SV)return;if(e.key==='Escape')closeStoryViewer();if(e.key==='ArrowRight')svNext();if(e.key==='ArrowLeft')svPrev()}
+function svCur(){const u=SV.users[SV.ui];return {u,L:storiesBy(u)}}
+function svShow(){if(!SV)return;let {u,L}=svCur();while(!L.length&&SV.ui<SV.users.length-1){SV.ui++;SV.si=0;({u,L}=svCur())}if(!L.length){closeStoryViewer();return}
+  SV.si=Math.min(SV.si,L.length-1);const s=L[SV.si];const own=u===me;const n=ST.seen.filter(v=>v.story_id===s.id&&v.user_id!==me);
+  SV.el.innerHTML=`<div class="svbars">${L.map((x,i)=>`<i><b style="width:${i<SV.si?100:0}%"></b></i>`).join('')}</div>
+   <div class="svtop">${userFace(u,'ph')}<span><b>${esc(userName(u))}</b><small>${esc(agoText(s.created_at))}</small></span><span style="flex:1"></span>${own?`<button class="svbtn" data-svdel aria-label="${esc(T_('Delete'))}">🗑</button>`:''}<button class="svbtn" data-svclose aria-label="${esc(T_('Close'))}">✕</button></div>
+   <img class="svimg" src="${esc(stUrls[s.path]||'')}" alt="">${s.caption?`<p class="svcap">${esc(s.caption)}</p>`:''}
+   ${own?`<button class="svseen" data-svseen>👁 ${esc(T_('Seen by'))} ${n.length}</button>`:''}
+   <div class="svtap svl" data-svprev></div><div class="svtap svr" data-svnext></div>`;
+  if(!seenByMe(s)){ST.seen.push({story_id:s.id,user_id:me,viewed_at:new Date().toISOString()});rdViewStory(s.id).catch(()=>{})}
+  const img=SV.el.querySelector('.svimg');SV.t0=0;SV.paused=false;cancelAnimationFrame(SV.raf);
+  const start=()=>{if(!SV)return;SV.t0=performance.now();SV.acc=0;svTick()};if(img.complete&&img.naturalWidth)start();else{img.onload=start;img.onerror=start}}
+function svTick(){if(!SV)return;SV.raf=requestAnimationFrame(t=>{if(!SV)return;if(!SV.paused){const p=Math.min(1,(SV.acc+(t-SV.t0))/SV.dur);const bar=SV.el.querySelectorAll('.svbars b')[SV.si];if(bar)bar.style.width=(p*100)+'%';if(p>=1){svNext();return}}svTick()})}
+function svNext(){if(!SV)return;const {L}=svCur();if(SV.si<L.length-1)SV.si++;else if(SV.ui<SV.users.length-1){SV.ui++;SV.si=0}else{closeStoryViewer();return}svShow()}
+function svPrev(){if(!SV)return;if(SV.si>0)SV.si--;else if(SV.ui>0){SV.ui--;SV.si=Math.max(0,storiesBy(SV.users[SV.ui]).length-1)}svShow()}
+document.addEventListener('pointerdown',e=>{if(!SV||!e.target.closest('.svtap'))return;SV.downAt=performance.now();if(!SV.paused){SV.acc=(SV.acc||0)+(performance.now()-SV.t0);SV.paused=true}});
+document.addEventListener('pointerup',e=>{if(!SV||SV.downAt==null)return;const held=performance.now()-SV.downAt;SV.downAt=null;SV.paused=false;SV.t0=performance.now();
+  if(held<250){if(e.target.closest('[data-svprev]'))svPrev();else if(e.target.closest('[data-svnext]'))svNext()}});
+document.addEventListener('click',async e=>{if(!SV)return;if(e.target.closest('[data-svclose]')){closeStoryViewer();return}
+  const d=e.target.closest('[data-svdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=T_('Tap again to delete');SV.paused=true;return}
+    const {L}=svCur();const s=L[SV.si];try{await rdDeleteStory(s);ST.rows=ST.rows.filter(x=>x.id!==s.id);toast(T_('Story deleted'));svShow()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
+  if(e.target.closest('[data-svseen]')){const {L}=svCur();const s=L[SV.si];const v=ST.seen.filter(x=>x.story_id===s.id&&x.user_id!==me);SV.paused=true;
+    const box=document.createElement('div');box.className='svlist';box.innerHTML=`<b>${esc(T_('Seen by'))}</b>${v.length?v.map(x=>`<div>${userFace(x.user_id,'ph')}<span>${esc(userName(x.user_id))}</span></div>`).join(''):`<p>${esc(T_('No one yet.'))}</p>`}<button class="btn" data-svlistclose>${esc(T_('Close'))}</button>`;SV.el.appendChild(box);return}
+  if(e.target.closest('[data-svlistclose]')){e.target.closest('.svlist').remove();SV.paused=false;SV.t0=performance.now()}});
+
+/* a relative's profile: their story and avatar */
+{const op=openProfile;openProfile=function(id,...r){op(id,...r);try{const p=P[id];const u=p&&p.claimedBy;if(!u||u===me&&!storiesBy(me).length&&!avatarOf(me))return;const sh=$('#sheet');if(!sh||sh.querySelector('.pstory'))return;
+  const n=storiesBy(u).length,av=avatarOf(u);if(!n&&!av)return;const d=document.createElement('div');d.className='pstory';
+  d.innerHTML=`${av?`<span class="pstav">${avatarSVG(av)}</span>`:''}${n?`<button class="btn pri" data-pstory="${esc(u)}">▶ ${esc(T_('Watch their story'))}</button>`:''}${PROF[u]?.bio?`<p>${esc(PROF[u].bio)}</p>`:''}`;
+  const top=sh.querySelector('.sh-top');if(top)top.after(d);else sh.prepend(d)}catch(e){}}}
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-pstory]');if(b){closeSheet();openStoryViewer([b.dataset.pstory],0)}});
+
+/* ---------- the avatar maker ---------- */
+let AVD=null,avTab='body';
+function openAvatarMaker(){AVD=avClean(avatarOf(me)||AV_DEF);avTab='body';openSheet(`<div class="avmk"><div class="avprev" id="avPrev"></div><div class="avside"><h2>${esc(T_('My avatar'))}</h2>
+  <div class="avtabs" role="tablist">${[['body','Body'],['hair','Hair'],['face','Face'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
+  <div id="avOpts"></div><div class="acts"><button class="btn" data-avrand>🎲 ${esc(T_('Surprise me'))}</button><button class="btn pri" data-avsave>${esc(T_('Save my avatar'))}</button></div></div></div>`,{kind:'avatar'});$('#sheet').classList.add('wide');avPaint()}
+function avChips(k){return `<div class="avchips">${AV_OPTS[k].map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
+function avColors(k,list){const cur=AVD[k];const custom=!list.includes(cur);return `<div class="avcols">${list.map(c=>`<button data-avk="${k}" data-avv="${c}" style="background:${c}" aria-label="${c}"${cur===c?' class="on"':''}></button>`).join('')}<label class="avother${custom?' on':''}" title="${esc(T_('Others'))}"><input type="color" data-avc="${k}" value="${cur}">${esc(T_('Others'))}</label></div>`}
+function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forEach(b=>b.classList.toggle('on',b.dataset.avtab===avTab));const g=(t,x)=>`<h4>${esc(T_(t))}</h4>${x}`;let h='';
+  if(avTab==='body')h=g('Boy or girl',avChips('body'))+g('Body size',avChips('size'))+g('Height',avChips('height'))+g('Skin colour',avColors('skin',AV_SKIN));
+  if(avTab==='hair')h=g('Hairstyle',avChips('hair'))+g('Hair colour',avColors('hairColor',AV_HAIRC));
+  if(avTab==='face')h=g('Eye colour',avColors('eyes',AV_EYES))+g('Glasses',`<div class="avchips"><button data-avk="glasses" data-avv="0"${!AVD.glasses?' class="on"':''}>${esc(T_('No'))}</button><button data-avk="glasses" data-avv="1"${AVD.glasses?' class="on"':''}>${esc(T_('Yes'))}</button></div>`);
+  if(avTab==='top')h=g('Top',avChips('top'))+g('Colour',avColors('topColor',AV_CLOTH));
+  if(avTab==='bottom')h=AVD.top==='dress'?`<p class="muted">${esc(T_('You are wearing a dress. Pick another top to choose trousers or a skirt.'))}</p>`:g('Bottom',avChips('bottom'))+g('Colour',avColors('bottomColor',AV_CLOTH));
+  if(avTab==='shoes')h=g('Shoes',avChips('shoes'))+g('Shoe colour',avColors('shoeColor',AV_CLOTH))+g('Socks colour',avColors('socks',AV_CLOTH));
+  $('#avOpts').innerHTML=h}
+$('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!=='avatar')return;
+  const t=e.target.closest('[data-avtab]');if(t){avTab=t.dataset.avtab;avPaint();return}
+  const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=k==='glasses'?o.dataset.avv==='1':o.dataset.avv;avPaint();return}
+  if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,body:r(['boy','girl']),hair:r(AV_OPTS.hair)[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top)[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom)[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),glasses:Math.random()<.25};avPaint();return}
+  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;profBtnPaint();if(view==='vProf')renderProf();toast(T_('Avatar saved'))}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
+$('#sheet').addEventListener('input',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD){AVD[c.dataset.avc]=c.value;$('#avPrev').innerHTML=avatarSVG(AVD);c.parentElement.classList.add('on')}});
+$('#sheet').addEventListener('change',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD)avPaint()});
+{const rm=refreshMembers;refreshMembers=async function(){await rm();loadProfiles()}}
+
 boot();
 }
 </script>
@@ -2534,6 +2760,53 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 @media (prefers-reduced-motion:reduce){.mph,.tchip,.pickbig.shake{animation:none}.mph img{transition:none}}
 #vTree .tools .tb{min-width:62px;min-height:56px}
 @media (max-width:600px){#vTree .tools{top:auto!important;bottom:12px;transform:none;right:8px!important}#vTree .tools .tb{min-width:54px;min-height:50px;font-size:11.5px}}
+</style>
+<style id="prof">
+.profbtn{padding:0}.profbtn .pbface{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden}.profbtn .pbface svg{width:24px;height:24px}
+.profbtn.hasav .pbface{background:var(--green2);border:1.5px solid var(--line)}.profbtn.hasav .pbface svg{width:100%;height:100%}
+.profbtn.ring .pbface{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.prof{padding-top:14px;padding-bottom:40px}.prof h3{font-size:19px;margin:18px 0 10px}
+.profhead{display:flex;align-items:center;gap:6px}.profhead h2{margin:0;font-size:26px}
+.strow{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.strow::-webkit-scrollbar{display:none}
+.stbub{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;width:74px;flex:none;position:relative;cursor:pointer;color:var(--ink)}
+.stbub .string{width:68px;height:68px;border-radius:50%;padding:3px;background:var(--line);display:grid;place-items:center}
+.stbub.new .string{background:conic-gradient(from 200deg,#f6c26b,#f28b5b,#d6457a,#8e5bd6,#f6c26b)}.stbub.seen .string{background:#c8c2b6}
+.stface{width:100%;height:100%;border-radius:50%;border:3px solid var(--bg);object-fit:cover;background:var(--green2);display:grid;place-items:center;overflow:hidden;font-weight:700;color:var(--green)}
+.stface svg,.avface svg{width:100%;height:100%;display:block}
+.stbub small{font-size:12px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stplus{position:absolute;right:4px;top:48px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg);font-size:15px;line-height:1}
+.avface{background:var(--green2);overflow:hidden;display:grid;place-items:center}
+.profcard{display:flex;gap:20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:10px}
+.profav{width:150px;flex:none}.profav>svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 10px rgb(0 0 0/.12))}
+.avempty{border:2px dashed var(--line);background:none;border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;cursor:pointer;color:var(--green)}.avempty svg{width:100%;height:auto;opacity:.6}
+.profinfo{flex:1;min-width:0}.profinfo h1{font-size:30px;margin:0 0 4px}.profinfo .bio{margin:10px 0 12px;white-space:pre-wrap}.profinfo .acts{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+@media (max-width:560px){.profcard{flex-direction:column;text-align:center}.profinfo .acts{justify-content:center}.profav{width:130px}}
+.mystories{display:flex;gap:10px;overflow-x:auto}.mystories button{border:0;padding:0;background:none;width:96px;flex:none;cursor:pointer}.mystories img{width:96px;height:150px;object-fit:cover;border-radius:12px;display:block;background:var(--line)}.mystories small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.famgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.famgrid button{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
+.famav{width:80px;height:118px;display:grid;place-items:end center}.famav svg{width:100%;height:100%}.famav.nofav{height:auto;padding:16px 0}.famav.nofav .ph{width:64px;height:64px;font-size:22px}
+.famgrid small{font-size:12px;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.famgrid .stnew{color:var(--accent);font-weight:700}
+.stpick{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:16px;padding:18px;cursor:pointer;font-weight:600}.stpick input{position:absolute;opacity:0;width:1px;height:1px}
+.stpv{display:block;max-width:100%;max-height:46vh;margin:12px auto 0;border-radius:14px}
+#storyV{position:fixed;inset:0;z-index:300;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.svimg{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.svbars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:3}.svbars i{flex:1;height:3px;background:rgb(255 255 255/.35);border-radius:2px;overflow:hidden}.svbars b{display:block;height:100%;background:#fff;width:0}
+.svtop{position:absolute;top:20px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 3px rgb(0 0 0/.6)}.svtop .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff}.svtop span small{display:block;opacity:.8;font-size:12px}
+.svbtn{background:rgb(0 0 0/.35);border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:17px;cursor:pointer}
+.svcap{position:absolute;bottom:70px;left:16px;right:16px;text-align:center;font-size:17px;background:rgb(0 0 0/.45);padding:10px 14px;border-radius:14px;margin:0;z-index:3}
+.svseen{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgb(0 0 0/.45);color:#fff;border:1px solid rgb(255 255 255/.4);border-radius:999px;padding:8px 16px;z-index:4;cursor:pointer}
+.svtap{position:absolute;top:70px;bottom:70px;z-index:2}.svl{left:0;width:33%}.svr{right:0;width:67%}
+.svlist{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,360px);max-height:60vh;overflow:auto;background:#fff;color:#222;border-radius:16px;padding:14px;z-index:5;display:flex;flex-direction:column;gap:8px}.svlist div{display:flex;align-items:center;gap:10px}.svlist .ph{width:36px;height:36px;border-radius:50%}
+.pstory{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px 10px;text-align:center}.pstav{width:110px}.pstav svg{width:100%;height:auto}
+.avmk{display:flex;gap:18px;padding:0 16px 16px}.avprev{width:220px;flex:none;background:radial-gradient(circle at 50% 40%,var(--card),var(--green2));border-radius:20px;padding:16px;align-self:flex-start;position:sticky;top:0}.avprev svg{width:100%;height:auto;display:block}
+.avside{flex:1;min-width:0}.avside h2{font-size:26px;margin:0 0 10px}.avside h4{margin:14px 0 8px;font-size:14px}
+.avtabs{display:flex;gap:6px;flex-wrap:wrap}.avtabs button,.avchips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.avtabs button.on{background:var(--green);color:#fff;border-color:var(--green)}.avchips{display:flex;flex-wrap:wrap;gap:6px}.avchips button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;color:var(--accent)}
+.avcols{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.avcols button{width:32px;height:32px;border-radius:50%;border:2px solid rgb(0 0 0/.12);cursor:pointer;padding:0}.avcols button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.avother{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;font-size:13px;font-weight:600;cursor:pointer;background:conic-gradient(from 0deg,#ff5f5f,#ffd25f,#7be07b,#5fd3ff,#8a7bff,#ff6fd8,#ff5f5f) left center/32px 32px no-repeat,var(--card);padding-left:38px;min-height:32px}
+.avother.on{box-shadow:0 0 0 2px var(--accent)}.avother input{width:1px;height:1px;opacity:0;position:absolute}
+.avmk .acts{margin:18px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.avmk{flex-direction:column;align-items:center}.avprev{width:170px;position:static}.avside{width:100%}}
 </style>
 <style id="acct">
 .top .ib{width:40px;height:40px}
