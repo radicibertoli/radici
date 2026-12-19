@@ -1,0 +1,174 @@
+/* Radici — connection to Supabase (database, logins, photos, live updates).
+   The publishable key below is meant to be public: what each person can read or change
+   is enforced by the database rules in supabase/01_schema.sql. */
+const SB_URL = 'https://sdzkhvvhtvycgtceuuhp.supabase.co';
+const SB_KEY = 'sb_publishable_wuhewmJyROge7tC9Y61YDw_fqpKCXvQ';
+const PHOTO_BASE = SB_URL + '/storage/v1/object/public/photos/';
+
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+
+/* ---------- small helpers ---------- */
+function sbCheck(r) {
+  if (r && r.error) {
+    const e = new Error(r.error.message || 'Database error');
+    e.code = r.error.code === '42501' ? 'permission' : (r.error.code || 'db');
+    throw e;
+  }
+  return r ? r.data : null;
+}
+const FAM_IN = { name: 'name', code: 'code', ownerId: 'owner_id', helpers: 'helpers', selfEdit: 'self_edit' };
+function famOut(r) { return r ? { name: r.name, code: r.code, ownerId: r.owner_id, helpers: r.helpers || [], selfEdit: !!r.self_edit } : null; }
+function famIn(d) { const o = {}; for (const k in d) if (FAM_IN[k]) o[FAM_IN[k]] = d[k]; return o; }
+function parsePath(path) {
+  const s = String(path).split('/');
+  if (s[0] !== 'trees' || !s[1]) throw new Error('Unknown path ' + path);
+  return { fid: s[1], table: s[2] || null, id: s[3] || null };
+}
+
+/* ---------- photos ---------- */
+async function uploadPhoto(fid, id, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${fid}/${id}-${Date.now().toString(36)}.jpg`;
+  sbCheck(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+  return PHOTO_BASE + path;
+}
+async function prepPhoto(fid, id, data) {
+  if (data && typeof data.photo === 'string' && data.photo.startsWith('data:')) {
+    return { ...data, photo: await uploadPhoto(fid, id, data.photo) };
+  }
+  return data;
+}
+
+/* ---------- reading a whole table for one family, then keeping it live ---------- */
+async function fetchAll(table, fid) {
+  const out = []; const step = 1000;
+  for (let from = 0; ; from += step) {
+    const rows = sbCheck(await sb.from(table).select('id,data').eq('family_id', fid).range(from, from + step - 1));
+    out.push(...rows);
+    if (rows.length < step) break;
+  }
+  return out;
+}
+function liveTable(table, fid, cb, onErr) {
+  let rows = new Map(), ready = false, dead = false, subscribedOnce = false;
+  const emit = () => { if (!dead) cb({ docs: [...rows.values()].map(r => ({ id: r.id, data: () => r.data })), empty: rows.size === 0 }); };
+  const load = async () => {
+    try { const all = await fetchAll(table, fid); if (dead) return; rows = new Map(all.map(r => [r.id, r])); ready = true; emit(); }
+    catch (e) { onErr && onErr(e); }
+  };
+  const ch = sb.channel(`${table}-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `family_id=eq.${fid}` }, p => { rows.set(p.new.id, { id: p.new.id, data: p.new.data }); if (ready) emit(); })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `family_id=eq.${fid}` }, p => { rows.set(p.new.id, { id: p.new.id, data: p.new.data }); if (ready) emit(); })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, p => { if (p.old && p.old.family_id === fid) { rows.delete(p.old.id); if (ready) emit(); } })
+    .subscribe(status => { if (status === 'SUBSCRIBED') { if (subscribedOnce) load(); subscribedOnce = true; } });
+  const vis = () => { if (document.visibilityState === 'visible' && ready) load(); };
+  document.addEventListener('visibilitychange', vis);
+  load();
+  return () => { dead = true; document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); };
+}
+
+/* ---------- the same small API the app already used ---------- */
+const db = {
+  doc(path) {
+    const { fid, table, id } = parsePath(path);
+    if (!table) return {
+      async get() { const d = sbCheck(await sb.from('families').select('*').eq('id', fid).maybeSingle()); return { id: fid, exists: !!d, data: () => famOut(d) }; },
+      async update(x) { const r = sbCheck(await sb.from('families').update(famIn(x)).eq('id', fid).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } },
+      onSnapshot(cb, onErr) {
+        let dead = false;
+        const load = async () => { try { const d = sbCheck(await sb.from('families').select('*').eq('id', fid).maybeSingle()); if (!dead) cb({ id: fid, exists: !!d, data: () => famOut(d) }); } catch (e) { onErr && onErr(e); } };
+        const ch = sb.channel(`fam-${fid}-${Math.random().toString(36).slice(2)}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'families', filter: `id=eq.${fid}` }, load).subscribe();
+        load();
+        return () => { dead = true; sb.removeChannel(ch); };
+      }
+    };
+    return {
+      async get() { const d = sbCheck(await sb.from(table).select('id,data').eq('family_id', fid).eq('id', id).maybeSingle()); return { id, exists: !!d, data: () => d && d.data }; },
+      async set(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.from(table).upsert({ family_id: fid, id, data: x })); },
+      async update(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.rpc('patch_doc', { tbl: table, fid, did: id, patch: x })); },
+      async delete() { const r = sbCheck(await sb.from(table).delete().eq('family_id', fid).eq('id', id).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } }
+    };
+  },
+  collection(path) {
+    const { fid, table } = parsePath(path);
+    return { onSnapshot(cb, onErr) { return liveTable(table, fid, cb, onErr); } };
+  }
+};
+
+/* ---------- families ---------- */
+async function rdMyFamilies(uid) {
+  const rows = sbCheck(await sb.from('members').select('family_id, families(*)').eq('user_id', uid));
+  const out = new Map();
+  for (const r of rows) if (r.families) out.set(r.family_id, famOut(r.families));
+  return out;
+}
+async function rdCreateFamily(name) { return sbCheck(await sb.rpc('create_family', { fname: name })); }
+async function rdJoinFamily(code) { return sbCheck(await sb.rpc('join_family', { fcode: code })); }
+async function rdMembers(fid) { return sbCheck(await sb.rpc('family_members', { fid })) || []; }
+
+/* ---------- chat ---------- */
+async function rdLoadMessages(fid, limit = 500) {
+  const rows = sbCheck(await sb.from('messages').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(limit));
+  return rows.reverse();
+}
+async function rdSend(fid, me, to, body) {
+  return sbCheck(await sb.from('messages').insert({ family_id: fid, sender_id: me, recipient_id: to || null, body }).select().single());
+}
+function rdLiveMessages(fid, cb) {
+  const ch = sb.channel(`msg-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `family_id=eq.${fid}` }, p => cb(p.new))
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
+
+/* ---------- accounts ---------- */
+async function rdEnsureProfile(user) {
+  const name = (user.user_metadata && user.user_metadata.display_name) || '';
+  const cur = sbCheck(await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle());
+  if (!cur) sbCheck(await sb.from('profiles').insert({ id: user.id, display_name: name }));
+  else if (!cur.display_name && name) sbCheck(await sb.from('profiles').update({ display_name: name }).eq('id', user.id));
+}
+
+/* ---------- family calendar ---------- */
+async function rdCal(fid) {
+  const [ev, rs, cm] = await Promise.all([
+    sb.from('events').select('*').eq('family_id', fid).order('start_date'),
+    sb.from('event_rsvps').select('*').eq('family_id', fid),
+    sb.from('event_comments').select('*').eq('family_id', fid).order('created_at')]);
+  return { events: sbCheck(ev), rsvps: sbCheck(rs), comments: sbCheck(cm) };
+}
+function rdLiveCal(fid, cb) {
+  let t; const kick = () => { clearTimeout(t); t = setTimeout(cb, 250); };
+  const ch = sb.channel(`cal-${fid}-${Math.random().toString(36).slice(2)}`);
+  for (const table of ['events', 'event_rsvps', 'event_comments']) {
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `family_id=eq.${fid}` }, kick)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `family_id=eq.${fid}` }, kick)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, kick); // deletes can't be filtered by family
+  }
+  ch.subscribe();
+  const vis = () => { if (document.visibilityState === 'visible') kick(); };
+  document.addEventListener('visibilitychange', vis);
+  return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); };
+}
+async function rdSaveEvent(fid, id, data) {
+  if (data.cover_url && data.cover_url.startsWith('data:')) data = { ...data, cover_url: await uploadPhoto(fid, 'event', data.cover_url) };
+  if (id) { const r = sbCheck(await sb.from('events').update(data).eq('id', id).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } return id; }
+  return sbCheck(await sb.from('events').insert({ ...data, family_id: fid }).select('id').single()).id;
+}
+async function rdDeleteEvent(id) { const r = sbCheck(await sb.from('events').delete().eq('id', id).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } }
+async function rdRsvp(fid, eid, uid, status) { sbCheck(await sb.from('event_rsvps').upsert({ event_id: eid, user_id: uid, family_id: fid, status }, { onConflict: 'event_id,user_id' })); }
+async function rdComment(fid, eid, body) { sbCheck(await sb.from('event_comments').insert({ event_id: eid, family_id: fid, body })); }
+async function rdDeleteComment(id) { sbCheck(await sb.from('event_comments').delete().eq('id', id)); }
+
+/* ---------- notifications (made by the database) ---------- */
+async function rdNotes(fid) { return sbCheck(await sb.from('notifications').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(80)); }
+async function rdReadNotes(fid) { sbCheck(await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('family_id', fid).is('read_at', null)); }
+function rdLiveNotes(uid, cb) {
+  const ch = sb.channel(`notes-${uid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, p => cb(p.new))
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
