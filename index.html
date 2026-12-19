@@ -168,7 +168,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 #lines path{fill:none;stroke:var(--line);stroke-width:2}
 #lines .far{stroke-dasharray:6 6}
 .pc .kp{color:var(--accent);font-weight:600;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;display:block}
-#lines path.fam{stroke-width:2.6}#lines path.halo{stroke:var(--bg);stroke-width:7;stroke-linecap:butt}#lines .f0{stroke:#8a9a6b}#lines .f1{stroke:#c08a5b}#lines .f2{stroke:#6f8fb0}#lines .f3{stroke:#b07a9a}#lines .f4{stroke:#5f9a8f}#lines .f5{stroke:#a39350}
+#lines path.fam{stroke-width:2.6}#lines path.halo{stroke:var(--bg);stroke-width:7;stroke-linecap:butt}#lines .f0{stroke:#4e9a43}#lines .f1{stroke:#d9823b}#lines .f2{stroke:#3f7fc8}#lines .f3{stroke:#9b5fb5}#lines .f4{stroke:#1f9d8f}#lines .f5{stroke:#c4554d}
 #lines .hl{stroke:var(--accent);stroke-width:5;stroke-linecap:round}
 #lines circle{fill:var(--card);stroke:var(--line);stroke-width:2}
 .pc{position:absolute;width:118px;height:172px;border-radius:16px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--m);box-shadow:var(--shadow);padding:10px 6px 6px;text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -588,9 +588,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=58"></script>
+<script src="i18n.js?v=59"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=58"></script>
+<script src="radici-data.js?v=59"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1361,7 +1361,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v58 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v59 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1430,7 +1430,7 @@ async function exportTree(kind){if(exporting)return;exporting=true;
     else{x.fillStyle='#fff';x.fillRect(0,0,W,H+head);
     x.fillStyle=C.green;x.font='700 44px Fraunces, Georgia, serif';x.fillText(tree?.name||'Family tree',40,66);
     x.fillStyle=C.muted;x.font='500 18px Figtree, sans-serif';x.fillText(`${ids.length} people · ${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()}`,40,96)}
-    x.translate(0,head);x.strokeStyle=C.line;x.lineWidth=2;const FC=['#8a9a6b','#c08a5b','#6f8fb0','#b07a9a','#5f9a8f','#a39350'];links.forEach(d=>{if(typeof d==='string'){x.strokeStyle=C.line;x.stroke(new Path2D(d))}else{x.strokeStyle=FC[d.c];x.stroke(new Path2D(d.d))}});x.strokeStyle=C.line;x.setLineDash([6,6]);far.forEach(d=>x.stroke(new Path2D(d)));x.setLineDash([]);
+    x.translate(0,head);x.strokeStyle=C.line;x.lineWidth=2;const FC=['#4e9a43','#d9823b','#3f7fc8','#9b5fb5','#1f9d8f','#c4554d'];links.forEach(d=>{if(typeof d==='string'){x.strokeStyle=C.line;x.stroke(new Path2D(d))}else{x.strokeStyle=FC[d.c];x.stroke(new Path2D(d.d))}});x.strokeStyle=C.line;x.setLineDash([6,6]);far.forEach(d=>x.stroke(new Path2D(d)));x.setLineDash([]);
     x.textAlign='center';x.textBaseline='middle';hearts.forEach(h=>{if(h.far){x.fillStyle=poster?'#fbf6ea':'#fff';x.beginPath();x.arc(h.x,h.y,11,0,7);x.fill()}x.fillStyle=h.ex?C.muted:(poster?'#b08a3e':C.f);x.font=h.ex?'600 11px Figtree, sans-serif':'15px sans-serif';x.fillText(h.ex?'ex':'♥',h.x,h.y+1)});x.textAlign='start';x.textBaseline='alphabetic';
     const imgs={};await Promise.all(ids.map(id=>{const src=photoSrc(P[id]);if(!src)return null;return new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{imgs[id]=im;ok()};im.onerror=()=>ok();im.src=src})}));
     for(const id of ids){const p=P[id],{x:px,y:py}=pos[id];
