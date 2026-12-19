@@ -149,7 +149,6 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
     <h1 id="treeTitle">Family</h1>
     <div class="langwrap"><button class="ib flagbtn" id="flagBtn" aria-label="Language" aria-haspopup="true" aria-expanded="false" data-noi18n></button><div class="langmenu" id="langMenu" hidden data-noi18n></div></div>
     <button class="ib" id="bellBtn" aria-label="Notifications" style="position:relative" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="nbadge" hidden></i></button>
-    <button class="ib profbtn" id="profBtn" aria-label="My profile" title="My profile"><span class="pbface"></span></button>
     <button class="ib" id="acctBtn" aria-label="My account" title="My account: colours" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="11" r="1.2" fill="currentColor"/></svg></button>
     <button class="ib" id="setBtn" aria-label="Family settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
@@ -486,6 +485,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
 </style>
 <div id="vCal" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap cal" id="calIn"></div></div>
 <div id="vProf" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap prof" id="profIn"></div></div>
+<div id="vFeed" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap feed" id="feedIn"></div></div>
 <div id="vMem" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap mem" id="memIn"></div></div>
 <div id="vUs" class="view" hidden style="position:absolute;inset:0">
   <div class="wrap us" id="usIn"></div>
@@ -499,6 +499,8 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
     <button data-v="vMem" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories<span class="badge" id="memBadge" hidden></span></button>
     <button data-v="vUs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>Family</button>
     <button data-v="vChat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
+    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>Feed<span class="badge" id="feedBadge" hidden></span></button>
+    <button data-v="vProf"><span class="navface" id="navFace"></span>Profile</button>
   </nav>
 </section>
 
@@ -584,9 +586,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=40"></script>
+<script src="i18n.js?v=41"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=40"></script>
+<script src="radici-data.js?v=41"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -931,8 +933,8 @@ function flash(id){const el=document.querySelector(`.pc[data-p="${CSS.escape(id)
 $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;renderTree()});
 
 /* ---------- views ---------- */
-function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem','vProf'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vProf')renderProf();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
+function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem','vProf','vFeed'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vProf')renderProf();if(v==='vFeed')renderFeed();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
 function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
 
@@ -1348,7 +1350,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v40 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v41 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2093,151 +2095,248 @@ async function readNotesOf(photo){const ids=NOTES.filter(n=>!n.read_at&&isPhotoN
 {const ml=memLoad;memLoad=async function(){await ml();navBadges()}}
 
 /* ---------- avatar maker (a little cartoon of yourself, saved in profiles.avatar) ---------- */
-const AV_DEF={body:'boy',size:'m',height:'m',skin:'#e9b48c',eyes:'#5b3a1e',hair:'short',hairColor:'#3a2618',top:'tshirt',topColor:'#3d7fc6',bottom:'jeans',bottomColor:'#2f4a7a',socks:'#ffffff',shoes:'sneakers',shoeColor:'#2b2b2b',glasses:false};
-const AV_SKIN=['#fbe2cf','#f3cba8','#e9b48c','#d39a6a','#b97a4b','#8d5a34','#6b4226','#4a2c18'];
-const AV_EYES=['#5b3a1e','#2b1a0e','#3b6fb6','#5a8f4a','#8a6a2e','#6f7f8f'];
+const AV_DEF={body:'boy',size:'m',height:'m',skin:'#e9b48c',eyes:'#5b3a1e',hair:'crop',hairColor:'#3a2618',top:'tshirt',topColor:'#3d7fc6',bottom:'jeans',bottomColor:'#2f4a7a',socks:'#ffffff',shoes:'sneakers',shoeColor:'#2b2b2b',glasses:false};
+const AV_SKIN=['#fde4d0','#f5cfae','#e9b48c','#d6a074','#c08552','#9a6339','#73462a','#4e2e1b'];
+const AV_EYES=['#5b3a1e','#2b1a0e','#3b6fb6','#4f8a43','#8a6a2e','#6f7f8f'];
 const AV_HAIRC=['#1b1310','#3a2618','#6b4226','#a0662f','#d9a55b','#f1d38a','#b5452b','#8c8c8c','#f2f2f2','#d64f9a','#3c6fd6','#46a36b'];
 const AV_CLOTH=['#ffffff','#1f1f1f','#8b8f96','#2f4a7a','#3d7fc6','#86c5f0','#2e7d4f','#9bd17a','#f2c94c','#f2994a','#d64545','#e889b5','#8e5bd6','#8b5a2b','#efe4cf','#14213d'];
+const AV_HAIR_BOY=[['crop','Short crop'],['sidepart','Side part'],['spiky','Spiky'],['buzz','Buzz cut'],['curlytop','Curly top'],['medium','Medium'],['afro','Afro'],['manbun','Man bun'],['longboy','Long'],['bald','Bald']];
+const AV_HAIR_GIRL=[['longstraight','Long straight'],['wavy','Long wavy'],['ponytail','Ponytail'],['bun','Top bun'],['bob','Bob'],['braids','Braids'],['curlylong','Long curly'],['pixie','Pixie cut'],['puffs','Two puffs'],['halfup','Half up']];
 const AV_OPTS={
   body:[['boy','Boy'],['girl','Girl']],size:[['s','Slim'],['m','Medium'],['l','Big']],height:[['s','Short'],['m','Medium'],['l','Tall']],
-  hair:[['short','Short'],['buzz','Buzz cut'],['curly','Curly'],['afro','Afro'],['bob','Bob'],['long','Long'],['ponytail','Ponytail'],['bun','Bun'],['braids','Braids'],['bald','Bald']],
+  hair:[...AV_HAIR_BOY,...AV_HAIR_GIRL],
   top:[['tshirt','T-shirt'],['shirt','Shirt'],['hoodie','Hoodie'],['sweater','Sweater'],['tank','Tank top'],['dress','Dress']],
   bottom:[['jeans','Jeans'],['trousers','Trousers'],['sweatpants','Sweatpants'],['shorts','Shorts'],['skirt','Skirt']],
   shoes:[['sneakers','Sneakers'],['boots','Boots'],['flats','Flat shoes'],['sandals','Sandals']]};
+const AV_OLDHAIR={short:'crop',curly:'curlytop',long:'longstraight'};
 function avShade(c,k){const n=parseInt(String(c).slice(1),16);if(isNaN(n))return c;let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
-function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object')for(const k in AV_DEF){const v=a[k];if(v==null)continue;
+function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object')for(const k in AV_DEF){let v=a[k];if(v==null)continue;if(k==='hair'&&AV_OLDHAIR[v])v=AV_OLDHAIR[v];
   if(typeof AV_DEF[k]==='boolean')o[k]=!!v;else if(/^#[0-9a-f]{6}$/i.test(String(v))&&String(AV_DEF[k]).startsWith('#'))o[k]=String(v);else if(AV_OPTS[k]&&AV_OPTS[k].some(x=>x[0]===v))o[k]=v}return o}
-function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl';
-  const w={s:.86,m:1,l:1.2}[a.size],hl={s:.84,m:1,l:1.14}[a.height];
-  const sh=(girl?36:40)*w,wa=(girl?27:33)*w,hip=(girl?37:34)*w,yS=120,yW=192,legTop=200,yF=legTop+Math.round(86*hl),lw=Math.round(17*w),H=yF+20;
-  const sk=a.skin,skD=avShade(sk,-.14),hc=a.hairColor,hcD=avShade(hc,-.25),tc=a.topColor,tcD=avShade(tc,-.18),bc=a.bottomColor,bcD=avShade(bc,-.2);
-  const dress=a.top==='dress',bot=dress?'none':a.bottom,longB=/jeans|trousers|sweatpants/.test(bot);
-  const L=cx-2-lw,R=cx+2;let s='';
-  // hair behind the head
-  const back={long:`<path d="M${cx-36} 64 Q${cx-44} 150 ${cx-30} 158 L${cx+30} 158 Q${cx+44} 150 ${cx+36} 64 Z" fill="${hc}"/>`,
-    bob:`<path d="M${cx-37} 64 Q${cx-42} 108 ${cx-30} 112 L${cx+30} 112 Q${cx+42} 108 ${cx+37} 64 Z" fill="${hc}"/>`,
-    afro:`<circle cx="${cx}" cy="62" r="50" fill="${hc}"/>`,bun:`<circle cx="${cx}" cy="30" r="15" fill="${hc}"/>`,
-    ponytail:`<path d="M${cx+22} 44 Q${cx+58} 50 ${cx+48} 104 Q${cx+44} 124 ${cx+34} 128 Q${cx+40} 96 ${cx+26} 66 Z" fill="${hc}"/>`}[a.hair]||'';
-  s+=back;
-  // legs + socks + shoes
-  const sockH=longB?7:16,legEnd=yF-4;
-  for(const x of [L,R]){s+=`<rect x="${x}" y="${legTop-6}" width="${lw}" height="${legEnd-legTop+6}" rx="${lw/2.4}" fill="${sk}"/>`;
-    s+=`<rect x="${x}" y="${legEnd-sockH}" width="${lw}" height="${sockH}" fill="${a.socks}"/>`}
-  const shoe=(x,dir)=>{const toe=dir<0?x-7:x+lw+7,heel=dir<0?x+lw+1:x-1,mn=Math.min(toe,heel),mx=Math.max(toe,heel),c=a.shoeColor;
-    if(a.shoes==='boots')return `<rect x="${x-1.5}" y="${yF-26}" width="${lw+3}" height="28" rx="4" fill="${c}"/><rect x="${mn}" y="${yF-7}" width="${mx-mn}" height="11" rx="5" fill="${c}"/><rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="4" rx="2" fill="${avShade(c,-.35)}"/><rect x="${x-1.5}" y="${yF-26}" width="${lw+3}" height="4" rx="2" fill="${avShade(c,.2)}"/>`;
-    if(a.shoes==='sandals')return `<rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="4" rx="2" fill="${avShade(c,-.2)}"/><path d="M${x} ${yF-5} L${x+lw} ${yF+1} M${x+lw} ${yF-5} L${x} ${yF+1}" stroke="${c}" stroke-width="3"/>`;
-    if(a.shoes==='flats')return `<path d="M${mn} ${yF+4} Q${mn} ${yF-6} ${(mn+mx)/2} ${yF-6} Q${mx} ${yF-6} ${mx} ${yF+4} Z" fill="${c}"/>`;
-    return `<path d="M${mn} ${yF+4} Q${mn} ${yF-9} ${(mn+mx)/2} ${yF-9} Q${mx} ${yF-9} ${mx} ${yF+4} Z" fill="${c}"/><rect x="${mn}" y="${yF+1}" width="${mx-mn}" height="5" rx="2.5" fill="#fff"/><path d="M${(mn+mx)/2-4} ${yF-5} l6 0 M${(mn+mx)/2-3} ${yF-1} l6 0" stroke="#fff" stroke-width="1.5"/>`};
-  s+=shoe(L,-1)+shoe(R,1);
-  // bottoms
-  if(bot!=='none'){const hipsH=legTop-yW+14;
-    if(bot==='skirt')s+=`<path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip+16} ${legTop+40} Q${cx} ${legTop+46} ${cx-hip-16} ${legTop+40} Z" fill="${bc}"/><path d="M${cx-wa} ${yW+5} L${cx+wa} ${yW+5}" stroke="${bcD}" stroke-width="3"/>`;
-    else{const end=bot==='shorts'?legTop+34:legEnd-sockH+(bot==='sweatpants'?2:0),xw=bot==='sweatpants'?2:1;
-      s+=`<path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip} ${yW+hipsH} L${cx-hip} ${yW+hipsH} Z" fill="${bc}"/>`;
-      for(const x of [L,R])s+=`<rect x="${x-xw}" y="${legTop-4}" width="${lw+xw*2}" height="${end-legTop+4}" rx="3" fill="${bc}"/>`;
-      if(bot==='sweatpants')for(const x of [L,R])s+=`<rect x="${x-2}" y="${end-7}" width="${lw+4}" height="7" rx="3" fill="${bcD}"/>`;
-      if(bot==='jeans')s+=`<path d="M${L+lw/2} ${legTop+8} L${L+lw/2} ${end-2} M${R+lw/2} ${legTop+8} L${R+lw/2} ${end-2} M${cx-wa+6} ${yW+8} q6 6 12 0 M${cx+wa-18} ${yW+8} q6 6 12 0" stroke="${bcD}" stroke-width="1.4" fill="none" opacity=".8"/>`;
-      if(bot==='trousers')s+=`<path d="M${L+lw/2} ${legTop+4} L${L+lw/2} ${end} M${R+lw/2} ${legTop+4} L${R+lw/2} ${end}" stroke="${bcD}" stroke-width="1.2"/>`;
-      s+=`<rect x="${cx-wa}" y="${yW}" width="${wa*2}" height="5" fill="${bcD}"/>`}}
-  // arms (skin) then sleeves
-  const aw=Math.round(13*w),armY=yS+6,armL=74;
-  const sleeve={tshirt:26,shirt:armL-4,hoodie:armL-2,sweater:armL-2,tank:0,dress:14}[a.top];
-  for(const [x,dir] of [[cx-sh-aw+5,-1],[cx+sh-5,1]]){s+=`<rect x="${x}" y="${armY}" width="${aw}" height="${armL}" rx="${aw/2}" fill="${sk}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
-    if(sleeve)s+=`<rect x="${x-1}" y="${armY-2}" width="${aw+2}" height="${sleeve+2}" rx="${aw/2}" fill="${tc}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
-    if(a.top==='sweater'||a.top==='hoodie')s+=`<rect x="${x-1}" y="${armY+sleeve-6}" width="${aw+2}" height="6" rx="3" fill="${tcD}" transform="rotate(${-dir*6} ${x+aw/2} ${armY})"/>`;
-    const hx=x+aw/2+dir*(armL-4)*Math.sin(6*Math.PI/180),hy=armY+(armL-4)*Math.cos(6*Math.PI/180);
-    s+=`<circle cx="${hx}" cy="${hy+2}" r="${aw/2+1.5}" fill="${sk}"/>`}
-  // neck
-  s+=`<rect x="${cx-9}" y="${yS-18}" width="18" height="24" rx="6" fill="${sk}"/><rect x="${cx-9}" y="${yS-6}" width="18" height="8" fill="${skD}" opacity=".5"/>`;
-  if(a.top==='hoodie')s+=`<path d="M${cx-30} ${yS+2} Q${cx} ${yS-24} ${cx+30} ${yS+2} Q${cx} ${yS+16} ${cx-30} ${yS+2}Z" fill="${tcD}"/>`;
-  // torso
-  const torso=`M${cx-sh+8} ${yS} Q${cx-sh} ${yS} ${cx-sh} ${yS+12} L${cx-wa} ${yW+4} L${cx+wa} ${yW+4} L${cx+sh} ${yS+12} Q${cx+sh} ${yS} ${cx+sh-8} ${yS} Z`;
-  if(a.top==='tank'){s+=`<path d="M${cx-sh+12} ${yS+2} L${cx-wa} ${yW+4} L${cx+wa} ${yW+4} L${cx+sh-12} ${yS+2} Q${cx} ${yS+16} ${cx-sh+12} ${yS+2}Z" fill="${tc}"/><path d="M${cx-sh+12} ${yS+2} l4 -4 M${cx+sh-12} ${yS+2} l-4 -4" stroke="${tc}" stroke-width="4"/>`}
-  else if(dress){s+=`<path d="${torso}" fill="${tc}"/><path d="M${cx-wa} ${yW} L${cx+wa} ${yW} L${cx+hip+20} ${legTop+46} Q${cx} ${legTop+54} ${cx-hip-20} ${legTop+46} Z" fill="${tc}"/><path d="M${cx-wa} ${yW+2} L${cx+wa} ${yW+2}" stroke="${tcD}" stroke-width="4"/><path d="M${cx-12} ${yS} Q${cx} ${yS+12} ${cx+12} ${yS}" fill="${sk}"/>`}
+function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl',uid='av'+Math.random().toString(36).slice(2,7);
+  const w={s:.88,m:1,l:1.2}[a.size],hl={s:.82,m:1,l:1.16}[a.height];
+  const yN=104,yS=124,yW=192,crotch=214,ank=crotch+Math.round(64*hl),yF=ank+12,H=yF+14;
+  const sh=(girl?33:38)*w,wa=(girl?24:30)*w,hp=(girl?32:30)*w;
+  const sk=a.skin,skD=avShade(sk,-.13),skDD=avShade(sk,-.25),hc=a.hairColor,hcD=avShade(hc,-.28),hcL=avShade(hc,.22),tc=a.topColor,tcD=avShade(tc,-.16),bc=a.bottomColor,bcD=avShade(bc,-.2),bcL=avShade(bc,.12);
+  const dress=a.top==='dress',bot=dress?'none':a.bottom;let s='';
+  // ---- hair that sits behind the head/body
+  const backs={
+    longstraight:`<path d="M${cx-42} 70 C${cx-46} 120 ${cx-44} 160 ${cx-38} 176 L${cx+38} 176 C${cx+44} 160 ${cx+46} 120 ${cx+42} 70 Z" fill="${hcD}"/>`,
+    wavy:`<path d="M${cx-42} 70 C${cx-50} 100 ${cx-38} 120 ${cx-48} 140 C${cx-56} 160 ${cx-40} 176 ${cx-30} 178 L${cx+30} 178 C${cx+40} 176 ${cx+56} 160 ${cx+48} 140 C${cx+38} 120 ${cx+50} 100 ${cx+42} 70 Z" fill="${hcD}"/>`,
+    curlylong:[...Array(14)].map((_,i)=>{const side=i<7?-1:1,k=i%7;return `<circle cx="${cx+side*(38+(k%2)*6)}" cy="${80+k*14}" r="13" fill="${hcD}"/>`}).join(''),
+    bob:`<path d="M${cx-43} 66 C${cx-46} 100 ${cx-44} 118 ${cx-36} 122 L${cx+36} 122 C${cx+44} 118 ${cx+46} 100 ${cx+43} 66 Z" fill="${hcD}"/>`,
+    halfup:`<path d="M${cx-42} 70 C${cx-46} 120 ${cx-44} 156 ${cx-38} 168 L${cx+38} 168 C${cx+44} 156 ${cx+46} 120 ${cx+42} 70 Z" fill="${hcD}"/>`,
+    ponytail:`<path d="M${cx+30} 40 C${cx+66} 44 ${cx+62} 104 ${cx+50} 140 C${cx+46} 150 ${cx+36} 152 ${cx+38} 140 C${cx+46} 104 ${cx+44} 70 ${cx+26} 52 Z" fill="${hc}"/><path d="M${cx+44} 60 C${cx+54} 80 ${cx+52} 110 ${cx+46} 132" stroke="${hcD}" stroke-width="3" fill="none"/>`,
+    afro:`<path d="M${cx} 8 C${cx+40} 6 ${cx+62} 30 ${cx+60} 64 C${cx+62} 96 ${cx+44} 112 ${cx+36} 104 L${cx-36} 104 C${cx-44} 112 ${cx-62} 96 ${cx-60} 64 C${cx-62} 30 ${cx-40} 6 ${cx} 8 Z" fill="${hc}"/>`,
+    puffs:`<circle cx="${cx-40}" cy="30" r="22" fill="${hc}"/><circle cx="${cx+40}" cy="30" r="22" fill="${hc}"/>`,
+    longboy:`<path d="M${cx-42} 70 C${cx-46} 104 ${cx-44} 126 ${cx-38} 134 L${cx+38} 134 C${cx+44} 126 ${cx+46} 104 ${cx+42} 70 Z" fill="${hcD}"/>`,
+    manbun:`<circle cx="${cx}" cy="22" r="14" fill="${hc}"/>`,bun:`<circle cx="${cx}" cy="18" r="18" fill="${hc}"/><path d="M${cx-12} 12 q12 -8 24 0" stroke="${hcL}" stroke-width="3" fill="none"/>`};
+  s+=backs[a.hair]||'';
+  // ---- legs (skin) and the shape of each leg
+  const leg=(side,yTop,yBot,inset)=>{const o=side*hp,i=side*1.5;return `M${cx+o} ${yTop} L${cx+i} ${yTop} L${cx+i+side*2} ${yBot} L${cx+o-side*inset} ${yBot} Z`};
+  s+=`<path d="${leg(-1,crotch-6,ank,5)}" fill="${sk}"/><path d="${leg(1,crotch-6,ank,5)}" fill="${sk}"/>`;
+  // socks + shoes
+  const longB=/jeans|trousers|sweatpants/.test(bot),sockTop=longB?ank-4:ank-14;
+  for(const side of[-1,1])s+=`<path d="${leg(side,sockTop,ank+2,5)}" fill="${a.socks}"/>`;
+  const shoe=side=>{const c=a.shoeColor,cD=avShade(c,-.3),inX=cx+side*3,outX=cx+side*(hp+4),toeX=cx+side*(hp+10),x0=Math.min(inX,toeX),x1=Math.max(inX,toeX);
+    if(a.shoes==='boots')return `<path d="M${cx+side*(hp-4)} ${ank-22} L${inX} ${ank-22} L${inX} ${yF} L${toeX} ${yF} Q${toeX} ${ank-2} ${outX} ${ank-6} L${cx+side*(hp-4)} ${ank-6} Z" fill="${c}"/><rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2" fill="${cD}"/><path d="M${inX} ${ank-18} L${cx+side*(hp-4)} ${ank-18}" stroke="${avShade(c,.25)}" stroke-width="3"/>`;
+    if(a.shoes==='sandals')return `<rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2.5" fill="${cD}"/><path d="M${inX} ${ank+4} L${toeX-side*4} ${yF-3} M${outX} ${ank+2} L${inX+side*4} ${yF-3}" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
+    if(a.shoes==='flats')return `<path d="M${inX} ${ank+4} L${inX} ${yF+1} L${toeX} ${yF+1} Q${toeX+side*1} ${ank+4} ${outX} ${ank+4} Z" fill="${c}"/><circle cx="${(inX+outX)/2}" cy="${ank+6}" r="2" fill="${cD}"/>`;
+    return `<path d="M${inX} ${ank-2} L${inX} ${yF} L${toeX} ${yF} Q${toeX+side*2} ${ank+2} ${outX} ${ank-4} Q${cx+side*hp/2} ${ank-8} ${inX} ${ank-2} Z" fill="${c}"/><rect x="${x0}" y="${yF-4}" width="${x1-x0}" height="6" rx="3" fill="#fff"/><path d="M${cx+side*8} ${ank+1} l${side*8} 0 M${cx+side*9} ${ank+5} l${side*8} 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`};
+  s+=shoe(-1)+shoe(1);
+  // ---- bottoms
+  if(bot!=='none'){
+    if(bot==='skirt'){s+=`<path d="M${cx-wa-2} ${yW-4} L${cx+wa+2} ${yW-4} L${cx+hp+16} ${crotch+26} Q${cx} ${crotch+32} ${cx-hp-16} ${crotch+26} Z" fill="${bc}"/><path d="M${cx-hp+2} ${yW+12} L${cx-hp-6} ${crotch+24} M${cx} ${yW+6} L${cx} ${crotch+28} M${cx+hp-2} ${yW+12} L${cx+hp+6} ${crotch+24}" stroke="${bcD}" stroke-width="1.4" opacity=".6"/><rect x="${cx-wa-2}" y="${yW-6}" width="${(wa+2)*2}" height="6" rx="2" fill="${bcD}"/>`}
+    else{const end=bot==='shorts'?crotch+26:ank-(bot==='sweatpants'?0:2);
+      s+=`<path d="M${cx-hp} ${yW-6} L${cx+hp} ${yW-6} L${cx+hp} ${crotch} L${cx-hp} ${crotch} Z" fill="${bc}"/>`;
+      for(const side of[-1,1])s+=`<path d="${leg(side,crotch-2,end,bot==='sweatpants'?2:3)}" fill="${bc}"/>`;
+      s+=`<path d="M${cx} ${yW+6} L${cx} ${crotch+2}" stroke="${bcD}" stroke-width="1.6"/>`;
+      if(bot==='sweatpants')for(const side of[-1,1])s+=`<path d="${leg(side,end-7,end,2)}" fill="${bcD}"/>`;
+      if(bot==='jeans')s+=`<path d="M${cx-hp+5} ${yW+2} q8 8 16 2 M${cx+hp-5} ${yW+2} q-8 8 -16 2" stroke="${bcL}" stroke-width="1.6" fill="none"/><path d="M${cx-hp/2-1} ${crotch+6} L${cx-hp/2} ${end-4} M${cx+hp/2+1} ${crotch+6} L${cx+hp/2} ${end-4}" stroke="${bcL}" stroke-width="1.1" stroke-dasharray="3 2" opacity=".8"/>`;
+      if(bot==='trousers')s+=`<path d="M${cx-hp/2} ${crotch} L${cx-hp/2+1} ${end} M${cx+hp/2} ${crotch} L${cx+hp/2-1} ${end}" stroke="${bcD}" stroke-width="1.2"/>`;
+      s+=`<rect x="${cx-hp}" y="${yW-8}" width="${hp*2}" height="7" rx="2" fill="${bcD}"/>`;
+      if(bot==='jeans'||bot==='trousers')s+=`<rect x="${cx-4}" y="${yW-8}" width="8" height="7" rx="1.5" fill="#c9a85a"/>`;
+      if(bot==='sweatpants')s+=`<path d="M${cx-4} ${yW-1} q-2 10 -4 14 M${cx+4} ${yW-1} q2 10 4 14" stroke="#fff" stroke-width="1.6" fill="none"/>`}}
+  // ---- arms + hands
+  const sleeve={tshirt:30,shirt:64,hoodie:66,sweater:66,tank:0,dress:16}[a.top];
+  const arm=side=>{const x=cx+side*(sh-2),xb=cx+side*(sh+8*w),yb=yS+70,aw=12*w;
+    const path=`M${x} ${yS+2} Q${x+side*aw} ${yS} ${x+side*aw+side*2} ${yS+14} L${xb+side*aw/2} ${yb} Q${xb} ${yb+6} ${xb-side*aw/2} ${yb} L${x-side*1} ${yS+22} Z`;
+    let r=`<path d="${path}" fill="${sk}"/><circle cx="${xb}" cy="${yb+3}" r="${aw/2+2}" fill="${sk}"/><path d="M${xb-side*4} ${yb+3} q${side*2} 3 ${side*6} 2" stroke="${skD}" stroke-width="1.2" fill="none"/>`;
+    if(sleeve){const t=sleeve/70;const sx=x+(xb-x)*t,sy=yS+(yb-yS)*t;r+=`<path d="M${x} ${yS} Q${x+side*(aw+2)} ${yS-2} ${x+side*(aw+4)} ${yS+14} L${sx+side*(aw/2+2)} ${sy} L${sx-side*(aw/2+2)} ${sy} L${x-side*2} ${yS+24} Z" fill="${tc}"/>`;
+      if(a.top==='sweater'||a.top==='hoodie')r+=`<path d="M${sx+side*(aw/2+2)} ${sy} L${sx-side*(aw/2+2)} ${sy}" stroke="${tcD}" stroke-width="5" stroke-linecap="round"/>`;
+      if(a.top==='shirt')r+=`<path d="M${sx+side*(aw/2+1)} ${sy-3} L${sx-side*(aw/2+1)} ${sy-3}" stroke="${tcD}" stroke-width="2"/>`}
+    return r};
+  s+=arm(-1)+arm(1);
+  // ---- neck
+  s+=`<path d="M${cx-10} ${yN-4} L${cx+10} ${yN-4} L${cx+11} ${yS+4} L${cx-11} ${yS+4} Z" fill="${sk}"/><path d="M${cx-10} ${yN+4} Q${cx} ${yN+14} ${cx+10} ${yN+4} L${cx+10} ${yN-2} L${cx-10} ${yN-2} Z" fill="${skD}"/>`;
+  if(a.top==='hoodie')s+=`<path d="M${cx-30} ${yS+4} Q${cx-26} ${yS-18} ${cx} ${yS-16} Q${cx+26} ${yS-18} ${cx+30} ${yS+4} Q${cx} ${yS+16} ${cx-30} ${yS+4} Z" fill="${tcD}"/>`;
+  // ---- torso / top
+  const waistY=a.top==='hoodie'||a.top==='sweater'?yW+4:yW-4;
+  const torso=`M${cx-sh+6} ${yS} Q${cx-sh} ${yS+1} ${cx-sh} ${yS+10} Q${cx-sh+2} ${yS+40} ${cx-wa} ${yW-30} Q${cx-wa} ${yW-14} ${cx-hp} ${waistY} L${cx+hp} ${waistY} Q${cx+wa} ${yW-14} ${cx+wa} ${yW-30} Q${cx+sh-2} ${yS+40} ${cx+sh} ${yS+10} Q${cx+sh} ${yS+1} ${cx+sh-6} ${yS} Z`;
+  if(a.top==='tank'){s+=`<path d="M${cx-sh+10} ${yS-2} L${cx-sh+10} ${yS+14} Q${cx-wa} ${yS+40} ${cx-wa} ${yW-30} Q${cx-wa} ${yW-14} ${cx-hp} ${waistY} L${cx+hp} ${waistY} Q${cx+wa} ${yW-14} ${cx+wa} ${yW-30} Q${cx+wa} ${yS+40} ${cx+sh-10} ${yS+14} L${cx+sh-10} ${yS-2} L${cx+sh-16} ${yS-2} Q${cx} ${yS+22} ${cx-sh+16} ${yS-2} Z" fill="${tc}"/>`}
+  else if(dress){s+=`<path d="${torso}" fill="${tc}"/><path d="M${cx-wa} ${yW-12} L${cx+wa} ${yW-12} Q${cx+hp+14} ${crotch+10} ${cx+hp+20} ${crotch+30} Q${cx} ${crotch+38} ${cx-hp-20} ${crotch+30} Q${cx-hp-14} ${crotch+10} ${cx-wa} ${yW-12} Z" fill="${tc}"/><path d="M${cx-wa} ${yW-12} L${cx+wa} ${yW-12}" stroke="${tcD}" stroke-width="4"/><path d="M${cx-10} ${yS-1} Q${cx} ${yS+12} ${cx+10} ${yS-1}" fill="${sk}"/><path d="M${cx-hp+2} ${crotch-6} L${cx-hp-8} ${crotch+28} M${cx+hp-2} ${crotch-6} L${cx+hp+8} ${crotch+28}" stroke="${tcD}" stroke-width="1.3" opacity=".6"/>`}
   else{s+=`<path d="${torso}" fill="${tc}"/>`;
-    if(a.top==='tshirt')s+=`<path d="M${cx-11} ${yS} Q${cx} ${yS+12} ${cx+11} ${yS}" fill="${sk}" stroke="${tcD}" stroke-width="2"/>`;
-    if(a.top==='shirt')s+=`<path d="M${cx-12} ${yS-2} L${cx} ${yS+12} L${cx+12} ${yS-2} L${cx+4} ${yS-2} L${cx} ${yS+4} L${cx-4} ${yS-2}Z" fill="#fff" opacity=".9"/><path d="M${cx} ${yS+12} L${cx} ${yW}" stroke="${tcD}" stroke-width="1.5"/>${[0,1,2,3].map(i=>`<circle cx="${cx}" cy="${yS+22+i*18}" r="1.8" fill="${tcD}"/>`).join('')}`;
-    if(a.top==='hoodie')s+=`<path d="M${cx-18} ${yW-26} h36 l4 22 h-44 Z" fill="${tcD}" opacity=".7"/><path d="M${cx-6} ${yS+4} v22 M${cx+6} ${yS+4} v22" stroke="#fff" stroke-width="2"/>`;
-    if(a.top==='sweater')s+=`<rect x="${cx-wa}" y="${yW-4}" width="${wa*2}" height="8" fill="${tcD}"/><path d="M${cx-11} ${yS} Q${cx} ${yS+10} ${cx+11} ${yS}" fill="none" stroke="${tcD}" stroke-width="4"/>`}
-  // head
-  s+=`<ellipse cx="${cx-31}" cy="76" rx="6" ry="8" fill="${skD}"/><ellipse cx="${cx+31}" cy="76" rx="6" ry="8" fill="${skD}"/><ellipse cx="${cx}" cy="70" rx="31" ry="35" fill="${sk}"/>`;
-  // face
-  const eye=x=>`<ellipse cx="${x}" cy="76" rx="6.2" ry="6.8" fill="#fff"/><circle cx="${x}" cy="77" r="4.2" fill="${a.eyes}"/><circle cx="${x}" cy="77" r="2" fill="#111"/><circle cx="${x+1.5}" cy="75.4" r="1.2" fill="#fff"/>`;
-  s+=eye(cx-12)+eye(cx+12);
-  if(girl)s+=`<path d="M${cx-18} 71 l-3 -3 M${cx-16} 70 l-2 -3.5 M${cx+18} 71 l3 -3 M${cx+16} 70 l2 -3.5" stroke="#222" stroke-width="1.4" stroke-linecap="round"/>`;
-  s+=`<path d="M${cx-18} 66 q6 -4 12 -1 M${cx+6} 65 q6 -3 12 1" stroke="${hcD}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  s+=`<path d="M${cx-1} 82 q-3 6 2 7" stroke="${skD}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="${cx-20}" cy="89" r="5" fill="#ff8a8a" opacity=".28"/><circle cx="${cx+20}" cy="89" r="5" fill="#ff8a8a" opacity=".28"/>`;
-  s+=`<path d="M${cx-9} 93 Q${cx} 101 ${cx+9} 93" stroke="#9c4a3a" stroke-width="2.6" fill="${girl?'#d9726a':'none'}" stroke-linecap="round"/>`;
-  if(a.glasses)s+=`<g fill="none" stroke="#222" stroke-width="2"><circle cx="${cx-12}" cy="76" r="9"/><circle cx="${cx+12}" cy="76" r="9"/><path d="M${cx-3} 76 h6 M${cx-21} 75 l-9 -2 M${cx+21} 75 l9 -2"/></g>`;
-  // hair in front
-  const cap=`M${cx-34} 78 C${cx-38} 28 ${cx+38} 28 ${cx+34} 78 C${cx+31} 58 ${cx+20} 48 ${cx} 48 C${cx-20} 48 ${cx-31} 58 ${cx-34} 78Z`;
-  const front={short:`<path d="${cap}" fill="${hc}"/><path d="M${cx-26} 52 q10 8 22 2 q8 6 20 -2 q-8 -10 -42 0Z" fill="${hc}"/>`,
-    buzz:`<path d="M${cx-32} 66 C${cx-34} 32 ${cx+34} 32 ${cx+32} 66 C${cx+26} 52 ${cx+16} 46 ${cx} 46 C${cx-16} 46 ${cx-26} 52 ${cx-32} 66Z" fill="${hc}" opacity=".85"/>`,
-    curly:[...Array(11)].map((_,i)=>{const t=Math.PI*(1.05+i*0.09);return `<circle cx="${cx+Math.cos(t)*30}" cy="${62+Math.sin(t)*30}" r="10" fill="${hc}"/>`}).join('')+`<circle cx="${cx}" cy="44" r="14" fill="${hc}"/>`,
-    afro:[...Array(9)].map((_,i)=>{const t=Math.PI*(1.1+i*0.1);return `<circle cx="${cx+Math.cos(t)*28}" cy="${58+Math.sin(t)*26}" r="11" fill="${hc}"/>`}).join(''),
-    bob:`<path d="${cap}" fill="${hc}"/><path d="M${cx-34} 76 L${cx-34} 108 L${cx-26} 108 L${cx-26} 64Z M${cx+34} 76 L${cx+34} 108 L${cx+26} 108 L${cx+26} 64Z" fill="${hc}"/><path d="M${cx-28} 56 q14 12 40 -4 q-6 -10 -40 4Z" fill="${hc}"/>`,
-    long:`<path d="${cap}" fill="${hc}"/><path d="M${cx-34} 74 L${cx-36} 140 L${cx-26} 136 L${cx-27} 62Z M${cx+34} 74 L${cx+36} 140 L${cx+26} 136 L${cx+27} 62Z" fill="${hc}"/><path d="M${cx+2} 44 q-20 4 -28 18 q16 -2 28 -18Z" fill="${hcD}" opacity=".35"/>`,
-    ponytail:`<path d="${cap}" fill="${hc}"/><path d="M${cx-26} 54 q18 4 44 -4 q-8 -8 -44 4Z" fill="${hc}"/>`,
-    bun:`<path d="${cap}" fill="${hc}"/>`,
-    braids:`<path d="${cap}" fill="${hc}"/>`+[cx-31,cx+31].map(x=>[0,1,2,3,4,5].map(i=>`<ellipse cx="${x}" cy="${88+i*11}" rx="6.5" ry="7" fill="${i%2?hc:hcD}"/>`).join('')).join(''),
-    bald:`<ellipse cx="${cx-10}" cy="44" rx="8" ry="4" fill="#fff" opacity=".25"/>`}[a.hair]||'';
-  s+=front;
-  const vb=mode==='head'?`${cx-44} 22 88 88`:`0 0 200 ${H}`;
+    if(a.top==='tshirt')s+=`<path d="M${cx-11} ${yS-1} Q${cx} ${yS+12} ${cx+11} ${yS-1}" fill="${sk}" stroke="${tcD}" stroke-width="2.4"/>`;
+    if(a.top==='shirt')s+=`<path d="M${cx-12} ${yS-3} L${cx} ${yS+12} L${cx+12} ${yS-3} L${cx+5} ${yS-3} L${cx} ${yS+4} L${cx-5} ${yS-3}Z" fill="${avShade(tc,.55)}"/><path d="M${cx} ${yS+12} L${cx} ${waistY}" stroke="${tcD}" stroke-width="1.5"/>${[0,1,2].map(i=>`<circle cx="${cx+3}" cy="${yS+24+i*18}" r="1.7" fill="${tcD}"/>`).join('')}<path d="M${cx-sh+10} ${yS+24} h14 v10 h-14z" fill="none" stroke="${tcD}" stroke-width="1.3"/>`;
+    if(a.top==='hoodie')s+=`<path d="M${cx-20} ${waistY-30} h40 l3 22 h-46 Z" fill="${tcD}" opacity=".55"/><path d="M${cx-6} ${yS+6} q-1 14 -2 22 M${cx+6} ${yS+6} q1 14 2 22" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="${cx-hp}" y="${waistY-6}" width="${hp*2}" height="6" rx="3" fill="${tcD}"/>`;
+    if(a.top==='sweater')s+=`<rect x="${cx-hp}" y="${waistY-7}" width="${hp*2}" height="7" rx="3" fill="${tcD}"/><path d="M${cx-12} ${yS-1} Q${cx} ${yS+11} ${cx+12} ${yS-1}" fill="${sk}" stroke="${tcD}" stroke-width="4"/>${[0,1,2,3].map(i=>`<path d="M${cx-wa+6+i*((wa*2-12)/3)} ${yS+30} l4 6 l4 -6" stroke="${tcD}" stroke-width="1.4" fill="none" opacity=".7"/>`).join('')}`}
+  // ---- head
+  s+=`<ellipse cx="${cx-37}" cy="80" rx="7" ry="10" fill="${sk}"/><ellipse cx="${cx-37}" cy="80" rx="3.5" ry="6" fill="${skD}"/><ellipse cx="${cx+37}" cy="80" rx="7" ry="10" fill="${sk}"/><ellipse cx="${cx+37}" cy="80" rx="3.5" ry="6" fill="${skD}"/>`;
+  s+=`<path d="M${cx} 30 C${cx+24} 30 ${cx+39} 46 ${cx+39} 72 C${cx+39} 98 ${cx+22} 114 ${cx} 114 C${cx-22} 114 ${cx-39} 98 ${cx-39} 72 C${cx-39} 46 ${cx-24} 30 ${cx} 30 Z" fill="${sk}"/>`;
+  // ---- face
+  const eye=(x,side)=>`<path d="M${x-9} 82 Q${x} 72 ${x+9} 82 Q${x} 89 ${x-9} 82 Z" fill="#fff"/><circle cx="${x}" cy="82" r="5.2" fill="${a.eyes}"/><circle cx="${x}" cy="82" r="2.6" fill="#141414"/><circle cx="${x+1.8}" cy="80.2" r="1.5" fill="#fff"/><path d="M${x-9.5} 81.5 Q${x} 71 ${x+9.5} 81.5" stroke="#2a1a12" stroke-width="${girl?2.6:1.8}" fill="none" stroke-linecap="round"/>${girl?`<path d="M${x+side*9} ${side<0?81:81} l${side*3.5} -3" stroke="#2a1a12" stroke-width="2.2" stroke-linecap="round"/>`:''}`;
+  s+=eye(cx-15,-1)+eye(cx+15,1);
+  s+=`<path d="M${cx-24} 68 Q${cx-15} ${girl?63:62} ${cx-6} 67" stroke="${hcD}" stroke-width="${girl?2.8:4}" fill="none" stroke-linecap="round"/><path d="M${cx+6} 67 Q${cx+15} ${girl?63:62} ${cx+24} 68" stroke="${hcD}" stroke-width="${girl?2.8:4}" fill="none" stroke-linecap="round"/>`;
+  s+=`<path d="M${cx+1} 86 Q${cx+5} 95 ${cx} 96 Q${cx-3} 96 ${cx-4} 94" stroke="${skDD}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="${cx-24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".25"/><ellipse cx="${cx+24}" cy="95" rx="6" ry="3.5" fill="#ff7a7a" opacity=".25"/>`;
+  s+=girl?`<path d="M${cx-9} 102 Q${cx} 109 ${cx+9} 102 Q${cx} 104 ${cx-9} 102 Z" fill="#c9545a"/><path d="M${cx-9} 102 Q${cx-4} 100 ${cx} 101.5 Q${cx+4} 100 ${cx+9} 102" stroke="#b0434a" stroke-width="1.2" fill="none"/>`
+    :`<path d="M${cx-9} 101 Q${cx} 109 ${cx+9} 101" stroke="#8c3f33" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if(a.glasses)s+=`<g fill="rgb(255 255 255/.15)" stroke="#1f1f1f" stroke-width="2.4"><rect x="${cx-27}" y="73" width="22" height="17" rx="7"/><rect x="${cx+5}" y="73" width="22" height="17" rx="7"/></g><path d="M${cx-5} 79 q5 -3 10 0 M${cx-27} 78 l-10 -3 M${cx+27} 78 l10 -3" stroke="#1f1f1f" stroke-width="2.2" fill="none"/>`;
+  // ---- hair on top: always covers the whole scalp (bigger than the head)
+  const cap=(v,side,hl,p)=>`<path d="M${cx-41-v} ${side} C${cx-46-v} ${36-v} ${cx-26} ${22-v} ${cx} ${22-v} C${cx+26} ${22-v} ${cx+46+v} ${36-v} ${cx+41+v} ${side} L${cx+36} ${side} C${cx+36} ${hl+10} ${cx+22} ${hl} ${cx+(p||0)} ${hl} C${cx-22} ${hl} ${cx-36} ${hl+10} ${cx-36} ${side} Z" fill="${hc}"/>`;
+  const shine=`<path d="M${cx-18} 34 Q${cx-4} 27 ${cx+12} 31" stroke="${hcL}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  const fr={
+    crop:cap(1,74,50)+`<path d="M${cx-30} 54 l7 -8 l5 7 l6 -9 l6 8 l6 -9 l6 8 l6 -8 l6 7 L${cx+34} 56 Q${cx} 40 ${cx-30} 54Z" fill="${hc}"/>`+shine,
+    sidepart:cap(3,76,52)+`<path d="M${cx-38} 64 C${cx-36} 36 ${cx-8} 28 ${cx+20} 34 C${cx+36} 38 ${cx+40} 50 ${cx+38} 62 C${cx+28} 46 ${cx+6} 42 ${cx-10} 46 C${cx-24} 50 ${cx-32} 56 ${cx-38} 64Z" fill="${hc}"/><path d="M${cx-14} 30 Q${cx-18} 40 ${cx-22} 48" stroke="${hcD}" stroke-width="2" fill="none"/>`+shine,
+    spiky:cap(1,74,50)+[-28,-16,-4,8,20].map((x,i)=>`<path d="M${cx+x-8} 36 L${cx+x+2} ${14-(i%2)*6} L${cx+x+10} 36 Z" fill="${hc}"/>`).join('')+`<path d="M${cx-30} 54 l8 -8 l6 7 l7 -9 l7 8 l7 -9 l7 8 L${cx+32} 54 Q${cx} 40 ${cx-30} 54Z" fill="${hc}"/>`,
+    buzz:`<path d="M${cx-39} 70 C${cx-42} 38 ${cx-24} 27 ${cx} 27 C${cx+24} 27 ${cx+42} 38 ${cx+39} 70 L${cx+36} 70 C${cx+34} 54 ${cx+20} 47 ${cx} 47 C${cx-20} 47 ${cx-34} 54 ${cx-36} 70 Z" fill="${hc}" opacity=".88"/>`,
+    curlytop:cap(2,74,52)+[...Array(9)].map((_,i)=>`<circle cx="${cx-32+i*8}" cy="${i%2?40:34}" r="9" fill="${hc}"/>`).join('')+[...Array(6)].map((_,i)=>`<circle cx="${cx-24+i*10}" cy="${48}" r="7" fill="${hc}"/>`).join(''),
+    medium:cap(4,96,50)+`<path d="M${cx-34} 52 Q${cx-10} 58 ${cx+4} 48 Q${cx+18} 58 ${cx+34} 52 Q${cx+20} 38 ${cx} 38 Q${cx-22} 38 ${cx-34} 52Z" fill="${hc}"/>`+shine,
+    afro:[...Array(10)].map((_,i)=>{const t=Math.PI*(1.06+i*0.098);return `<circle cx="${cx+Math.cos(t)*34}" cy="${60+Math.sin(t)*30}" r="12" fill="${hc}"/>`}).join(''),
+    manbun:cap(0,72,48)+`<path d="M${cx-30} 44 Q${cx} 34 ${cx+30} 44" stroke="${hcD}" stroke-width="2" fill="none"/>`,
+    longboy:cap(3,100,50,4)+`<path d="M${cx+4} 30 Q${cx-4} 40 ${cx-2} 50" stroke="${hcD}" stroke-width="2" fill="none"/>`,
+    bald:`<path d="M${cx-38} 76 C${cx-40} 66 ${cx-40} 60 ${cx-38} 56 L${cx-35} 74 Z M${cx+38} 76 C${cx+40} 66 ${cx+40} 60 ${cx+38} 56 L${cx+35} 74 Z" fill="${hc}" opacity=".8"/><ellipse cx="${cx-10}" cy="40" rx="10" ry="4" fill="#fff" opacity=".25"/>`,
+    longstraight:cap(3,110,48,0)+`<path d="M${cx-41} 80 L${cx-44} 160 L${cx-32} 156 L${cx-34} 80Z M${cx+41} 80 L${cx+44} 160 L${cx+32} 156 L${cx+34} 80Z" fill="${hc}"/><path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`+shine,
+    wavy:cap(4,110,50,-6)+`<path d="M${cx-42} 80 C${cx-50} 104 ${cx-36} 124 ${cx-46} 150 L${cx-34} 152 C${cx-26} 126 ${cx-40} 104 ${cx-34} 80Z M${cx+42} 80 C${cx+50} 104 ${cx+36} 124 ${cx+46} 150 L${cx+34} 152 C${cx+26} 126 ${cx+40} 104 ${cx+34} 80Z" fill="${hc}"/><path d="M${cx-6} 24 Q${cx-14} 36 ${cx-30} 52" stroke="${hcD}" stroke-width="2" fill="none"/>`+shine,
+    curlylong:cap(4,90,50)+[...Array(8)].map((_,i)=>`<circle cx="${cx-32+i*9}" cy="${i%2?32:28}" r="10" fill="${hc}"/>`).join('')+[-1,1].map(side=>[0,1,2,3].map(k=>`<circle cx="${cx+side*40}" cy="${86+k*14}" r="9" fill="${hc}"/>`).join('')).join(''),
+    bob:cap(3,104,46,10)+`<path d="M${cx+10} 46 Q${cx-14} 48 ${cx-36} 64 L${cx-36} 52 Q${cx-20} 36 ${cx+10} 40Z" fill="${hc}"/>`+shine,
+    halfup:cap(3,106,48,0)+`<path d="M${cx-41} 80 L${cx-44} 150 L${cx-32} 146 L${cx-34} 80Z M${cx+41} 80 L${cx+44} 150 L${cx+32} 146 L${cx+34} 80Z" fill="${hc}"/><circle cx="${cx}" cy="20" r="10" fill="${hc}"/>`+shine,
+    ponytail:cap(1,72,46,0)+`<path d="M${cx-30} 44 Q${cx} 32 ${cx+30} 44" stroke="${hcD}" stroke-width="2" fill="none"/><rect x="${cx+24}" y="38" width="8" height="10" rx="3" transform="rotate(30 ${cx+28} 43)" fill="#e05a7a"/>`+shine,
+    bun:cap(1,72,46,0)+`<path d="M${cx-30} 44 Q${cx} 30 ${cx+30} 44" stroke="${hcD}" stroke-width="2" fill="none"/>`+shine,
+    braids:cap(2,76,46,0)+`<path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`+[-1,1].map(side=>[0,1,2,3,4,5].map(k=>`<ellipse cx="${cx+side*38}" cy="${88+k*11}" rx="7" ry="7.5" fill="${k%2?hc:hcD}"/>`).join('')+`<rect x="${cx+side*38-4}" y="${150}" width="8" height="5" rx="2" fill="#e05a7a"/>`).join(''),
+    pixie:cap(1,72,50,0)+`<path d="M${cx+34} 50 Q${cx+6} 42 ${cx-26} 62 Q${cx-30} 54 ${cx-24} 46 Q${cx} 34 ${cx+34} 50Z" fill="${hc}"/>`+shine,
+    puffs:cap(0,70,46,0)+`<path d="M${cx} 24 L${cx} 46" stroke="${hcD}" stroke-width="2"/>`};
+  s+=fr[a.hair]||'';
+  const vb=mode==='head'?`${cx-48} 14 96 96`:`0 0 200 ${H}`;
   return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(T_('Avatar'))}">${s}</svg>`}
 
 /* ---------- profiles of the people in this family (avatar + bio) ---------- */
 let PROF={};
-async function loadProfiles(){if(!tid)return;const ids=[...new Set([me,...chatMlist.map(m=>m.user_id)])].filter(Boolean);try{const r=await rdProfiles(ids);PROF={};r.forEach(x=>PROF[x.id]=x)}catch(e){}profBtnPaint();if(view==='vProf')renderProf()}
+async function loadProfiles(){if(!tid)return;const ids=[...new Set([me,...chatMlist.map(m=>m.user_id)])].filter(Boolean);try{const r=await rdProfiles(ids);PROF={};r.forEach(x=>PROF[x.id]=x)}catch(e){}navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed()}
 function avatarOf(uid){const p=PROF[uid];return p&&p.avatar&&Object.keys(p.avatar).length?p.avatar:null}
 function userName(uid){if(uid===me){const mp=myPerson();return mp?name(mp):((meUser&&meUser.user_metadata&&meUser.user_metadata.display_name)||T_('You'))}return memberName(uid)||(PROF[uid]&&PROF[uid].display_name)||T_('Relative')}
 function userFace(uid,cls='ph'){const av=avatarOf(uid);if(av)return `<span class="${cls} avface">${avatarSVG(av,'head')}</span>`;const per=uid===me?myPerson():memberPerson(uid);if(per)return phHTML(per,cls);return `<span class="${cls}">${esc(initials({first:userName(uid)}))}</span>`}
+function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=new Date(t);return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')}
 
-/* ---------- stories: photos that everyone in the family can watch for 24 hours ---------- */
-let ST={rows:[],seen:[]},stUrls={},stReady=false;
-function storiesStart(){ST={rows:[],seen:[]};stUrls={};stReady=false;storiesLoad();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
-async function storiesLoad(){if(!tid)return;const t=tid;try{const r=await rdStories(t);if(t!==tid)return;ST=r;stReady=true;
+/* ---------- stories: photos the family can watch for 24 hours ---------- */
+let ST={rows:[],seen:[]},stUrls={};
+function storiesStart(){ST={rows:[],seen:[]};stUrls={};storiesLoad();feedStart();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
+async function storiesLoad(){if(!tid)return;const t=tid;try{const r=await rdStories(t);if(t!==tid)return;ST=r;
     const now=Date.now();const old=ST.rows.filter(s=>s.user_id===me&&Date.parse(s.expires_at)<now);
     for(const s of old){try{await rdDeleteStory(s)}catch(e){}}if(old.length)ST.rows=ST.rows.filter(s=>!old.includes(s));
-    const need=ST.rows.map(s=>s.path).filter(p=>!stUrls[p]);if(need.length)Object.assign(stUrls,await rdStoryUrls(need))}catch(e){stReady=true}
-  profBtnPaint();if(view==='vProf')renderProf()}
+    const need=ST.rows.map(s=>s.path).filter(p=>!stUrls[p]);if(need.length)Object.assign(stUrls,await rdStoryUrls(need))}catch(e){}
+  navFacePaint();feedBadge();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed()}
 function liveStories(){const now=Date.now();return ST.rows.filter(s=>Date.parse(s.expires_at)>now)}
 function storiesBy(uid){return liveStories().filter(s=>s.user_id===uid)}
 function seenByMe(s){return s.user_id===me||ST.seen.some(v=>v.story_id===s.id&&v.user_id===me)}
 function storyUsers(){const by={};liveStories().forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
   return Object.keys(by).filter(u=>u!==me).sort((a,b)=>{const ua=by[a].some(s=>!seenByMe(s)),ub=by[b].some(s=>!seenByMe(s));return (ub-ua)||(Date.parse(by[b].at(-1).created_at)-Date.parse(by[a].at(-1).created_at))})}
-function profBtnPaint(){const b=$('#profBtn');if(!b)return;const av=avatarOf(me);b.querySelector('.pbface').innerHTML=av?avatarSVG(av,'head'):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1.4-3 3.8-4.4 6.5-4.4s5.1 1.4 6.5 4.4"/><circle cx="12" cy="12" r="10"/></svg>';
-  b.classList.toggle('hasav',!!av);const n=storyUsers().filter(u=>storiesBy(u).some(s=>!seenByMe(s))).length;b.classList.toggle('ring',n>0)}
-function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';return Math.round(m/60)+' h'}
+function navFacePaint(){const f=$('#navFace');if(!f)return;const av=avatarOf(me),mp=myPerson();
+  f.innerHTML=av?avatarSVG(av,'head'):(mp&&photoSrc(mp)?`<img src="${esc(photoSrc(mp))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c1.4-3 3.8-4.4 6.5-4.4s5.1 1.4 6.5 4.4"/><circle cx="12" cy="12" r="10"/></svg>');
+  f.classList.toggle('pic',!!(av||(mp&&photoSrc(mp))))}
+function ringHTML(uid,label,mine){const ss=storiesBy(uid);const lit=mine?ss.length>0:ss.some(s=>!seenByMe(s));
+  return `<button class="stbub${ss.length?(lit?' new':' seen'):''}" data-stu="${esc(uid)}"${mine?' data-mine="1"':''}><span class="string">${userFace(uid,'stface')}</span>${mine?'<i class="stplus" aria-hidden="true">+</i>':''}<small>${esc(label)}</small></button>`}
+function storiesRow(){const users=storyUsers();return `<div class="strow">${ringHTML(me,T_('Your story'),true)}${users.map(u=>ringHTML(u,(memberPerson(u)?.first)||userName(u))).join('')}</div>`}
 
-/* ---------- the My profile page ---------- */
-let profPrev='vTree';
-function openMyProfile(){if(view!=='vProf')profPrev=view||'vTree';show('vProf')}
-function ringHTML(uid,label,mine){const ss=storiesBy(uid);const unseen=mine?ss.length>0:ss.some(s=>!seenByMe(s));
-  return `<button class="stbub${ss.length?(unseen?' new':' seen'):''}" data-stu="${esc(uid)}"${mine?' data-mine="1"':''}><span class="string">${userFace(uid,'stface')}</span>${mine?'<i class="stplus" aria-hidden="true">+</i>':''}<small>${esc(label)}</small></button>`}
-function renderProf(){const box=$('#profIn');if(!box)return;const mp=myPerson();const av=avatarOf(me);const pr=PROF[me]||{};const mine=storiesBy(me);
-  const users=storyUsers();
-  let h=`<div class="profhead"><button class="ib" id="profBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${esc(T_('My profile'))}</h2></div>`;
-  h+=`<section class="stories"><h3>${esc(T_('Family stories'))}</h3><div class="strow">${ringHTML(me,T_('Your story'),true)}${users.map(u=>ringHTML(u,(memberPerson(u)?.first)||userName(u))).join('')}</div>
-    ${!users.length?`<p class="muted" style="margin:6px 2px 0">${esc(T_('No stories from the family right now. Stories disappear after 24 hours.'))}</p>`:''}</section>`;
-  h+=`<section class="profcard"><div class="profav">${av?avatarSVG(av):`<button class="avempty" data-avedit>${avatarSVG({...AV_DEF,skin:'#d9cfc0',hairColor:'#b9ad9c',topColor:'#c9bfae',bottomColor:'#b3a894',shoeColor:'#9d927f',socks:'#e6dfd2'})}<b>${esc(T_('Create my avatar'))}</b></button>`}</div>
-    <div class="profinfo"><h1>${esc(userName(me))}</h1>${mp?`<p class="muted">${esc([personYears(mp),mp.livesIn].filter(Boolean).join(' · '))}</p>`:''}
-    <p class="bio" id="profBio">${pr.bio?esc(pr.bio):`<span class="muted">${esc(T_('Write a few words about yourself.'))}</span>`}</p>
-    <div class="acts"><button class="btn pri" data-staddon>${esc(T_('Add to my story'))}</button><button class="btn" data-avedit>${esc(av?T_('Edit my avatar'):T_('Create my avatar'))}</button><button class="btn" data-bioedit>${esc(T_('Edit my bio'))}</button>${mp?`<button class="btn" data-mycard>${esc(T_('My card in the tree'))}</button>`:''}</div></div></section>`;
-  if(mine.length)h+=`<section><h3>${esc(T_('My story now'))}</h3><div class="mystories">${mine.map(s=>{const n=ST.seen.filter(v=>v.story_id===s.id&&v.user_id!==me).length;return `<button data-stopen="${esc(s.id)}"><img src="${esc(stUrls[s.path]||'')}" alt=""><small>${esc(agoText(s.created_at))} · 👁 ${n}</small></button>`}).join('')}</div></section>`;
-  const fam=chatMlist.filter(m=>m.user_id!==me);
-  if(fam.length)h+=`<section><h3>${esc(T_('Family on Radici'))}</h3><div class="famgrid">${fam.map(m=>{const uid=m.user_id,per=memberPerson(uid),avx=avatarOf(uid);return `<button data-famu="${esc(uid)}">${avx?`<span class="famav">${avatarSVG(avx)}</span>`:`<span class="famav nofav">${userFace(uid,'ph')}</span>`}<b>${esc(userName(uid))}</b>${storiesBy(uid).length?`<small class="stnew">${esc(T_('Story'))}</small>`:''}${PROF[uid]?.bio?`<small>${esc(PROF[uid].bio)}</small>`:''}</button>`}).join('')}</div></section>`;
+/* ---------- feed: posts, likes, comments ---------- */
+let FD={posts:[],likes:[],comments:[]},fdUrls={},fdReady=false,profUid=null,profPrev='vTree';
+function feedStart(){FD={posts:[],likes:[],comments:[]};fdUrls={};fdReady=false;feedLoad();try{unsub.push(rdLiveFeed(tid,()=>feedLoad()))}catch(e){}}
+async function feedLoad(){if(!tid)return;const t=tid;try{const r=await rdFeed(t);if(t!==tid)return;FD=r;fdReady=true;
+  const need=[];FD.posts.forEach(p=>{if(!fdUrls[p.thumb_path])need.push(p.thumb_path);if(!fdUrls[p.path])need.push(p.path)});if(need.length)Object.assign(fdUrls,await rdPostUrls(need))}catch(e){fdReady=true}
+  feedBadge();if(view==='vFeed')renderFeed();if(view==='vProf')renderProf();const ps=sheetState&&sheetState.kind==='post'&&FD.posts.find(p=>p.id===sheetState.id);if(ps&&!document.activeElement?.matches?.('#pcIn'))openPost(ps.id,true)}
+function likesOf(id){return FD.likes.filter(l=>l.post_id===id)}
+function commentsOf(id){return FD.comments.filter(c=>c.post_id===id)}
+function feedSeen(){return +(lsGet('rd.feedseen.'+tid)||0)}
+function feedBadge(){const b=$('#feedBadge');if(!b)return;if(view==='vFeed'){lsSet('rd.feedseen.'+tid,String(Date.now()));b.hidden=true;return}const t=feedSeen();const myP=new Set(FD.posts.filter(p=>p.user_id===me).map(p=>p.id));
+  const n=FD.posts.filter(p=>p.user_id!==me&&Date.parse(p.created_at)>t).length+liveStories().filter(s=>s.user_id!==me&&Date.parse(s.created_at)>t).length
+   +FD.comments.filter(c=>c.user_id!==me&&myP.has(c.post_id)&&Date.parse(c.created_at)>t).length+FD.likes.filter(l=>l.user_id!==me&&myP.has(l.post_id)&&Date.parse(l.created_at)>t).length;
+  b.hidden=!n;b.textContent=n>99?'99+':n}
+function postHTML(p){const L=likesOf(p.id),C=commentsOf(p.id),liked=L.some(l=>l.user_id===me);const canDel=p.user_id===me||isManager();
+  return `<article class="post" data-post="${esc(p.id)}"><header><button class="who" data-prof="${esc(p.user_id)}">${userFace(p.user_id,'ph')}<span><b>${esc(userName(p.user_id))}</b><small>${esc(agoText(p.created_at))}</small></span></button>${canDel?`<button class="ib pmenu" data-pdel="${esc(p.id)}" aria-label="${esc(T_('Delete'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}</header>
+   <div class="pimg" data-dbl="${esc(p.id)}" style="aspect-ratio:${p.width&&p.height?Math.max(.8,Math.min(1.9,p.width/p.height)):1}"><img src="${esc(fdUrls[p.path]||fdUrls[p.thumb_path]||'')}" alt="" loading="lazy"><i class="bigheart" aria-hidden="true">❤</i></div>
+   <div class="pacts"><button class="lk${liked?' on':''}" data-like="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(T_('Like'))}"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg></button><button data-popen="${esc(p.id)}" aria-label="${esc(T_('Comments'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></button></div>
+   ${L.length?`<p class="plikes"><b>${L.length===1?esc(T_('1 like')):L.length+' '+esc(T_('likes'))}</b>${L.length<=3?' · '+L.map(l=>esc((memberPerson(l.user_id)?.first)||userName(l.user_id))).join(', '):''}</p>`:''}
+   ${p.caption?`<p class="pcap"><b data-prof="${esc(p.user_id)}">${esc((memberPerson(p.user_id)?.first)||userName(p.user_id))}</b> ${esc(p.caption)}</p>`:''}
+   ${C.length>2?`<button class="pmore" data-popen="${esc(p.id)}">${esc(T_('See all'))} ${C.length} ${esc(T_('comments'))}</button>`:''}
+   ${C.slice(-2).map(c=>`<p class="pcm"><b data-prof="${esc(c.user_id)}">${esc((memberPerson(c.user_id)?.first)||userName(c.user_id))}</b> ${esc(c.body)}</p>`).join('')}
+   <form class="pcform" data-pcform="${esc(p.id)}"><input maxlength="1000" placeholder="${esc(T_('Add a comment…'))}" aria-label="${esc(T_('Add a comment…'))}"><button class="btn sm">${esc(T_('Post'))}</button></form></article>`}
+function renderFeed(){const box=$('#feedIn');if(!box)return;lsSet('rd.feedseen.'+tid,String(Date.now()));const b=$('#feedBadge');if(b)b.hidden=true;
+  const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-pcform]');const kid=keep&&keep.dataset.pcform,kval=keep&&keep.querySelector('input').value;
+  box.innerHTML=`<div class="feedhead"><h2>${esc(T_('Feed'))}</h2><span style="flex:1"></span><button class="btn sm" data-staddon>＋ ${esc(T_('Story'))}</button><button class="btn sm pri" data-postnew>＋ ${esc(T_('Post'))}</button></div>
+   ${storiesRow()}
+   ${!fdReady?`<p class="muted" style="text-align:center;margin:30px 0">${esc(T_('Loading…'))}</p>`:FD.posts.length?FD.posts.map(postHTML).join(''):`<div class="panel" style="text-align:center"><p style="margin:0 0 12px">${esc(T_('No posts yet. Share the first photo with the family!'))}</p><button class="btn pri" data-postnew>${esc(T_('Post a photo'))}</button></div>`}`;
+  if(kid){const f=box.querySelector(`[data-pcform="${CSS.escape(kid)}"] input`);if(f){f.value=kval;f.focus()}}}
+
+/* ---------- profile tab (yours, or a relative's when you tap their name) ---------- */
+function openUserProfile(uid){profUid=uid;if(view!=='vProf'&&view)profPrev=view;show('vProf')}
+function renderProf(){const box=$('#profIn');if(!box)return;const uid=profUid||me,mine=uid===me;const per=mine?myPerson():memberPerson(uid);const av=avatarOf(uid);const pr=PROF[uid]||{};
+  const posts=FD.posts.filter(p=>p.user_id===uid),ss=storiesBy(uid);const likes=FD.likes.filter(l=>posts.some(p=>p.id===l.post_id)).length;
+  let h=`<div class="profhead">${mine?'':`<button class="ib" id="profBack" aria-label="${esc(T_('Back'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>`}<h2>${esc(mine?T_('My profile'):userName(uid))}</h2></div>`;
+  h+=`<section class="profcard"><button class="profav${ss.length?' hasst':''}" ${ss.length?`data-stu="${esc(uid)}"`:mine?'data-avedit':''} aria-label="${esc(ss.length?T_('Watch story'):T_('Avatar'))}">${av?avatarSVG(av):mine?`<span class="avempty">${avatarSVG({...AV_DEF,skin:'#d9cfc0',hairColor:'#b9ad9c',topColor:'#c9bfae',bottomColor:'#b3a894',shoeColor:'#9d927f',socks:'#e6dfd2'})}<b>${esc(T_('Create my avatar'))}</b></span>`:`<span class="noav">${userFace(uid,'ph')}</span>`}</button>
+    <div class="profinfo"><h1>${esc(userName(uid))}</h1>${per?`<p class="muted">${esc([personYears(per),per.livesIn].filter(Boolean).join(' · '))}</p>`:''}
+    <div class="pstats"><span><b>${posts.length}</b> ${esc(T_(posts.length===1?'post':'posts'))}</span><span><b>${ss.length}</b> ${esc(T_(ss.length===1?'story':'stories'))}</span><span><b>${likes}</b> ${esc(T_('likes'))}</span></div>
+    <p class="bio">${pr.bio?esc(pr.bio):mine?`<span class="muted">${esc(T_('Write a few words about yourself.'))}</span>`:''}</p>
+    <div class="acts">${mine?`<button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button><button class="btn" data-avedit>${esc(av?T_('Edit my avatar'):T_('Create my avatar'))}</button><button class="btn" data-bioedit>${esc(T_('Edit my bio'))}</button>`
+      :`${ss.length?`<button class="btn pri" data-stu="${esc(uid)}">▶ ${esc(T_('Watch story'))}</button>`:''}<button class="btn" data-msg="${esc(uid)}">${esc(T_('Message'))}</button>${per?`<button class="btn" data-card="${esc(per.id)}">${esc(T_('Card in the tree'))}</button>`:''}`}</div></div></section>`;
+  if(mine)h+=`<section><h3>${esc(T_('My story'))}</h3>${storiesRow()}</section>`;
+  h+=`<section><h3>${esc(T_('Posts'))}</h3>${posts.length?`<div class="pgrid">${posts.map(p=>`<button data-popen="${esc(p.id)}"><img src="${esc(fdUrls[p.thumb_path]||'')}" alt="" loading="lazy">${commentsOf(p.id).length||likesOf(p.id).length?`<small>❤ ${likesOf(p.id).length} · 💬 ${commentsOf(p.id).length}</small>`:''}</button>`).join('')}</div>`:`<p class="muted">${esc(mine?T_('You have not posted anything yet.'):T_('No posts yet.'))}</p>`}</section>`;
   box.innerHTML=h}
-document.addEventListener('click',e=>{if(e.target.closest('#profBtn')){openMyProfile();return}
-  if(!e.target.closest('#vProf'))return;
-  if(e.target.closest('#profBack')){show(profPrev&&profPrev!=='vProf'?profPrev:'vTree');return}
-  if(e.target.closest('[data-avedit]')){openAvatarMaker();return}
+
+/* ---------- one post, all comments ---------- */
+function openPost(id,keep){const p=FD.posts.find(x=>x.id===id);if(!p)return;const sc=keep?$('#sheet').scrollTop:0;const C=commentsOf(id);
+  openSheet(`<div class="postfull">${postHTML(p).replace(/<form class="pcform"[\s\S]*<\/form>/,'').replace(/<button class="pmore"[\s\S]*?<\/button>/,'').replace(/(<p class="pcm">[\s\S]*?<\/p>)+/,'')}
+   <div class="pclist">${C.length?C.map(c=>`<div class="pcrow">${userFace(c.user_id,'ph')}<p><b data-prof="${esc(c.user_id)}">${esc(userName(c.user_id))}</b> ${esc(c.body)}<small>${esc(agoText(c.created_at))}</small></p>${c.user_id===me||p.user_id===me||isManager()?`<button class="ib" data-fcdel="${esc(c.id)}" aria-label="${esc(T_('Delete'))}">✕</button>`:''}</div>`).join(''):`<p class="muted">${esc(T_('No comments yet.'))}</p>`}</div>
+   <form class="pcform" data-pcform="${esc(id)}"><input id="pcIn" maxlength="1000" placeholder="${esc(T_('Add a comment…'))}"><button class="btn sm pri">${esc(T_('Post'))}</button></form></div>`,{kind:'post',id});
+  $('#sheet').classList.add('wide');if(keep)$('#sheet').scrollTop=sc}
+
+/* ---------- new post ---------- */
+let pnFile=null;
+function openPostNew(){pnFile=null;openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('New post'))}</h2><p class="muted" style="margin:4px 0 12px">${esc(T_('Only your family can see it.'))}</p>
+  <label class="stpick"><input type="file" id="pnFile" accept="image/*"><span>📷 ${esc(T_('Choose a photo'))}</span></label><div id="pnPrev"></div>
+  <textarea id="pnCap" maxlength="2000" rows="3" placeholder="${esc(T_('Write a caption…'))}" style="width:100%;margin-top:12px"></textarea>
+  <p class="err" id="pnErr" hidden></p><button class="btn pri" id="pnGo" style="width:100%;margin-top:12px" disabled>${esc(T_('Share'))}</button></div>`,{kind:'postnew'})}
+
+/* ---------- clicks ---------- */
+let likeBusy=new Set();
+async function toggleLike(id,force){if(likeBusy.has(id))return;const on=force!=null?force:!likesOf(id).some(l=>l.user_id===me);if(!on&&force)return;likeBusy.add(id);
+  if(on)FD.likes.push({post_id:id,user_id:me,created_at:new Date().toISOString()});else FD.likes=FD.likes.filter(l=>!(l.post_id===id&&l.user_id===me));
+  rerenderPost(id);try{await rdLike(id,on)}catch(e){toast(T_('Could not save. Check your connection and try again.'));feedLoad()}finally{likeBusy.delete(id)}}
+function rerenderPost(id){const p=FD.posts.find(x=>x.id===id);if(!p)return;document.querySelectorAll(`#feedIn [data-post="${CSS.escape(id)}"]`).forEach(el=>{const t=document.createElement('div');t.innerHTML=postHTML(p);el.replaceWith(t.firstElementChild)});
+  if(sheetState&&sheetState.kind==='post'&&sheetState.id===id)openPost(id,true)}
+let lastTap={id:null,t:0};
+document.addEventListener('click',async e=>{const inApp=e.target.closest('#vFeed,#vProf,#sheet');if(!inApp)return;
+  const pf=e.target.closest('[data-prof]');if(pf){if(e.target.closest('#sheet'))closeSheet();openUserProfile(pf.dataset.prof);return}
+  if(e.target.closest('#profBack')){profUid=null;show(profPrev&&profPrev!=='vProf'?profPrev:'vFeed');return}
+  if(e.target.closest('[data-postnew]')){openPostNew();return}
   if(e.target.closest('[data-staddon]')){openStoryAdd();return}
+  if(e.target.closest('[data-avedit]')&&!e.target.closest('#sheet')){openAvatarMaker();return}
   if(e.target.closest('[data-bioedit]')){openBioEdit();return}
-  if(e.target.closest('[data-mycard]')){const mp=myPerson();if(mp)openProfile(mp.id);return}
-  const so=e.target.closest('[data-stopen]');if(so){const L=storiesBy(me);openStoryViewer([me],0,Math.max(0,L.findIndex(s=>s.id===so.dataset.stopen)));return}
-  const b=e.target.closest('[data-stu]');if(b){const u=b.dataset.stu;if(b.dataset.mine&&!storiesBy(me).length){openStoryAdd();return}
-    if(!storiesBy(u).length)return;const order=u===me?[me]:storyUsers();openStoryViewer(order,Math.max(0,order.indexOf(u)));return}
-  const f=e.target.closest('[data-famu]');if(f){const u=f.dataset.famu;if(storiesBy(u).length){openStoryViewer([u],0);return}const per=memberPerson(u);if(per)openProfile(per.id);else openThread(u)}});
+  const ms=e.target.closest('[data-msg]');if(ms){openThread(ms.dataset.msg);return}
+  const cd=e.target.closest('[data-card]');if(cd){openProfile(cd.dataset.card);return}
+  const lk=e.target.closest('[data-like]');if(lk){toggleLike(lk.dataset.like);return}
+  const po=e.target.closest('[data-popen]');if(po){openPost(po.dataset.popen);return}
+  const db=e.target.closest('[data-dbl]');if(db){const now=Date.now();if(lastTap.id===db.dataset.dbl&&now-lastTap.t<350){const h=db.querySelector('.bigheart');if(h){h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop')}toggleLike(db.dataset.dbl,true);lastTap={id:null,t:0}}else lastTap={id:db.dataset.dbl,t:now};return}
+  const pd=e.target.closest('[data-pdel]');if(pd){if(pd.dataset.sure!=='1'){pd.dataset.sure='1';pd.classList.add('sure');pd.title=T_('Tap again to delete');toast(T_('Tap again to delete'));return}
+    const p=FD.posts.find(x=>x.id===pd.dataset.pdel);if(!p)return;try{await rdDeletePost(p);FD.posts=FD.posts.filter(x=>x.id!==p.id);if(sheetState&&sheetState.kind==='post')closeSheet();renderFeed();if(view==='vProf')renderProf();toast(T_('Post deleted'))}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
+  const cdl=e.target.closest('[data-fcdel]');if(cdl){if(cdl.dataset.sure!=='1'){cdl.dataset.sure='1';cdl.textContent=T_('Tap again');return}try{await rdDeletePostComment(cdl.dataset.fcdel);FD.comments=FD.comments.filter(c=>c.id!==cdl.dataset.fcdel);openPost(sheetState.id,true);if(view==='vFeed')renderFeed()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
+  const su=e.target.closest('[data-stu]');if(su){const u=su.dataset.stu;if(su.dataset.mine&&!storiesBy(me).length){openStoryAdd();return}if(!storiesBy(u).length)return;const order=u===me?[me]:storyUsers();openStoryViewer(order.includes(u)?order:[u],Math.max(0,order.indexOf(u)));return}
+  if(e.target.closest('#pnGo')&&pnFile){const b=$('#pnGo');b.disabled=true;b.textContent=T_('Sharing…');$('#pnErr').hidden=true;
+    try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,await rdPostUrls([p.path,p.thumb_path]));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'))}
+    catch(x){$('#pnErr').textContent=T_('Could not share. Check your connection and try again.');$('#pnErr').hidden=false;b.disabled=false;b.textContent=T_('Share')}return}});
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcform]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;
+  try{const c=await rdPostComment(f.dataset.pcform,t);if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
+  catch(x){toast(T_('Could not save. Check your connection and try again.'))}finally{btn.disabled=false}});
+$('#sheet').addEventListener('change',e=>{if(e.target.id!=='pnFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
+  pnFile=f;$('#pnPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#pnGo').disabled=false});
 function openBioEdit(){const pr=PROF[me]||{};openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Edit my bio'))}</h2><textarea id="bioIn" maxlength="300" rows="4" style="width:100%;margin:12px 0" placeholder="${esc(T_('Write a few words about yourself.'))}">${esc(pr.bio||'')}</textarea><button class="btn pri" id="bioSave" style="width:100%">${esc(T_('Save'))}</button></div>`,{kind:'bio'});setTimeout(()=>$('#bioIn')?.focus(),60)}
 $('#sheet').addEventListener('click',async e=>{if(!e.target.closest('#bioSave'))return;const v=($('#bioIn').value||'').trim().slice(0,300);e.target.disabled=true;
   try{await rdSaveProfile(me,{bio:v||null});PROF[me]={...(PROF[me]||{id:me}),bio:v||null};closeSheet();renderProf();toast(T_('Saved'))}catch(x){e.target.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
@@ -2246,19 +2345,19 @@ $('#sheet').addEventListener('click',async e=>{if(!e.target.closest('#bioSave'))
 let stFile=null;
 function openStoryAdd(){stFile=null;openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Add to my story'))}</h2>
   <p class="muted" style="margin:4px 0 12px">${esc(T_('Everyone in the family can watch it for 24 hours.'))}</p>
-  <label class="stpick" id="stPick"><input type="file" id="stFile" accept="image/*"><span>📷 ${esc(T_('Choose a photo'))}</span></label>
+  <label class="stpick"><input type="file" id="stFile" accept="image/*"><span>📷 ${esc(T_('Choose a photo'))}</span></label>
   <div id="stPrev"></div><input id="stCap" maxlength="200" placeholder="${esc(T_('Add a caption (optional)'))}" style="width:100%;margin-top:12px">
   <p class="err" id="stErr" hidden></p><button class="btn pri" id="stGo" style="width:100%;margin-top:14px" disabled>${esc(T_('Share to my story'))}</button></div>`,{kind:'storyadd'})}
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='stFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
-  stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#stPick span').textContent='📷 '+T_('Change photo');$('#stGo').disabled=false});
+  stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#stGo').disabled=false});
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('#stGo');if(!b||!stFile)return;b.disabled=true;const err=$('#stErr');err.hidden=true;b.textContent=T_('Sharing…');
-  try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,await rdStoryUrls([s.path]));closeSheet();renderProf();profBtnPaint();toast(T_('Added to your story'))}
+  try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,await rdStoryUrls([s.path]));closeSheet();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();navFacePaint();toast(T_('Added to your story'))}
   catch(x){err.textContent=T_('Could not share. Check your connection and try again.');err.hidden=false;b.disabled=false;b.textContent=T_('Share to my story')}});
 
 /* ---------- story viewer (tap right = next, tap left = back, hold = pause) ---------- */
 let SV=null;
 function openStoryViewer(users,ui,si){closeStoryViewer();SV={users,ui,si:si||0,t0:0,paused:false,raf:0,dur:6000,el:document.createElement('div')};SV.el.id='storyV';SV.el.setAttribute('role','dialog');SV.el.setAttribute('aria-modal','true');document.body.appendChild(SV.el);svShow();document.addEventListener('keydown',svKey)}
-function closeStoryViewer(){if(!SV)return;cancelAnimationFrame(SV.raf);SV.el.remove();SV=null;document.removeEventListener('keydown',svKey);if(view==='vProf')renderProf();profBtnPaint()}
+function closeStoryViewer(){if(!SV)return;cancelAnimationFrame(SV.raf);SV.el.remove();SV=null;document.removeEventListener('keydown',svKey);if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();navFacePaint()}
 function svKey(e){if(!SV)return;if(e.key==='Escape')closeStoryViewer();if(e.key==='ArrowRight')svNext();if(e.key==='ArrowLeft')svPrev()}
 function svCur(){const u=SV.users[SV.ui];return {u,L:storiesBy(u)}}
 function svShow(){if(!SV)return;let {u,L}=svCur();while(!L.length&&SV.ui<SV.users.length-1){SV.ui++;SV.si=0;({u,L}=svCur())}if(!L.length){closeStoryViewer();return}
@@ -2269,7 +2368,7 @@ function svShow(){if(!SV)return;let {u,L}=svCur();while(!L.length&&SV.ui<SV.user
    ${own?`<button class="svseen" data-svseen>👁 ${esc(T_('Seen by'))} ${n.length}</button>`:''}
    <div class="svtap svl" data-svprev></div><div class="svtap svr" data-svnext></div>`;
   if(!seenByMe(s)){ST.seen.push({story_id:s.id,user_id:me,viewed_at:new Date().toISOString()});rdViewStory(s.id).catch(()=>{})}
-  const img=SV.el.querySelector('.svimg');SV.t0=0;SV.paused=false;cancelAnimationFrame(SV.raf);
+  const img=SV.el.querySelector('.svimg');SV.paused=false;cancelAnimationFrame(SV.raf);
   const start=()=>{if(!SV)return;SV.t0=performance.now();SV.acc=0;svTick()};if(img.complete&&img.naturalWidth)start();else{img.onload=start;img.onerror=start}}
 function svTick(){if(!SV)return;SV.raf=requestAnimationFrame(t=>{if(!SV)return;if(!SV.paused){const p=Math.min(1,(SV.acc+(t-SV.t0))/SV.dur);const bar=SV.el.querySelectorAll('.svbars b')[SV.si];if(bar)bar.style.width=(p*100)+'%';if(p>=1){svNext();return}}svTick()})}
 function svNext(){if(!SV)return;const {L}=svCur();if(SV.si<L.length-1)SV.si++;else if(SV.ui<SV.users.length-1){SV.ui++;SV.si=0}else{closeStoryViewer();return}svShow()}
@@ -2278,29 +2377,31 @@ document.addEventListener('pointerdown',e=>{if(!SV||!e.target.closest('.svtap'))
 document.addEventListener('pointerup',e=>{if(!SV||SV.downAt==null)return;const held=performance.now()-SV.downAt;SV.downAt=null;SV.paused=false;SV.t0=performance.now();
   if(held<250){if(e.target.closest('[data-svprev]'))svPrev();else if(e.target.closest('[data-svnext]'))svNext()}});
 document.addEventListener('click',async e=>{if(!SV)return;if(e.target.closest('[data-svclose]')){closeStoryViewer();return}
-  const d=e.target.closest('[data-svdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=T_('Tap again to delete');SV.paused=true;return}
+  const d=e.target.closest('[data-svdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=T_('Tap again to delete');SV.acc=(SV.acc||0)+(performance.now()-SV.t0);SV.paused=true;return}
     const {L}=svCur();const s=L[SV.si];try{await rdDeleteStory(s);ST.rows=ST.rows.filter(x=>x.id!==s.id);toast(T_('Story deleted'));svShow()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
-  if(e.target.closest('[data-svseen]')){const {L}=svCur();const s=L[SV.si];const v=ST.seen.filter(x=>x.story_id===s.id&&x.user_id!==me);SV.paused=true;
+  if(e.target.closest('[data-svseen]')){const {L}=svCur();const s=L[SV.si];const v=ST.seen.filter(x=>x.story_id===s.id&&x.user_id!==me);SV.acc=(SV.acc||0)+(performance.now()-SV.t0);SV.paused=true;
     const box=document.createElement('div');box.className='svlist';box.innerHTML=`<b>${esc(T_('Seen by'))}</b>${v.length?v.map(x=>`<div>${userFace(x.user_id,'ph')}<span>${esc(userName(x.user_id))}</span></div>`).join(''):`<p>${esc(T_('No one yet.'))}</p>`}<button class="btn" data-svlistclose>${esc(T_('Close'))}</button>`;SV.el.appendChild(box);return}
   if(e.target.closest('[data-svlistclose]')){e.target.closest('.svlist').remove();SV.paused=false;SV.t0=performance.now()}});
 
-/* a relative's profile: their story and avatar */
-{const op=openProfile;openProfile=function(id,...r){op(id,...r);try{const p=P[id];const u=p&&p.claimedBy;if(!u||u===me&&!storiesBy(me).length&&!avatarOf(me))return;const sh=$('#sheet');if(!sh||sh.querySelector('.pstory'))return;
-  const n=storiesBy(u).length,av=avatarOf(u);if(!n&&!av)return;const d=document.createElement('div');d.className='pstory';
-  d.innerHTML=`${av?`<span class="pstav">${avatarSVG(av)}</span>`:''}${n?`<button class="btn pri" data-pstory="${esc(u)}">▶ ${esc(T_('Watch their story'))}</button>`:''}${PROF[u]?.bio?`<p>${esc(PROF[u].bio)}</p>`:''}`;
+/* a relative's card in the tree: open their Radici profile */
+{const op=openProfile;openProfile=function(id,...r){op(id,...r);try{const p=P[id];const u=p&&p.claimedBy;if(!u||!chatMembers.has(u)&&u!==me)return;const sh=$('#sheet');if(!sh||sh.querySelector('.pstory'))return;
+  const n=storiesBy(u).length,av=avatarOf(u),posts=FD.posts.filter(x=>x.user_id===u).length;if(!n&&!av&&!posts)return;const d=document.createElement('div');d.className='pstory';
+  d.innerHTML=`${av?`<span class="pstav">${avatarSVG(av)}</span>`:''}<div class="acts" style="justify-content:center;margin:0">${n?`<button class="btn pri" data-pstory="${esc(u)}">▶ ${esc(T_('Watch story'))}</button>`:''}<button class="btn" data-pprof="${esc(u)}">${esc(T_('See profile'))}</button></div>`;
   const top=sh.querySelector('.sh-top');if(top)top.after(d);else sh.prepend(d)}catch(e){}}}
-$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-pstory]');if(b){closeSheet();openStoryViewer([b.dataset.pstory],0)}});
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-pstory]');if(b){closeSheet();openStoryViewer([b.dataset.pstory],0);return}const pp=e.target.closest('[data-pprof]');if(pp){closeSheet();openUserProfile(pp.dataset.pprof)}});
+$('#nav').addEventListener('click',e=>{if(e.target.closest('[data-v="vProf"]'))profUid=null},true);
 
 /* ---------- the avatar maker ---------- */
 let AVD=null,avTab='body';
-function openAvatarMaker(){AVD=avClean(avatarOf(me)||AV_DEF);avTab='body';openSheet(`<div class="avmk"><div class="avprev" id="avPrev"></div><div class="avside"><h2>${esc(T_('My avatar'))}</h2>
+function hairList(){return AVD&&AVD.body==='girl'?AV_HAIR_GIRL:AV_HAIR_BOY}
+function openAvatarMaker(){AVD=avClean(avatarOf(me)||AV_DEF);if(!hairList().some(h=>h[0]===AVD.hair))AVD.hair=hairList()[0][0];avTab='body';openSheet(`<div class="avmk"><div class="avprev" id="avPrev"></div><div class="avside"><h2>${esc(T_('My avatar'))}</h2>
   <div class="avtabs" role="tablist">${[['body','Body'],['hair','Hair'],['face','Face'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
   <div id="avOpts"></div><div class="acts"><button class="btn" data-avrand>🎲 ${esc(T_('Surprise me'))}</button><button class="btn pri" data-avsave>${esc(T_('Save my avatar'))}</button></div></div></div>`,{kind:'avatar'});$('#sheet').classList.add('wide');avPaint()}
-function avChips(k){return `<div class="avchips">${AV_OPTS[k].map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
-function avColors(k,list){const cur=AVD[k];const custom=!list.includes(cur);return `<div class="avcols">${list.map(c=>`<button data-avk="${k}" data-avv="${c}" style="background:${c}" aria-label="${c}"${cur===c?' class="on"':''}></button>`).join('')}<label class="avother${custom?' on':''}" title="${esc(T_('Others'))}"><input type="color" data-avc="${k}" value="${cur}">${esc(T_('Others'))}</label></div>`}
+function avChips(k,list){return `<div class="avchips">${(list||AV_OPTS[k]).map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
+function avColors(k,list){const cur=AVD[k];const custom=!list.includes(cur);return `<div class="avcols">${list.map(c=>`<button data-avk="${k}" data-avv="${c}" style="background:${c}" aria-label="${c}"${cur===c?' class="on"':''}></button>`).join('')}<label class="avother${custom?' on':''}"><input type="color" data-avc="${k}" value="${cur}">${esc(T_('Others'))}</label></div>`}
 function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forEach(b=>b.classList.toggle('on',b.dataset.avtab===avTab));const g=(t,x)=>`<h4>${esc(T_(t))}</h4>${x}`;let h='';
   if(avTab==='body')h=g('Boy or girl',avChips('body'))+g('Body size',avChips('size'))+g('Height',avChips('height'))+g('Skin colour',avColors('skin',AV_SKIN));
-  if(avTab==='hair')h=g('Hairstyle',avChips('hair'))+g('Hair colour',avColors('hairColor',AV_HAIRC));
+  if(avTab==='hair')h=g(AVD.body==='girl'?'Girls\' hairstyles':'Boys\' hairstyles',avChips('hair',hairList()))+g('Hair colour',avColors('hairColor',AV_HAIRC));
   if(avTab==='face')h=g('Eye colour',avColors('eyes',AV_EYES))+g('Glasses',`<div class="avchips"><button data-avk="glasses" data-avv="0"${!AVD.glasses?' class="on"':''}>${esc(T_('No'))}</button><button data-avk="glasses" data-avv="1"${AVD.glasses?' class="on"':''}>${esc(T_('Yes'))}</button></div>`);
   if(avTab==='top')h=g('Top',avChips('top'))+g('Colour',avColors('topColor',AV_CLOTH));
   if(avTab==='bottom')h=AVD.top==='dress'?`<p class="muted">${esc(T_('You are wearing a dress. Pick another top to choose trousers or a skirt.'))}</p>`:g('Bottom',avChips('bottom'))+g('Colour',avColors('bottomColor',AV_CLOTH));
@@ -2308,9 +2409,10 @@ function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forE
   $('#avOpts').innerHTML=h}
 $('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!=='avatar')return;
   const t=e.target.closest('[data-avtab]');if(t){avTab=t.dataset.avtab;avPaint();return}
-  const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=k==='glasses'?o.dataset.avv==='1':o.dataset.avv;avPaint();return}
-  if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,body:r(['boy','girl']),hair:r(AV_OPTS.hair)[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top)[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom)[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),glasses:Math.random()<.25};avPaint();return}
-  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;profBtnPaint();if(view==='vProf')renderProf();toast(T_('Avatar saved'))}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
+  const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=k==='glasses'?o.dataset.avv==='1':o.dataset.avv;
+    if(k==='body'&&!hairList().some(h=>h[0]===AVD.hair)){AVD.hair=hairList()[0][0];if(AVD.body==='girl'&&AVD.bottom==='jeans'&&AVD.top==='tshirt'){}}avPaint();return}
+  if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,hair:r(hairList())[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top.filter(x=>AVD.body==='girl'||x[0]!=='dress'))[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom.filter(x=>AVD.body==='girl'||x[0]!=='skirt'))[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),glasses:Math.random()<.2};avPaint();return}
+  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{await rdSaveProfile(me,{avatar:AVD});PROF[me]={...(PROF[me]||{id:me}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'))}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
 $('#sheet').addEventListener('input',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD){AVD[c.dataset.avc]=c.value;$('#avPrev').innerHTML=avatarSVG(AVD);c.parentElement.classList.add('on')}});
 $('#sheet').addEventListener('change',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD)avPaint()});
 {const rm=refreshMembers;refreshMembers=async function(){await rm();loadProfiles()}}
@@ -2655,8 +2757,9 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 
 <style id="mem">
 /* ================= Family memories ================= */
-.nav{grid-template-columns:repeat(7,1fr)}
-.nav button{font-size:10.5px;letter-spacing:-.02em;padding-left:0;padding-right:0}
+.nav{grid-template-columns:repeat(9,minmax(0,1fr))}
+.nav button{font-size:10px;letter-spacing:-.02em;padding-left:0;padding-right:0;min-width:0;overflow:hidden;white-space:nowrap}
+@media (max-width:420px){.nav button{font-size:9px}.nav button svg{width:20px!important;height:20px!important}}
 .wrap.mem{max-width:1100px;padding:18px 16px 110px}
 .memhd{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 .memhd h2{font:600 34px/1.05 var(--serif);margin:2px 0 4px}
@@ -2762,6 +2865,31 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 @media (max-width:600px){#vTree .tools{top:auto!important;bottom:12px;transform:none;right:8px!important}#vTree .tools .tb{min-width:54px;min-height:50px;font-size:11.5px}}
 </style>
 <style id="prof">
+.navface{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;overflow:hidden}.navface svg{width:24px;height:24px}.navface.pic{border:1.5px solid currentColor;background:var(--green2)}.navface.pic svg,.navface img{width:100%;height:100%;object-fit:cover}
+@media (max-width:420px){.navface{width:21px;height:21px}}
+.feed{padding-top:14px;padding-bottom:40px;max-width:620px}.feedhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.feedhead h2{margin:0;font-size:26px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:14px 0;overflow:hidden}
+.post header{display:flex;align-items:center;padding:10px 10px 10px 12px}.post .who{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);text-align:left;flex:1;min-width:0}
+.post .who .ph{width:40px;height:40px;border-radius:50%;object-fit:cover;font-size:15px}.post .who small{display:block;color:var(--muted);font-size:12px}
+.pmenu.sure{color:#b3261e}
+.pimg{position:relative;background:#111;display:block;width:100%;overflow:hidden;cursor:pointer;user-select:none}.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.bigheart{position:absolute;left:50%;top:50%;font-style:normal;font-size:96px;color:#fff;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;text-shadow:0 4px 20px rgb(0 0 0/.35)}
+.bigheart.pop{animation:bh .8s ease-out}@keyframes bh{15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}35%{transform:translate(-50%,-50%) scale(.95);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bigheart.pop{animation:none}}
+.pacts{display:flex;gap:4px;padding:6px 8px 0}.pacts button{border:0;background:none;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.pacts svg{width:26px;height:26px}
+.pacts .lk svg{fill:none;stroke:currentColor;stroke-width:2}.pacts .lk.on svg{fill:#e0245e;stroke:#e0245e}
+.plikes,.pcap,.pcm{margin:2px 14px 4px;font-size:14.5px;overflow-wrap:anywhere}.pcap b,.pcm b{cursor:pointer}.plikes{color:var(--ink)}
+.pmore{border:0;background:none;color:var(--muted);padding:2px 14px;cursor:pointer;font-size:14px}
+.pcform{display:flex;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--line);margin-top:8px}.pcform input{flex:1;min-width:0;border-radius:999px}
+.postfull{padding:0 12px 12px}.postfull .post{margin-top:0}.pclist{display:flex;flex-direction:column;gap:10px;padding:4px 4px 8px}
+.pcrow{display:flex;gap:10px;align-items:flex-start}.pcrow .ph{width:34px;height:34px;border-radius:50%;flex:none;font-size:13px}.pcrow p{margin:0;flex:1;overflow-wrap:anywhere}.pcrow small{display:block;color:var(--muted);font-size:12px}
+.pstats{display:flex;gap:18px;margin:8px 0 2px}.pstats span{font-size:14px;color:var(--muted)}.pstats b{color:var(--ink);font-size:17px;margin-right:3px}
+@media (max-width:560px){.pstats{justify-content:center}}
+.profav{border:0;background:none;padding:0;cursor:pointer;border-radius:20px}.profav.hasst{padding:4px;background:conic-gradient(from 200deg,#f6c26b,#f28b5b,#d6457a,#8e5bd6,#f6c26b)}.profav.hasst>svg{background:var(--card);border-radius:16px}
+.noav .ph{width:120px;height:120px;font-size:40px;border-radius:50%}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.pgrid button{border:0;padding:0;background:var(--line);aspect-ratio:1;position:relative;cursor:pointer;overflow:hidden;border-radius:6px}.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid small{position:absolute;left:4px;bottom:4px;background:rgb(0 0 0/.5);color:#fff;font-size:11px;padding:2px 6px;border-radius:999px}
+
 .profbtn{padding:0}.profbtn .pbface{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden}.profbtn .pbface svg{width:24px;height:24px}
 .profbtn.hasav .pbface{background:var(--green2);border:1.5px solid var(--line)}.profbtn.hasav .pbface svg{width:100%;height:100%}
 .profbtn.ring .pbface{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}

@@ -322,3 +322,48 @@ function rdLiveStories(fid, cb) {
     .subscribe();
   return () => sb.removeChannel(ch);
 }
+
+/* ---------- family feed: posts (private bucket "posts": <family>/<user>/<id>.jpg + _t.jpg), likes, comments ---------- */
+async function rdFeed(fid) {
+  const posts = sbCheck(await sb.from('posts').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(300)) || [];
+  const likes = sbCheck(await sb.from('post_likes').select('post_id,user_id,created_at').eq('family_id', fid)) || [];
+  const comments = sbCheck(await sb.from('post_comments').select('*').eq('family_id', fid).order('created_at')) || [];
+  return { posts, likes, comments };
+}
+async function rdAddPost(fid, me, full, thumb, caption) {
+  const id = crypto.randomUUID(), path = `${fid}/${me}/${id}.jpg`, thumb_path = `${fid}/${me}/${id}_t.jpg`;
+  sbCheck(await sb.storage.from('posts').upload(path, full.blob, { contentType: 'image/jpeg', upsert: false }));
+  try {
+    sbCheck(await sb.storage.from('posts').upload(thumb_path, thumb.blob, { contentType: 'image/jpeg', upsert: false }));
+    return sbCheck(await sb.from('posts').insert({ id, family_id: fid, user_id: me, path, thumb_path, width: full.w, height: full.h, caption: caption || null }).select().single());
+  } catch (e) { await sb.storage.from('posts').remove([path, thumb_path]); throw e; }
+}
+async function rdEditPost(id, caption) { const r = sbCheck(await sb.from('posts').update({ caption: caption || null }).eq('id', id).select('id')); if (!r || !r.length) throw new Error('not allowed'); }
+async function rdDeletePost(p) {
+  const r = sbCheck(await sb.from('posts').delete().eq('id', p.id).select('id'));
+  if (!r || !r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; }
+  await sb.storage.from('posts').remove([p.path, p.thumb_path]);
+}
+async function rdLike(pid, on) {
+  if (on) { const r = await sb.from('post_likes').insert({ post_id: pid }); if (r.error && r.error.code !== '23505') throw r.error; }
+  else sbCheck(await sb.from('post_likes').delete().eq('post_id', pid).eq('user_id', (await sb.auth.getUser()).data.user.id));
+}
+async function rdPostComment(pid, body) { return sbCheck(await sb.from('post_comments').insert({ post_id: pid, body, family_id: '' }).select().single()); }
+async function rdDeletePostComment(id) { sbCheck(await sb.from('post_comments').delete().eq('id', id)); }
+async function rdPostUrls(paths) {
+  const out = {};
+  for (let i = 0; i < paths.length; i += 100) {
+    const r = sbCheck(await sb.storage.from('posts').createSignedUrls(paths.slice(i, i + 100), 3600));
+    for (const x of r || []) if (x.signedUrl && !x.error) out[x.path] = x.signedUrl;
+  }
+  return out;
+}
+function rdLiveFeed(fid, cb) {
+  let t = null; const go = () => { clearTimeout(t); t = setTimeout(cb, 300); };
+  const ch = sb.channel(`feed-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts', filter: `family_id=eq.${fid}` }, go)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes', filter: `family_id=eq.${fid}` }, go)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comments', filter: `family_id=eq.${fid}` }, go)
+    .subscribe();
+  return () => { clearTimeout(t); sb.removeChannel(ch); };
+}
