@@ -563,9 +563,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=30"></script>
+<script src="i18n.js?v=31"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=30"></script>
+<script src="radici-data.js?v=31"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -910,7 +910,7 @@ function flash(id){const el=document.querySelector(`.pc[data-p="${CSS.escape(id)
 $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;renderTree()});
 
 /* ---------- views ---------- */
-function show(v){view=v;if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
 function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
@@ -968,7 +968,8 @@ function relSentence(a,b){const r=relation(a,b),A=P[a],B=P[b];
   return{h:`${B.first||name(B)} is the ${r.t} of ${A.first||name(A)}’s ${r.r}`,s:`${name(P[r.of])} is ${A.first}’s ${r.r}.`}}
 let relA=null,relB=null;
 /* ---------- map ---------- */
-let mapMode='live',chart=null,echartsP=null;
+let mapMode='live',chart=null,echartsP=null,globe=null,globeP=null;
+function loadGlobe(){return globeP||(globeP=loadScript('https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js').catch(e=>{globeP=null;throw e}))}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadEcharts(){return echartsP||(echartsP=loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts-en.min.js').then(()=>loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js')))}
 function placeOf(p,mode){if(mode==='live'){if(p.died)return null;if(typeof p.livesLat==='number'&&typeof p.livesLon==='number')return{lat:p.livesLat,lon:p.livesLon,label:p.livesIn||'Pinned place'};const g=p.livesIn&&geo(p.livesIn);return g?{...g,label:p.livesIn}:null}
@@ -1145,14 +1146,20 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   if(mapSel!==null&&!groups[mapSel])mapSel=null;
   $('#places').innerHTML=`<div class="pchips">${groups.map((g,i)=>{const c=countryOf(g.label);return `<button class="pchip" data-pl="${i}" aria-pressed="${mapSel===i}">${c&&FLAG[c]?FLAG[c]+' ':''}${esc(g.label)}<span class="n">${g.people.length}</span></button>`}).join('')}</div>${mapPanel(groups[mapSel])}`;
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
-  try{await loadEcharts()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
-  $('#mapNote').hidden=true;if(!chart){chart=echarts.init($('#mapEl'));chart.on('click',x=>{if(x.seriesType==='effectScatter'){selectPlace(x.data.i,false)}});new ResizeObserver(()=>chart&&chart.resize()).observe($('#mapEl'))}
-  chart.setOption(mapOption(groups),true);
-  if(groups.length){const lats=groups.map(g=>g.lat),lons=groups.map(g=>g.lon);chart.setOption({geo:{center:[(Math.min(...lons)+Math.max(...lons))/2,(Math.min(...lats)+Math.max(...lats))/2],zoom:Math.max(1,Math.min(6,140/Math.max(20,Math.max(...lons)-Math.min(...lons))))}})}}
+  try{await loadGlobe()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
+  $('#mapNote').hidden=true;const el=$('#mapEl');
+  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#8ec5ff').atmosphereAltitude(.2)
+      .width(el.clientWidth).height(el.clientHeight)
+      .htmlElement(d=>{const b=document.createElement('button');b.className='gpin';b.style.setProperty('--s',(26+Math.min(22,Math.sqrt(d.n)*6))+'px');b.innerHTML=`<b>${d.n}</b>`;b.setAttribute('aria-label',d.label+': '+d.n);b.title=d.label;b.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(d.i,true)});return b});
+    const c=globe.controls();c.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.autoRotateSpeed=0.6;c.enableDamping=true;c.minDistance=130;c.maxDistance=600;
+    let rt;c.addEventListener('start',()=>{c.autoRotate=false;clearTimeout(rt)});c.addEventListener('end',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)c.autoRotate=true},6000)});
+    new ResizeObserver(()=>{if(globe)globe.width(el.clientWidth).height(el.clientHeight)}).observe(el)}
+  globe.resumeAnimation();globe.htmlElementsData(groups.map((g,i)=>({lat:g.lat,lng:g.lon,n:g.people.length,label:g.label,i})));
+  if(groups.length&&!globe._aimed){globe._aimed=1;const big=groups.slice().sort((a,b)=>b.people.length-a.people.length)[0];globe.pointOfView({lat:big.lat-10,lng:big.lon,altitude:2.3},1500)}}
 function selectPlace(i,zoom){mapSel=mapSel===i&&zoom?null:i;const g=mapGroups[mapSel];
   $('#places').querySelectorAll('.pchip').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pl===mapSel)));
   const old=$('#places .mpanel');if(old)old.remove();if(g){$('#places').insertAdjacentHTML('beforeend',mapPanel(g));$('#places .mpanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
-  if(chart&&g&&zoom)chart.setOption({geo:{center:[g.lon,g.lat],zoom:6}})}
+  if(globe&&g&&zoom){globe.controls().autoRotate=false;globe.pointOfView({lat:g.lat,lng:g.lon,altitude:1.1},1200)}}
 $('#mapMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mapMode=b.dataset.m;mapSel=null;$('#mapMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMap()});
 $('#places').addEventListener('click',e=>{const c=e.target.closest('[data-pl]');if(c){selectPlace(+c.dataset.pl,true);return}const b=e.target.closest('[data-go]');if(b){setFocus(b.dataset.go);show('vTree')}});
 
@@ -1308,7 +1315,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v30 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v31 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2438,6 +2445,11 @@ header.top{position:relative;z-index:40}
 .sw.rainbow{background:conic-gradient(from 0deg,#e74c3c,#f39c12,#f1c40f,#2ecc71,#1abc9c,#3498db,#9b59b6,#e74c3c);justify-content:center;min-height:42px;align-items:center}
 .sw.rainbow input{width:32px;height:32px;border:3px solid #fff;border-radius:50%;padding:0;background:none;cursor:pointer;box-shadow:0 1px 4px rgb(0 0 0/.3)}
 .sw.rainbow input::-webkit-color-swatch-wrapper{padding:0}.sw.rainbow input::-webkit-color-swatch{border:0;border-radius:50%}
+#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 45%,#1d3157 0%,#0c1630 55%,#070c1a 100%)!important;border:0!important;touch-action:none}
+#mapBox .note{color:#c9d6ee!important}
+.gpin{pointer-events:auto;cursor:pointer;width:var(--s);height:var(--s);border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb08a,var(--accent) 60%);color:#fff;display:grid;place-items:center;font:700 12px Figtree,sans-serif;box-shadow:0 0 0 4px rgb(255 255 255/.18),0 0 18px 4px rgb(255 170 120/.55);transform:translate(-50%,-50%);animation:gpulse 2.4s ease-in-out infinite;padding:0}
+@keyframes gpulse{50%{box-shadow:0 0 0 8px rgb(255 255 255/.08),0 0 26px 8px rgb(255 170 120/.45)}}
+@media (prefers-reduced-motion:reduce){.gpin{animation:none}}
 </style>
 </body>
 </html>
