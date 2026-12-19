@@ -172,3 +172,67 @@ function rdLiveNotes(uid, cb) {
     .subscribe();
   return () => sb.removeChannel(ch);
 }
+
+/* ---------- family memories (private photo bucket "memories") ---------- */
+async function rdMem(fid) {
+  const [al, ph, tg, cm, rx] = await Promise.all([
+    sb.from('albums').select('*').eq('family_id', fid).order('title'),
+    sb.from('photos').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
+    sb.from('photo_tags').select('photo_id,person_id,tagged_by').eq('family_id', fid),
+    sb.from('photo_comments').select('*').eq('family_id', fid).order('created_at'),
+    sb.from('photo_reactions').select('photo_id,user_id,emoji').eq('family_id', fid)]);
+  return { albums: sbCheck(al), photos: sbCheck(ph), tags: sbCheck(tg), comments: sbCheck(cm), reactions: sbCheck(rx) };
+}
+function rdLiveMem(fid, cb) {
+  let t; const kick = () => { clearTimeout(t); t = setTimeout(cb, 300); };
+  const ch = sb.channel(`mem-${fid}-${Math.random().toString(36).slice(2)}`);
+  for (const table of ['albums', 'photos', 'photo_tags', 'photo_comments', 'photo_reactions']) {
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter: `family_id=eq.${fid}` }, kick)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `family_id=eq.${fid}` }, kick)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, kick);
+  }
+  ch.subscribe();
+  const vis = () => { if (document.visibilityState === 'visible') kick(); };
+  document.addEventListener('visibilitychange', vis);
+  return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); };
+}
+/* short-lived private links to the files (only family members get them) */
+async function rdSigned(paths) {
+  const out = {};
+  for (let i = 0; i < paths.length; i += 100) {
+    const r = sbCheck(await sb.storage.from('memories').createSignedUrls(paths.slice(i, i + 100), 3600));
+    for (const x of r || []) if (x.signedUrl && !x.error) out[x.path] = x.signedUrl;
+  }
+  return out;
+}
+async function rdDownloadUrl(path, filename) {
+  return sbCheck(await sb.storage.from('memories').createSignedUrl(path, 600, { download: filename || true })).signedUrl;
+}
+function rdNoRows(r) { if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } }
+async function rdAddPhoto(fid, meta, full, thumb, tags) {
+  const id = crypto.randomUUID(), path = `${fid}/${id}.jpg`, thumb_path = `${fid}/${id}_t.jpg`;
+  const st = sb.storage.from('memories');
+  sbCheck(await st.upload(path, full.blob, { contentType: 'image/jpeg', upsert: false }));
+  try {
+    sbCheck(await st.upload(thumb_path, thumb.blob, { contentType: 'image/jpeg', upsert: false }));
+    sbCheck(await sb.from('photos').insert({ ...meta, id, family_id: fid, path, thumb_path, width: full.w, height: full.h }));
+  } catch (e) { await st.remove([path, thumb_path]).catch(() => {}); throw e; }
+  if (tags && tags.length) sbCheck(await sb.from('photo_tags').insert(tags.map(person_id => ({ photo_id: id, family_id: fid, person_id }))));
+  return id;
+}
+async function rdUpdatePhoto(id, data) { rdNoRows(sbCheck(await sb.from('photos').update(data).eq('id', id).select('id'))); }
+async function rdDeletePhoto(ph) {
+  rdNoRows(sbCheck(await sb.from('photos').delete().eq('id', ph.id).select('id')));
+  await sb.storage.from('memories').remove([ph.path, ph.thumb_path]).catch(() => {});
+}
+async function rdTag(fid, photo_id, ids) { if (ids.length) sbCheck(await sb.from('photo_tags').insert(ids.map(person_id => ({ photo_id, family_id: fid, person_id })))); }
+async function rdUntag(photo_id, person_id) { rdNoRows(sbCheck(await sb.from('photo_tags').delete().eq('photo_id', photo_id).eq('person_id', person_id).select('person_id'))); }
+async function rdRequestUntag(photo_id, person_id) { sbCheck(await sb.rpc('request_untag', { pid: photo_id, person: person_id })); }
+async function rdAddAlbum(fid, title, description) { return sbCheck(await sb.from('albums').insert({ family_id: fid, title, description: description || '' }).select('id').single()).id; }
+async function rdDeleteAlbum(id) { rdNoRows(sbCheck(await sb.from('albums').delete().eq('id', id).select('id'))); }
+async function rdPhotoComment(fid, photo_id, body) { sbCheck(await sb.from('photo_comments').insert({ photo_id, family_id: fid, body })); }
+async function rdDeletePhotoComment(id) { rdNoRows(sbCheck(await sb.from('photo_comments').delete().eq('id', id).select('id'))); }
+async function rdReact(fid, photo_id, uid, emoji) {
+  if (!emoji) { sbCheck(await sb.from('photo_reactions').delete().eq('photo_id', photo_id).eq('user_id', uid)); return; }
+  sbCheck(await sb.from('photo_reactions').upsert({ photo_id, user_id: uid, family_id: fid, emoji }, { onConflict: 'photo_id,user_id' }));
+}

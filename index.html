@@ -442,6 +442,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 .mpanel .ppl small{color:var(--muted);font-size:12px}
 </style>
 <div id="vCal" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap cal" id="calIn"></div></div>
+<div id="vMem" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap mem" id="memIn"></div></div>
 <div id="vUs" class="view" hidden style="position:absolute;inset:0">
   <div class="wrap us" id="usIn"></div>
 </div>
@@ -451,6 +452,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
     <button data-v="vRel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3"/></svg>Related?</button>
     <button data-v="vMap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button>
     <button data-v="vCal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button data-v="vMem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories</button>
     <button data-v="vUs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>Family</button>
     <button data-v="vChat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
   </nav>
@@ -673,7 +675,7 @@ async function openTree(id){
   const done=()=>{if(gotP&&gotU){clearTimeout(timer);renderAll(first);first=false}};
   unsub.push(db.collection(`trees/${id}/people`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};P=n;gotP=true;done()},e=>{clearTimeout(timer);toast('Could not load the family.')}));
   unsub.push(db.collection(`trees/${id}/unions`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};U=n;gotU=true;done()},()=>{}));
-  show('vTree');startChat(id);calStart();
+  show('vTree');startChat(id);calStart();memStart();
 }
 $('#homeBtn').addEventListener('click',()=>{unsub.forEach(f=>f());unsub=[];stopChat();lsSet('ft.last','');showHome(false)});
 
@@ -884,10 +886,10 @@ function flash(id){const el=document.querySelector(`.pc[data-p="${CSS.escape(id)
 $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;renderTree()});
 
 /* ---------- views ---------- */
-function show(v){view=v;if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
+function show(v){view=v;if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
-function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();refreshSheet()}
+function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
 
 /* people list */
 let pf='all';
@@ -1132,7 +1134,7 @@ $('#places').addEventListener('click',e=>{const c=e.target.closest('[data-pl]');
 
 /* ---------- sheet ---------- */
 let sheetState=null,pendingOpen=null;
-function openSheet(html,state){$('#sheet').innerHTML=`<div class="sh-top"><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+html;$('#scrim').hidden=false;sheetState=state;$('#sheet').scrollTop=0}
+function openSheet(html,state){$('#sheet').classList.remove('wide');$('#sheet').innerHTML=`<div class="sh-top"><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`+html;$('#scrim').hidden=false;sheetState=state;$('#sheet').scrollTop=0}
 function closeSheet(){$('#scrim').hidden=true;sheetState=null}
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'||e.target.closest('[data-close]'))closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
@@ -1160,12 +1162,13 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
     ${kids.length?`<div class="fam-g"><div class="k">Children</div>${chipList(kids)}</div>`:''}
     ${sib.length?`<div class="fam-g"><div class="k">Brothers &amp; sisters</div>${chipList(sib)}</div>`:''}
     ${!ps.length&&!sp.length&&!kids.length&&!sib.length?'<p class="muted">No relatives linked yet.</p>':''}</div>`;
+  h+=profilePhotosHTML(id);
   const ed=canEditP(p),mgr=isManager(),mine=myPerson();
   h+=`<div class="acts"><button class="btn pri" data-act="tree">Show on tree</button>${mine&&mine.id!==id?'<button class="btn" data-act="rel">How are we related?</button>':''}${canChatWith(p)&&!phone?'<button class="btn" data-act="msg">Message</button>':''}${ed?'<button class="btn" data-act="edit">Edit</button>':''}</div>`;
   if(mgr)h+=`<div class="sec"><h3>Add a relative</h3><div class="acts" style="margin:6px 0 12px"><button class="btn" data-add="parent">+ Parent</button><button class="btn" data-add="partner">+ Partner</button><button class="btn" data-add="child">+ Child</button><button class="btn" data-add="sibling">+ Brother or sister</button></div></div>`;
   if(tree&&tree.selfEdit&&!p.claimedBy&&!mine&&!p.died)h+=`<div class="acts"><button class="btn ghost" data-act="claim">This is me — let me fill in my own details</button></div>`;
   if(p.claimedBy===me)h+=`<p class="muted" style="text-align:center;margin:14px 16px 0">This is your profile. You can edit it any time.</p>`;
-  openSheet(h,{kind:'profile',id});if(keepScroll)$('#sheet').scrollTop=sc;
+  openSheet(h,{kind:'profile',id});hydrate($('#sheet'));if(keepScroll)$('#sheet').scrollTop=sc;
   if(flip){const sh=$('#sheet');sh.classList.remove('flipin');void sh.offsetWidth;sh.classList.add('flipin');setTimeout(()=>sh.classList.remove('flipin'),400)}}
 function lightbox(p){const d=document.createElement('div');d.id='lb';d.innerHTML=`<div><img src="${photoSrc(p)}" alt="Photo of ${esc(name(p))}"><p>${esc(name(p))}</p></div>`;d.tabIndex=-1;d.addEventListener('click',()=>d.remove());document.addEventListener('keydown',function k(e){if(e.key==='Escape'){d.remove();document.removeEventListener('keydown',k)}});document.body.appendChild(d);d.focus()}
 $('#sheet').addEventListener('change',async e=>{if(e.target.id!=='camIn'||!sheetState)return;const f=e.target.files[0],id=sheetState.id;if(!f)return;
@@ -1574,7 +1577,8 @@ function sysNote(t,n){try{if(document.visibilityState==='visible'||!('Notificati
 function noteText(n){const who=n.actor_id?uidName(n.actor_id):'',t=`“${n.title}”`;
   return {event_new:`${who} ${T_('added an event')}: ${t}`,event_updated:`${who} ${T_('changed')} ${t}`,event_cancelled:`${t} ${T_('was cancelled')}`,event_deleted:`${t} ${T_('was deleted')}`,
     rsvp:`${who} · ${T_({going:'Going',maybe:'Maybe',no:'Not going'}[n.body]||n.body)} · ${t}`,comment:`${who} ${T_('commented on')} ${t}: ${n.body}`,
-    reminder:`⏰ ${T_('Reminder')}: ${t} · ${n.body===dkey(new Date())?T_('today'):T_('tomorrow')}`}[n.kind]||t}
+    reminder:`⏰ ${T_('Reminder')}: ${t} · ${n.body===dkey(new Date())?T_('today'):T_('tomorrow')}`,
+    photo_tag:`${who} ${T_('tagged you in a photo')}${n.title?': '+t:''}`,photo_comment:`${who} ${T_('commented on your photo')}${n.title?' '+t:''}: ${n.body}`,photo_untag:`${who} ${T_('asks to remove')} ${n.body} ${T_('from a photo')}${n.title?' '+t:''}`}[n.kind]||t}
 /* ---------- calendar page ---------- */
 function catChip(c){const k=CATS[c]||CATS.other;return `<span class="cchip" style="--c:${k[2]}">${k[0]} ${esc(T_(k[1]))}</span>`}
 function itemRow(it,showDate){if(it.bday){const p=it.bday;return `<div class="evwrap"><button class="evrow" data-bd="${esc(p.id)}"><span class="evic" style="--c:${CATS.birthday[2]}">${phHTML(p)}</span><span class="evtx"><b>🎂 ${esc(name(p))}</b><small>${showDate?esc(fmtD(it.d,{weekday:'short',day:'numeric',month:'short'}))+' · ':''}${esc(T_('Turns'))} ${it.age}${esc(T_('·yrs'))}</small></span></button><button class="evdel" data-bdhide="${esc(p.id)}" aria-label="${esc(T_('Remove from calendar'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>${esc(T_('Remove?'))}</span></button></div>`}
@@ -1653,7 +1657,7 @@ $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return
   if(st.kind==='evedit'){const c=e.target.closest('[data-cat]');if(c){$('#evCat').value=c.dataset.cat;document.querySelectorAll('#evCats [data-cat]').forEach(b=>b.classList.toggle('on',b===c));return}
     if(e.target.closest('#evCoverRm')){$('#evCoverV').value='';$('#evCoverP').innerHTML='';return}
     if(e.target.closest('#evAllDay')){const on=$('#evAllDay').checked;$('#evTimes').hidden=on}return}
-  if(st.kind==='notes'){const n=e.target.closest('[data-note]');if(n){const x=NOTES.find(y=>y.id==n.dataset.note);if(x&&x.event_id&&evById(x.event_id)){if(view!=='vCal')show('vCal');openEvent(x.event_id,x.kind==='reminder'?x.body:null)}else toast(T_('This event was deleted.'));return}
+  if(st.kind==='notes'){const n=e.target.closest('[data-note]');if(n){const x=NOTES.find(y=>y.id==n.dataset.note);if(x&&x.photo_id){if(phById(x.photo_id)){show('vMem');openPhoto(x.photo_id)}else toast(T_('This photo was deleted.'));return}if(x&&x.event_id&&evById(x.event_id)){if(view!=='vCal')show('vCal');openEvent(x.event_id,x.kind==='reminder'?x.body:null)}else toast(T_('This event was deleted.'));return}
     if(e.target.closest('#notePerm')){try{const p=await Notification.requestPermission();toast(p==='granted'?T_('Alerts are on for this device'):T_('Alerts are off. You can change this in your browser settings.'))}catch(err){toast(T_('This browser can’t show alerts.'))}openNotes()}}});
 $('#sheet').addEventListener('change',async e=>{if(e.target.id!=='evCoverIn')return;const f=e.target.files[0];if(!f)return;try{const d=await coverShrink(f);$('#evCoverV').value=d;$('#evCoverP').innerHTML=`<img src="${d}" alt=""><button type="button" class="ib sm" id="evCoverRm" aria-label="Remove photo">✕</button>`}catch(err){toast('That photo could not be read. Try a JPEG or PNG.')}});
 function coverShrink(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const W=1200,H=630,r=Math.max(W/img.width,H/img.height),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const w=img.width*r,h=img.height*r;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.82))};img.onerror=no;img.src=url})}
@@ -1684,13 +1688,197 @@ async function saveEv(){if(evSaving)return;const st=sheetState;const g=s=>$(s).v
   catch(err){$('#evErr').textContent=T_('Couldn’t save. Check your connection and try again.');$('#evSave').disabled=false;$('#evSave').textContent=T_(st.id?'Save changes':'Create event')}
   finally{evSaving=false}}
 /* ---------- notifications ---------- */
-async function openNotes(){const icon={event_new:'📅',event_updated:'✏️',event_cancelled:'🚫',event_deleted:'🗑️',rsvp:'🙋',comment:'💬',reminder:'⏰'};
+async function openNotes(){const icon={event_new:'📅',event_updated:'✏️',event_cancelled:'🚫',event_deleted:'🗑️',rsvp:'🙋',comment:'💬',reminder:'⏰',photo_tag:'🖼️',photo_comment:'💬',photo_untag:'🏷️'};
   const perm='Notification' in window?Notification.permission:'unsupported';
   openSheet(`<div style="padding:0 16px"><h2 style="font-size:26px">${esc(T_('Notifications'))}</h2>
   ${perm==='default'?`<button class="btn ghost" id="notePerm" style="margin:8px 0">🔔 ${esc(T_('Also show alerts on this device'))}</button>`:''}
   <div class="notes">${NOTES.map(n=>`<button class="note${n.read_at?'':' new'}" data-note="${n.id}"><span class="ni">${icon[n.kind]||'🔔'}</span><span><b data-noi18n>${esc(noteText(n))}</b><small>${esc(new Date(n.created_at).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span></button>`).join('')||`<p class="muted">${esc(T_('Nothing new. When someone adds an event, answers or comments, you’ll see it here.'))}</p>`}</div></div>`,{kind:'notes'});
   if(NOTES.some(n=>!n.read_at)){try{await rdReadNotes(tid);const t=new Date().toISOString();NOTES.forEach(n=>{n.read_at=n.read_at||t});bellBadge()}catch(e){}}}
 $('#bellBtn').addEventListener('click',()=>{if(tree)openNotes()});
+
+/* ---------- family memories: shared photos, albums, tags ---------- */
+let MEM={albums:[],photos:[],tags:[],comments:[],reactions:[]},memReady=false,memMissing=false,memAlbum='all',memQ='',memSort='new',memPerson=null,memList=[],SURL={},TE=[],muFiles=[],phAsk=false;
+const REACTS=['❤️','😍','😂','🥲','👏'],ALB_IDEAS=['Family reunions','Weddings','Childhood memories','Holidays','Christmas','Old family photos','Grandparents'];
+const ICO={pic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>',
+  srch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg>',
+  l:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>',r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 5l7 7-7 7"/></svg>'};
+async function memLoad(){if(!tid)return;const f=tid;try{const m=await rdMem(f);if(f!==tid)return;MEM=m;memMissing=false}catch(e){if(f!==tid)return;memMissing=true}memReady=true;
+  if(view==='vMem')renderMem();const st=sheetState;if(st){if(st.kind==='photo')openPhoto(st.id,true);else if(st.kind==='profile'&&P[st.id])openProfile(st.id,true)}memHash()}
+function memStart(){MEM={albums:[],photos:[],tags:[],comments:[],reactions:[]};memReady=false;memMissing=false;memAlbum='all';memPerson=null;memQ='';memLoad();unsub.push(rdLiveMem(tid,memLoad))}
+function memHash(){const m=location.hash.match(/^#photo=([0-9a-f-]{36})$/);if(!m||!memReady)return;history.replaceState(null,'',location.pathname+location.search);if(MEM.photos.some(p=>p.id===m[1])){show('vMem');openPhoto(m[1])}else toast(T_('This photo was deleted.'))}
+window.addEventListener('hashchange',memHash);
+/* private images: fill in short-lived links */
+function mimg(path,cls,alt,ph){const s=SURL[path],f=ph&&SURL[ph];return `<img class="${cls||''}" data-mp="${esc(path)}" alt="${esc(alt||'')}"${s?` src="${esc(s.u)}"`:f?` src="${esc(f.u)}"`:''} loading="lazy" decoding="async">`}
+async function hydrate(root){root=root||document;const els=[...root.querySelectorAll('img[data-mp]')];if(!els.length)return;const now=Date.now();
+  const need=[...new Set(els.map(e=>e.dataset.mp).filter(p=>!SURL[p]||SURL[p].exp<now))];
+  if(need.length){try{const r=await rdSigned(need);for(const p in r)SURL[p]={u:r[p],exp:now+50*60e3}}catch(e){}}
+  els.forEach(e=>{const s=SURL[e.dataset.mp];if(s&&e.getAttribute('src')!==s.u){e.onload=()=>e.classList.add('in');e.src=s.u}})}
+/* helpers */
+const phById=id=>MEM.photos.find(p=>p.id===id),albById=id=>MEM.albums.find(a=>a.id===id);
+function tagsOf(pid){return MEM.tags.filter(t=>t.photo_id===pid&&P[t.person_id]).map(t=>t.person_id)}
+function photosOf(person){const s=new Set(MEM.tags.filter(t=>t.person_id===person).map(t=>t.photo_id));return MEM.photos.filter(p=>s.has(p.id))}
+function canManagePh(ph){return !!ph&&(ph.created_by===me||isManager())}
+function phTaken(ph){if(!ph.taken_on)return '';const d=dparse(ph.taken_on);return ph.taken_precision==='year'?String(d.getFullYear()):ph.taken_precision==='month'?fmtD(d,{month:'long',year:'numeric'}):fmtD(d,{day:'numeric',month:'long',year:'numeric'})}
+function phAdded(ph){return new Date(ph.created_at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})}
+function phTitle(ph){return ph.title||T_('Family photo')}
+function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?`${b.y} – ${d&&d.y?d.y:''}`:`${T_('born')} ${b.y}`):''}
+function memFiltered(){let l=MEM.photos.slice();
+  if(memAlbum!=='all')l=l.filter(p=>p.album_id===memAlbum);
+  if(memPerson){const s=new Set(photosOf(memPerson).map(p=>p.id));l=l.filter(p=>s.has(p.id))}
+  const q=norm(memQ).trim();if(q){const words=q.split(/\s+/);l=l.filter(p=>{const a=albById(p.album_id);const hay=norm([p.title,p.caption,a&&a.title,uidName(p.created_by),p.taken_on,...tagsOf(p.id).map(i=>name(P[i]))].join(' '));return words.every(w=>hay.includes(w))})}
+  if(memSort==='old')l.sort((a,b)=>(a.taken_on||'9999').localeCompare(b.taken_on||'9999')||a.created_at.localeCompare(b.created_at));
+  return l}
+/* gallery page */
+function renderMem(){const box=$('#memIn');if(!box||!tree)return;
+  if(memMissing){box.innerHTML=`<p class="panel">${esc(T_('The photo gallery is being set up. Try again in a moment.'))}</p>`;return}
+  const n=MEM.photos.length,alb=memAlbum!=='all'&&albById(memAlbum);if(memAlbum!=='all'&&!alb)memAlbum='all';
+  let h=`<div class="memhd"><div><p class="kick">${esc(T_('Family memories'))}</p><h2>${esc(T_('Our photos'))}</h2><p class="muted">${n?esc(`${n} ${T_(n===1?'photo':'photos')} · ${MEM.albums.length} ${T_(MEM.albums.length===1?'album':'albums')}`):esc(T_('Share old and new photos with the whole family.'))}</p></div>
+  <button class="btn pri big" id="memAdd">${ICO.up}<span>${esc(T_('Add photos'))}</span></button></div>`;
+  if(n){h+=`<label class="memsearch">${ICO.srch}<input id="memQ" type="search" value="${esc(memQ)}" placeholder="${esc(T_('Search a name, a place, a year…'))}" aria-label="${esc(T_('Search photos'))}" autocomplete="off"></label>`}
+  h+=`<div class="albrow" role="tablist" aria-label="${esc(T_('Albums'))}"><button class="alb${memAlbum==='all'?' on':''}" data-alb="all">${esc(T_('All photos'))} <small>${n}</small></button>${MEM.albums.map(a=>`<button class="alb${memAlbum===a.id?' on':''}" data-alb="${a.id}"><span data-noi18n>${esc(a.title)}</span> <small>${MEM.photos.filter(p=>p.album_id===a.id).length}</small></button>`).join('')}<button class="alb add" id="albNew">+ ${esc(T_('New album'))}</button></div>`;
+  if(alb){const mine=alb.created_by===me||isManager();h+=`<div class="albhd"><div><h3 data-noi18n>${esc(alb.title)}</h3>${alb.description?`<p class="muted" data-noi18n>${esc(alb.description)}</p>`:''}<small class="muted">${esc(T_('Made by'))} ${esc(uidName(alb.created_by))}</small></div><div class="acts"><button class="btn sm" data-memaddalb="${alb.id}">+ ${esc(T_('Add photos here'))}</button>${mine?`<button class="btn ghost sm" id="albDel">${esc(T_('Delete album'))}</button>`:''}</div></div>`}
+  if(memPerson&&P[memPerson])h+=`<div class="pfilter">${phHTML(P[memPerson])}<span>${esc(T_('Photos of'))} <b>${esc(name(P[memPerson]))}</b></span><button class="ib sm" id="pfX" aria-label="${esc(T_('Show everyone'))}">✕</button></div>`;
+  if(n)h+=`<div class="cseg msort"><button data-msort="new" class="${memSort==='new'?'on':''}">${esc(T_('Newest added'))}</button><button data-msort="old" class="${memSort==='old'?'on':''}">${esc(T_('Oldest memories'))}</button></div>`;
+  h+=`<div id="memGrid"></div>`;box.innerHTML=h;renderMemGrid()}
+function renderMemGrid(){const g=$('#memGrid');if(!g)return;memList=memFiltered();
+  if(!memReady){g.innerHTML=`<p class="muted" style="text-align:center;padding:30px">${esc(T_('Loading photos…'))}</p>`;return}
+  if(!MEM.photos.length){g.innerHTML=`<div class="memempty"><div class="frames"><span></span><span></span><span></span></div><h3>${esc(T_('No photos yet'))}</h3><p>${esc(T_('Old photos from a drawer, a wedding, last Christmas… Add them here and say who is in them. The whole family will see them, and only the family.'))}</p><button class="btn pri big" data-memup="1">${ICO.up}<span>${esc(T_('Add the first photos'))}</span></button></div>`;return}
+  if(!memList.length){g.innerHTML=`<div class="memempty sm"><h3>${esc(T_('No photos found'))}</h3><p>${esc(memAlbum!=='all'&&!memQ&&!memPerson?T_('This album is empty for now.'):T_('Try another name or word.'))}</p>${memAlbum!=='all'&&!memQ?`<button class="btn pri" data-memaddalb="${memAlbum}">+ ${esc(T_('Add photos here'))}</button>`:''}</div>`;return}
+  g.innerHTML=`<div class="mgrid2">${memList.map((ph,i)=>{const tg=tagsOf(ph.id);return `<button class="mph" data-ph="${ph.id}" style="--i:${Math.min(i,20)}" aria-label="${esc(phTitle(ph))}">${mimg(ph.thumb_path,'',phTitle(ph))}
+    <span class="mcap"><b data-noi18n>${esc(phTitle(ph))}</b><small>${esc(uidName(ph.created_by))} · ${esc(phAdded(ph))}</small></span>
+    ${tg.length?`<span class="mfaces" aria-label="${tg.length} ${esc(T_('people'))}">${tg.slice(0,3).map(id=>phHTML(P[id])).join('')}${tg.length>3?`<i>+${tg.length-3}</i>`:''}</span>`:''}</button>`}).join('')}</div>`;hydrate(g)}
+$('#memIn').addEventListener('input',e=>{if(e.target.id==='memQ'){memQ=e.target.value;renderMemGrid()}});
+$('#memIn').addEventListener('click',async e=>{const t=e.target;
+  const ph=t.closest('[data-ph]');if(ph){openPhoto(ph.dataset.ph);return}
+  if(t.closest('#memAdd')||t.closest('[data-memup]')){openMemUp(memAlbum!=='all'?memAlbum:'');return}
+  const ma=t.closest('[data-memaddalb]');if(ma){openMemUp(ma.dataset.memaddalb);return}
+  const a=t.closest('[data-alb]');if(a){memAlbum=a.dataset.alb;renderMem();return}
+  if(t.closest('#albNew')){openAlbNew();return}
+  if(t.closest('#pfX')){memPerson=null;renderMem();return}
+  const s=t.closest('[data-msort]');if(s){memSort=s.dataset.msort;renderMem();return}
+  const d=t.closest('#albDel');if(d){if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=T_('Tap again: photos stay, album goes');return}
+    try{await rdDeleteAlbum(memAlbum);memAlbum='all';toast(T_('Album deleted. The photos are still in the gallery.'));await memLoad()}catch(err){writeErr(err)}}});
+/* new album */
+function openAlbNew(after){openSheet(`<form class="pad" id="albForm"><h2>${esc(T_('New album'))}</h2><p class="muted">${esc(T_('Give it a simple name. Everyone in the family can add photos to it.'))}</p>
+  <label class="fl">${esc(T_('Album name'))}<input id="albT" maxlength="80" required autocomplete="off" placeholder="${esc(T_('e.g. Summers in Italy'))}"></label>
+  <div class="ideas">${ALB_IDEAS.filter(x=>!MEM.albums.some(a=>norm(a.title)===norm(T_(x)))).map(x=>`<button type="button" class="chip" data-idea="${esc(T_(x))}">${esc(T_(x))}</button>`).join('')}</div>
+  <label class="fl">${esc(T_('A few words (optional)'))}<textarea id="albD" maxlength="500" rows="2"></textarea></label>
+  <button class="btn pri big wide">${esc(T_('Create album'))}</button></form>`,{kind:'albnew',after:after||null});setTimeout(()=>$('#albT')?.focus(),60)}
+async function makeAlbum(title,desc){const t=title.trim().slice(0,80);const ex=MEM.albums.find(a=>norm(a.title).trim()===norm(t));if(ex)return ex.id;const id=await rdAddAlbum(tid,t,desc);MEM.albums.push({id,title:t,description:desc||'',created_by:me,family_id:tid});return id}
+/* tag picker (used when adding and when editing) */
+function tagBoxHTML(){return `<div class="tagbox"><div class="tagsel" id="teSel" aria-live="polite"></div><label class="memsearch sm">${ICO.srch}<input id="teQ" type="search" autocomplete="off" placeholder="${esc(T_('Type a name to tag someone'))}" aria-label="${esc(T_('Find a relative to tag'))}"></label><div class="taghits" id="teHits"></div></div>`}
+function teRender(){const s=$('#teSel');if(!s)return;s.innerHTML=TE.length?TE.filter(id=>P[id]).map(id=>`<span class="tchip">${phHTML(P[id])}<span>${esc(name(P[id]))}</span><button type="button" data-term="${esc(id)}" aria-label="${esc(T_('Remove'))} ${esc(name(P[id]))}">✕</button></span>`).join(''):`<p class="muted sm">${esc(T_('Nobody tagged yet.'))}</p>`;
+  const q=norm($('#teQ').value).trim(),h=$('#teHits');if(!q){h.innerHTML='';return}
+  const words=q.split(/\s+/),hits=Object.entries(P).filter(([id,p])=>!TE.includes(id)&&words.every(w=>norm(name(p)+' '+(p.nick||'')).includes(w))).sort((a,b)=>name(a[1]).localeCompare(name(b[1]))).slice(0,8);
+  h.innerHTML=hits.length?hits.map(([id,p])=>`<button type="button" class="thit" data-teadd="${esc(id)}">${phHTML(p)}<span><b>${esc(name(p))}</b><small>${esc(personYears(p))}</small></span><i>+</i></button>`).join(''):`<p class="muted sm">${esc(T_('Nobody with that name in the family tree.'))}</p>`}
+function teClick(e){const a=e.target.closest('[data-teadd]');if(a){TE.push(a.dataset.teadd);$('#teQ').value='';teRender();$('#teQ').focus();return true}
+  const r=e.target.closest('[data-term]');if(r){TE=TE.filter(x=>x!==r.dataset.term);teRender();return true}return false}
+/* add photos */
+function albOptions(sel){return `<option value="">${esc(T_('No album'))}</option>${MEM.albums.map(a=>`<option value="${a.id}"${a.id===sel?' selected':''}>${esc(a.title)}</option>`).join('')}<option value="__new">+ ${esc(T_('New album…'))}</option>`}
+function dateFields(ph){const y=ph&&ph.taken_on?ph.taken_on.slice(0,4):'',full=ph&&ph.taken_on&&ph.taken_precision==='day'?ph.taken_on:'';const today=dkey(new Date());
+  return `<div class="fl"><span>${esc(T_('When was it taken?'))} <small class="muted">${esc(T_('(if you know)'))}</small></span><div class="daterow"><input type="date" id="muDate" max="${today}" value="${full}" aria-label="${esc(T_('Exact date'))}"><span class="muted">${esc(T_('or only the year'))}</span><input id="muYear" inputmode="numeric" maxlength="4" placeholder="1985" value="${full?'':y}" aria-label="${esc(T_('Year'))}"></div></div>`}
+function readDate(){const d=$('#muDate').value,y=$('#muYear').value.trim();if(d)return{taken_on:d,taken_precision:'day'};if(/^\d{4}$/.test(y)&&+y>1800&&+y<=new Date().getFullYear())return{taken_on:`${y}-01-01`,taken_precision:'year'};if(y)throw new Error('year');return{taken_on:null,taken_precision:'day'}}
+function openMemUp(albumId,tagIds){TE=(tagIds||[]).slice();muFiles=[];
+  openSheet(`<form class="pad memup" id="muForm"><h2>${esc(T_('Add photos'))}</h2><ol class="steps"><li>${esc(T_('Choose photos'))}</li><li>${esc(T_('Say who is in them'))}</li><li>${esc(T_('Share with the family'))}</li></ol>
+  <label class="pickbig" id="muPick"><input type="file" accept="image/*" multiple id="muFiles" hidden>${ICO.pic}<b>${esc(T_('Choose photos'))}</b><small>${esc(T_('You can pick several at once'))}</small></label>
+  <div class="mupre" id="muPre"></div>
+  <label class="fl">${esc(T_('Title'))}<input id="muTitle" maxlength="120" autocomplete="off" placeholder="${esc(T_('e.g. Christmas at Nonna’s'))}"></label>
+  <label class="fl">${esc(T_('Description'))} <small class="muted">${esc(T_('(optional)'))}</small><textarea id="muCap" maxlength="2000" rows="2" placeholder="${esc(T_('A story, a place, who took it…'))}"></textarea></label>
+  <label class="fl">${esc(T_('Album'))}<select id="muAlb">${albOptions(albumId)}</select></label><input id="muNewAlb" class="fl" hidden maxlength="80" placeholder="${esc(T_('Name of the new album'))}">
+  ${dateFields()}
+  <h3 class="kick">${esc(T_('Who is in the photo?'))}</h3>${tagBoxHTML()}
+  <label class="chk"><input type="checkbox" id="muDl" checked> ${esc(T_('Family can download it'))}</label>
+  <button class="btn pri big wide" id="muGo">${esc(T_('Share with the family'))}</button><p class="muted" id="muProg" aria-live="polite"></p></form>`,{kind:'memup'});teRender()}
+function resizeImg(file,max,q){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);c.toBlob(b=>b?ok({blob:b,w,h}):no(new Error('image')),'image/jpeg',q)};img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('image'))};img.src=url})}
+function muPreview(){const p=$('#muPre');if(!p)return;p.innerHTML=muFiles.map((f,i)=>`<span class="pv"><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-murm="${i}" aria-label="${esc(T_('Remove'))}">✕</button></span>`).join('');
+  $('#muPick').classList.toggle('has',!!muFiles.length);$('#muPick b').textContent=muFiles.length?`${muFiles.length} ${T_(muFiles.length===1?'photo chosen':'photos chosen')} · ${T_('add more')}`:T_('Choose photos')}
+async function memUpload(){if(!muFiles.length){toast(T_('Choose at least one photo first.'));$('#muPick').classList.add('shake');setTimeout(()=>$('#muPick')?.classList.remove('shake'),500);return}
+  let dt;try{dt=readDate()}catch(e){toast(T_('The year should look like 1985.'));$('#muYear').focus();return}
+  const go=$('#muGo'),pr=$('#muProg');go.disabled=true;
+  try{let album_id=$('#muAlb').value||null;if(album_id==='__new'){const t=$('#muNewAlb').value.trim();album_id=t?await makeAlbum(t,''):null}
+    const meta={title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked},tags=TE.slice();let done=0;
+    for(const f of muFiles){pr.textContent=`${T_('Uploading')} ${done+1} / ${muFiles.length}…`;const [full,th]=await Promise.all([resizeImg(f,2048,.86),resizeImg(f,520,.8)]);await rdAddPhoto(tid,meta,full,th,tags);done++}
+    closeSheet();toast(tags.length?T_('Shared! The people you tagged were told.'):T_('Shared with the family!'));if(album_id)memAlbum=album_id;show('vMem');await memLoad()}
+  catch(err){go.disabled=false;pr.textContent='';if(err&&err.message==='image')toast(T_('One of the photos could not be read. Try a JPG or PNG.'));else writeErr(err)}}
+/* one photo */
+function reactCounts(pid){const r=MEM.reactions.filter(x=>x.photo_id===pid);return{all:r,mine:(r.find(x=>x.user_id===me)||{}).emoji}}
+function openPhoto(id,keep){const ph=phById(id);if(!ph){if(sheetState&&sheetState.kind==='photo')closeSheet();toast(T_('This photo was deleted.'));return}
+  if(!keep)phAsk=false;const st=$('#sheet').scrollTop,draft=keep&&$('#pcIn')?$('#pcIn').value:'';
+  const list=memList.some(p=>p.id===id)?memList:MEM.photos,i=list.findIndex(p=>p.id===id),tg=tagsOf(id),cm=MEM.comments.filter(c=>c.photo_id===id),rc=reactCounts(id),mng=canManagePh(ph),mine=myPerson(),a=albById(ph.album_id);
+  const meTagged=mine&&tg.includes(mine.id);
+  let h=`<div class="phv"><div class="phstage">${mimg(ph.path,'phfull',phTitle(ph),ph.thumb_path)}
+    ${i>0?`<button class="phnav l" data-phgo="${list[i-1].id}" aria-label="${esc(T_('Previous photo'))}">${ICO.l}</button>`:''}${i>=0&&i<list.length-1?`<button class="phnav r" data-phgo="${list[i+1].id}" aria-label="${esc(T_('Next photo'))}">${ICO.r}</button>`:''}
+    ${list.length>1&&i>=0?`<span class="phcount">${i+1} / ${list.length}</span>`:''}</div>
+  <div class="pad"><h2 class="evt" data-noi18n>${esc(phTitle(ph))}</h2>${ph.caption?`<p class="evdesc" data-noi18n>${esc(ph.caption)}</p>`:''}
+  <div class="evmeta"><p><span>${esc(T_('Shared by'))}</span>${esc(uidName(ph.created_by))} · ${esc(phAdded(ph))}</p><p><span>${esc(T_('Taken'))}</span>${esc(phTaken(ph)||T_('Date not known'))}</p>${a?`<p><span>${esc(T_('Album'))}</span><button class="linkbtn" data-phalb="${a.id}" data-noi18n>${esc(a.title)}</button></p>`:''}</div>
+  <div class="reacts" role="group" aria-label="${esc(T_('React'))}">${REACTS.map(r=>{const c=rc.all.filter(x=>x.emoji===r).length;return `<button data-react="${r}" class="${rc.mine===r?'on':''}" aria-pressed="${rc.mine===r}"><span>${r}</span>${c?`<b>${c}</b>`:''}</button>`}).join('')}</div>
+  <h3 class="kick">${esc(T_('In this photo'))}</h3>
+  ${phAsk?`<p class="askhint">${esc(T_('Tap the person who should be removed. We will ask the person who shared the photo.'))}</p>`:''}
+  ${tg.length?`<div class="chips">${tg.map(pid=>`<button class="chip${phAsk?' ask':''}" ${phAsk?`data-askrm="${esc(pid)}"`:`data-p="${esc(pid)}"`}>${phHTML(P[pid])}${esc(name(P[pid]))}</button>`).join('')}</div>`:`<p class="muted">${esc(T_('Nobody tagged yet.'))}</p>`}
+  <div class="acts phacts">${mng?`<button class="btn" data-pa="edit">${ICO.ppl}<span>${esc(T_('Tag people & edit'))}</span></button>`:''}${meTagged?`<button class="btn ghost" data-pa="untagme">${esc(T_('Remove me from this photo'))}</button>`:''}${!mng&&tg.length&&!meTagged?`<button class="btn ghost" data-pa="ask">${esc(phAsk?T_('Cancel'):T_('Ask to remove a tag'))}</button>`:''}${ph.allow_download||mng?`<button class="btn" data-pa="dl">${ICO.dl}<span>${esc(T_('Download'))}</span></button>`:''}</div>
+  <h3 class="kick">${esc(T_('Comments'))}</h3><div class="cms">${cm.map(c=>`<div class="cm">${uidPh(c.author_id)}<div><b>${esc(uidName(c.author_id))}</b> <small>${esc(new Date(c.created_at).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small><p data-noi18n>${esc(c.body)}</p></div>${c.author_id===me||isManager()?`<button class="ib sm" data-pcdel="${c.id}" aria-label="${esc(T_('Delete comment'))}">✕</button>`:''}</div>`).join('')||`<p class="muted">${esc(T_('No comments yet. Share a memory about this photo!'))}</p>`}</div>
+  <form class="cmf" id="pcForm"><input id="pcIn" maxlength="2000" placeholder="${esc(T_('Write a comment'))}" autocomplete="off" aria-label="${esc(T_('Write a comment'))}"><button class="btn pri">${esc(T_('Send'))}</button></form>
+  ${mng?`<div class="acts" style="margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px"><button class="btn ghost danger" data-pa="del">${esc(T_('Delete photo'))}</button></div>`:''}</div></div>`;
+  openSheet(h,{kind:'photo',id});$('#sheet').classList.add('wide');if(keep){$('#sheet').scrollTop=st;if(draft)$('#pcIn').value=draft}hydrate($('#sheet'))}
+function openPhEdit(id){const ph=phById(id);if(!ph)return;TE=tagsOf(id);
+  openSheet(`<form class="pad memup" id="peForm"><h2>${esc(T_('Edit photo'))}</h2><div class="peimg">${mimg(ph.thumb_path,'',phTitle(ph))}</div>
+  <h3 class="kick">${esc(T_('Who is in the photo?'))}</h3>${tagBoxHTML()}
+  <label class="fl">${esc(T_('Title'))}<input id="muTitle" maxlength="120" value="${esc(ph.title)}"></label>
+  <label class="fl">${esc(T_('Description'))}<textarea id="muCap" maxlength="2000" rows="3">${esc(ph.caption)}</textarea></label>
+  <label class="fl">${esc(T_('Album'))}<select id="muAlb">${albOptions(ph.album_id)}</select></label><input id="muNewAlb" class="fl" hidden maxlength="80" placeholder="${esc(T_('Name of the new album'))}">
+  ${dateFields(ph)}<label class="chk"><input type="checkbox" id="muDl"${ph.allow_download?' checked':''}> ${esc(T_('Family can download it'))}</label>
+  <button class="btn pri big wide" id="peGo">${esc(T_('Save'))}</button></form>`,{kind:'phedit',id});teRender();hydrate($('#sheet'))}
+async function savePhEdit(id){const ph=phById(id);if(!ph)return;let dt;try{dt=readDate()}catch(e){toast(T_('The year should look like 1985.'));return}
+  const b=$('#peGo');b.disabled=true;
+  try{let album_id=$('#muAlb').value||null;if(album_id==='__new'){const t=$('#muNewAlb').value.trim();album_id=t?await makeAlbum(t,''):null}
+    await rdUpdatePhoto(id,{title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked});
+    const old=tagsOf(id),add=TE.filter(x=>!old.includes(x)),rm=old.filter(x=>!TE.includes(x));await rdTag(tid,id,add);for(const x of rm)await rdUntag(id,x);
+    toast(add.length?T_('Saved. New people tagged were told.'):T_('Saved'));await memLoad();openPhoto(id)}catch(err){b.disabled=false;writeErr(err)}}
+async function phDownload(ph){try{const fn=(ph.title||'radici-photo').replace(/[^\p{L}\p{N} _-]+/gu,'').trim().slice(0,60)||'radici-photo';const u=await rdDownloadUrl(ph.path,fn+'.jpg');const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(err){writeErr(err)}}
+/* sheet events for memories */
+$('#sheet').addEventListener('change',e=>{const st=sheetState;if(!st||(st.kind!=='memup'&&st.kind!=='phedit'))return;
+  if(e.target.id==='muFiles'){const f=[...e.target.files].filter(x=>/^image\//.test(x.type)||/\.(jpe?g|png|webp|heic)$/i.test(x.name));muFiles=muFiles.concat(f).slice(0,30);e.target.value='';muPreview();if(f.length&&!$('#muTitle').value)$('#muTitle').focus()}
+  if(e.target.id==='muAlb'){const n=$('#muNewAlb');n.hidden=e.target.value!=='__new';if(!n.hidden)n.focus()}
+  if(e.target.id==='muDate'&&e.target.value)$('#muYear').value=''});
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='teQ')teRender();if(e.target.id==='muYear'&&e.target.value)$('#muDate').value=''});
+$('#sheet').addEventListener('keydown',e=>{if(e.target.id==='teQ'&&e.key==='Enter'){e.preventDefault();const f=$('#teHits [data-teadd]');if(f)f.click()}});
+$('#sheet').addEventListener('submit',async e=>{const st=sheetState;if(!st)return;
+  if(e.target.id==='muForm'){e.preventDefault();memUpload()}
+  if(e.target.id==='peForm'){e.preventDefault();savePhEdit(st.id)}
+  if(e.target.id==='albForm'){e.preventDefault();const t=$('#albT').value.trim();if(!t)return;try{const id=await makeAlbum(t,$('#albD').value.trim());closeSheet();memAlbum=id;show('vMem');toast(T_('Album created'));await memLoad()}catch(err){writeErr(err)}}
+  if(e.target.id==='pcForm'){e.preventDefault();const v=$('#pcIn').value.trim();if(!v)return;$('#pcIn').value='';try{await rdPhotoComment(tid,st.id,v);await memLoad()}catch(err){$('#pcIn').value=v;writeErr(err)}}});
+$('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return;const t=e.target;
+  if(st.kind==='profile'){const p=t.closest('[data-ph]');if(p){openPhoto(p.dataset.ph);return}const o=t.closest('[data-memof]');if(o){closeSheet();memPerson=o.dataset.memof;memAlbum='all';memQ='';show('vMem');return}const a=t.closest('[data-memadd]');if(a){openMemUp('',[a.dataset.memadd]);return}return}
+  if(st.kind==='albnew'){const i=t.closest('[data-idea]');if(i){$('#albT').value=i.dataset.idea;$('#albT').focus()}return}
+  if(st.kind==='memup'||st.kind==='phedit'){if(teClick(e))return;const r=t.closest('[data-murm]');if(r){muFiles.splice(+r.dataset.murm,1);muPreview()}return}
+  if(st.kind!=='photo')return;const ph=phById(st.id);if(!ph)return;
+  const go=t.closest('[data-phgo]');if(go){openPhoto(go.dataset.phgo);return}
+  if(t.closest('.phfull')){photoBig(ph);return}
+  const c=t.closest('.chip[data-p]');if(c){openProfile(c.dataset.p);return}
+  const al=t.closest('[data-phalb]');if(al){closeSheet();memAlbum=al.dataset.phalb;memPerson=null;memQ='';show('vMem');return}
+  const rx=t.closest('[data-react]');if(rx){const cur=reactCounts(ph.id).mine,nx=cur===rx.dataset.react?null:rx.dataset.react;MEM.reactions=MEM.reactions.filter(x=>!(x.photo_id===ph.id&&x.user_id===me));if(nx)MEM.reactions.push({photo_id:ph.id,user_id:me,emoji:nx});openPhoto(ph.id,true);try{await rdReact(tid,ph.id,me,nx)}catch(err){writeErr(err)}memLoad();return}
+  const ar=t.closest('[data-askrm]');if(ar){try{await rdRequestUntag(ph.id,ar.dataset.askrm);phAsk=false;toast(T_('Thanks. We asked the person who shared it.'));openPhoto(ph.id,true)}catch(err){writeErr(err)}return}
+  const cd=t.closest('[data-pcdel]');if(cd){try{await rdDeletePhotoComment(+cd.dataset.pcdel);await memLoad()}catch(err){writeErr(err)}return}
+  const a=t.closest('[data-pa]');if(!a)return;const k=a.dataset.pa;
+  if(k==='edit')openPhEdit(ph.id);
+  if(k==='dl')phDownload(ph);
+  if(k==='ask'){phAsk=!phAsk;openPhoto(ph.id,true)}
+  if(k==='untagme'){const m=myPerson();try{await rdUntag(ph.id,m.id);toast(T_('You were removed from this photo.'));await memLoad()}catch(err){writeErr(err)}}
+  if(k==='del'){if(a.dataset.sure!=='1'){a.dataset.sure='1';a.textContent=T_('Tap again to delete for everyone');return}
+    try{await rdDeletePhoto(ph);closeSheet();toast(T_('Photo deleted'));await memLoad()}catch(err){writeErr(err)}}});
+document.addEventListener('keydown',e=>{if(!sheetState||sheetState.kind!=='photo'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const b=$(`.phnav.${e.key==='ArrowLeft'?'l':'r'}`);if(b){e.preventDefault();b.click()}}});
+function photoBig(ph){const s=SURL[ph.path];if(!s)return;const d=document.createElement('div');d.id='lb';d.innerHTML=`<div><img src="${esc(s.u)}" alt="${esc(phTitle(ph))}"><p data-noi18n>${esc(phTitle(ph))}</p></div>`;d.tabIndex=-1;d.addEventListener('click',()=>d.remove());document.addEventListener('keydown',function k(e){if(e.key==='Escape'){d.remove();document.removeEventListener('keydown',k)}});document.body.appendChild(d);d.focus()}
+/* swipe between photos */
+{let sx=null,sy=0;$('#sheet').addEventListener('touchstart',e=>{if(sheetState&&sheetState.kind==='photo'&&e.target.closest('.phstage')){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else sx=null},{passive:true});
+ $('#sheet').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const b=$(`.phnav.${dx>0?'l':'r'}`);if(b)b.click()}},{passive:true})}
+/* the "Photos" part of a profile */
+function profilePhotosHTML(id){if(!memReady||memMissing)return '';const p=P[id],l=photosOf(id);
+  return `<div class="sec"><h3>${esc(T_('Photos'))}${l.length?` <small class="muted">${l.length}</small>`:''}</h3>${l.length?`<div class="pgrid">${l.slice(0,9).map(ph=>`<button class="pgt" data-ph="${ph.id}" aria-label="${esc(phTitle(ph))}">${mimg(ph.thumb_path,'',phTitle(ph))}</button>`).join('')}</div>${l.length>9?`<button class="btn ghost wide" data-memof="${esc(id)}">${esc(T_('See all'))} ${l.length} ${esc(T_('photos'))}</button>`:`<button class="linkbtn" data-memof="${esc(id)}">${esc(T_('Open in Memories'))}</button>`}`:`<p class="muted">${esc(T_('No photos yet.'))} <button class="linkbtn" data-memadd="${esc(id)}">${esc(T_('Add a photo of'))} ${esc(p.first||name(p))}</button></p>`}</div>`}
 
 boot();
 }
@@ -2030,5 +2218,110 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 @media (prefers-reduced-motion:reduce){.fvin.go,.gen{animation:none!important}}
 </style>
 
+<style id="mem">
+/* ================= Family memories ================= */
+.nav{grid-template-columns:repeat(7,1fr)}
+.nav button{font-size:10.5px;letter-spacing:-.02em;padding-left:0;padding-right:0}
+.wrap.mem{max-width:1100px;padding:18px 16px 110px}
+.memhd{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.memhd h2{font:600 34px/1.05 var(--serif);margin:2px 0 4px}
+.memhd .muted{margin:0;font-size:15px}
+.btn.big{min-height:52px;font-size:17px;padding:0 20px;border-radius:14px}
+.btn.big svg,.btn svg{width:20px;height:20px;flex:none}
+.btn.wide{width:100%;margin-top:14px}
+.btn.danger{color:#b23a48;border-color:color-mix(in srgb,#b23a48 40%,var(--line))}
+.memsearch{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:52px;margin:0 0 12px}
+.memsearch svg{width:20px;height:20px;color:var(--muted);flex:none}
+.memsearch input{flex:1;border:0;background:none;font-size:17px;min-height:48px;outline:none;color:var(--ink);min-width:0}
+.memsearch:focus-within{border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
+.memsearch.sm{min-height:48px;margin:8px 0 0}
+.albrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 6px;scrollbar-width:none}
+.albrow::-webkit-scrollbar{display:none}
+.alb{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);font:600 15px Figtree,sans-serif;color:var(--ink);white-space:nowrap}
+.alb small{color:var(--muted);font-weight:500;margin-left:2px}
+.alb.on{background:var(--green);border-color:var(--green);color:#fff}.alb.on small{color:rgb(255 255 255/.75)}
+.alb.add{border-style:dashed;color:var(--green);background:transparent}
+.albhd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.albhd h3{font:600 26px/1.1 var(--serif);margin:0 0 4px}.albhd p{margin:0 0 4px}.albhd .acts{margin:0;gap:8px}
+#albDel.arm{background:#b23a48;border-color:#b23a48;color:#fff}
+.pfilter{display:flex;align-items:center;gap:10px;background:var(--green2);border-radius:14px;padding:8px 10px;margin-bottom:12px;font-size:16px}
+.pfilter .ph{width:40px;height:40px;font-size:14px}.pfilter span{flex:1}
+.msort{grid-template-columns:repeat(2,1fr);max-width:420px}
+.mgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+@media (max-width:420px){.mgrid2{grid-template-columns:repeat(2,1fr);gap:10px}}
+.mph{position:relative;border:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden;text-align:left;box-shadow:0 1px 2px rgb(0 0 0/.06),0 6px 18px -10px rgb(0 0 0/.25);outline-offset:3px;animation:mphIn .45s both;animation-delay:calc(var(--i)*30ms);color:var(--ink)}
+.mph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--green2);opacity:0;transition:opacity .35s}
+.mph img.in,.mph img[src]{opacity:1}
+.mcap{display:block;padding:9px 11px 11px}
+.mcap b{display:block;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcap small{display:block;font-size:13px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfaces{position:absolute;right:8px;top:8px;display:flex;align-items:center;background:rgb(255 255 255/.9);border-radius:99px;padding:3px 6px 3px 3px;box-shadow:0 2px 6px rgb(0 0 0/.15)}
+.mfaces .ph{width:28px;height:28px;font-size:10px;border:2px solid #fff;margin-right:-8px}
+.mfaces .ph:last-of-type{margin-right:0}.mfaces i{font:700 12px Figtree,sans-serif;color:#3d4a30;margin-left:12px;font-style:normal}
+@media (hover:hover){.mph:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgb(0 0 0/.08),0 14px 28px -12px rgb(0 0 0/.35)}.mph{transition:transform .2s,box-shadow .2s}}
+@keyframes mphIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.memempty{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 20px 30px;max-width:560px;margin:10px auto}
+.memempty h3{font:600 28px var(--serif);margin:14px 0 6px}.memempty p{color:var(--muted);font-size:16px;line-height:1.5;margin:0 auto 18px;max-width:420px}
+.memempty.sm{padding:24px 18px}.memempty.sm h3{margin-top:0}
+.frames{position:relative;height:96px;width:150px;margin:0 auto}
+.frames span{position:absolute;top:10px;width:74px;height:74px;border-radius:8px;background:var(--green2);border:5px solid #fff;box-shadow:0 4px 12px rgb(0 0 0/.15)}
+.frames span:nth-child(1){left:6px;transform:rotate(-9deg);background:color-mix(in srgb,var(--accent) 30%,var(--green2))}
+.frames span:nth-child(2){left:38px;top:2px;z-index:1;background:color-mix(in srgb,var(--green) 30%,var(--green2))}
+.frames span:nth-child(3){left:70px;transform:rotate(8deg)}
+/* upload + edit */
+.pad{padding:0 18px}
+.memup h2,.pad>h2{font:600 30px var(--serif);margin:0 0 6px}
+.steps{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0;margin:0 0 14px;list-style:none;counter-reset:s;color:var(--muted);font-size:15px}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:6px}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font:700 13px Figtree,sans-serif}
+.pickbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:130px;border:2px dashed color-mix(in srgb,var(--green) 45%,var(--line));border-radius:18px;background:var(--card);cursor:pointer;text-align:center;padding:14px;color:var(--green)}
+.pickbig svg{width:36px;height:36px}.pickbig b{font-size:18px;color:var(--ink)}.pickbig small{color:var(--muted);font-size:14px}
+.pickbig.has{min-height:76px;flex-direction:row;gap:10px}.pickbig.has svg{width:24px;height:24px}.pickbig.has small{display:none}
+.pickbig:focus-within{outline:3px solid var(--green)}
+.pickbig.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mupre{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}
+.mupre .pv{position:relative;flex:none}.mupre img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
+.mupre button{position:absolute;top:-6px;right:-6px;width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);background:#3a332b;color:#fff;font-size:13px}
+.memup .fl,.pad .fl{display:block;margin:14px 0 0;font-weight:600;font-size:15px}
+.fl input,.fl textarea,.fl select,input.fl{display:block;width:100%;margin-top:6px;min-height:50px;font-size:17px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);font-family:inherit}
+.fl textarea{min-height:70px;resize:vertical}
+.daterow{display:grid;grid-template-columns:1fr auto 96px;align-items:center;gap:8px;margin-top:6px}
+.daterow input{margin:0}.daterow .muted{font-weight:500;font-size:14px}
+@media (max-width:380px){.daterow{grid-template-columns:1fr 90px}.daterow .muted{display:none}}
+.chk{display:flex;align-items:center;gap:10px;margin:16px 0 0;font-size:16px;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--green)}
+.tagbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tagsel{display:flex;flex-wrap:wrap;gap:8px}.tagsel .muted{margin:4px 2px}
+.tchip{display:inline-flex;align-items:center;gap:8px;background:var(--green2);border-radius:99px;padding:4px 4px 4px 4px;font-weight:600;font-size:15px;animation:mphIn .25s}
+.tchip .ph{width:34px;height:34px;font-size:12px}
+.tchip button{width:34px;height:34px;border-radius:50%;border:0;background:rgb(0 0 0/.08);color:var(--ink);font-size:13px}
+.taghits{display:grid;gap:4px;margin-top:6px}
+.thit{display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:12px;padding:6px 8px;text-align:left;min-height:56px;color:var(--ink)}
+.thit .ph{width:44px;height:44px;font-size:15px}.thit span{flex:1}.thit b{display:block;font-size:16px}.thit small{color:var(--muted);font-size:13px}
+.thit i{font:700 22px Figtree,sans-serif;color:var(--green);font-style:normal;width:36px;height:36px;border-radius:50%;background:var(--green2);display:grid;place-items:center}
+@media (hover:hover){.thit:hover{background:var(--green2)}}
+.peimg img{width:100%;max-height:200px;object-fit:cover;border-radius:14px;display:block;margin:6px 0 4px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ideas .chip{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.muted.sm{font-size:14px}
+/* one photo */
+.sheet.wide{max-width:860px}
+.phv .phstage{position:relative;background:#14120f;margin:0 0 14px;display:grid;place-items:center;min-height:240px}
+.phfull{display:block;max-width:100%;max-height:68vh;object-fit:contain;cursor:zoom-in}
+.phnav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgb(255 255 255/.88);color:#24211c;display:grid;place-items:center;box-shadow:0 4px 14px rgb(0 0 0/.3)}
+.phnav svg{width:24px;height:24px}.phnav.l{left:10px}.phnav.r{right:10px}
+.phcount{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgb(0 0 0/.55);color:#fff;font:600 13px Figtree,sans-serif;padding:4px 10px;border-radius:99px}
+.reacts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.reacts button{min-width:56px;min-height:48px;border-radius:99px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font-size:22px;transition:transform .15s}
+.reacts button b{font:700 15px Figtree,sans-serif;color:var(--ink)}
+.reacts button.on{background:var(--green2);border-color:var(--green);transform:scale(1.06)}
+.phacts{gap:8px;margin-top:14px}
+.chip.ask{outline:2px dashed #b23a48;outline-offset:1px}
+.askhint{background:#fbeee9;color:#7a2f20;border-radius:12px;padding:10px 12px;font-size:15px}
+/* profile photos */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
+.pgt{border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--green2)}
+.pgt img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+@media (prefers-reduced-motion:reduce){.mph,.tchip,.pickbig.shake{animation:none}.mph img{transition:none}}
+</style>
 </body>
 </html>
