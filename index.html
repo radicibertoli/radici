@@ -540,9 +540,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=22"></script>
+<script src="i18n.js?v=23"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=22"></script>
+<script src="radici-data.js?v=23"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1724,7 +1724,7 @@ function canManagePh(ph){return !!ph&&(ph.created_by===me||isManager())}
 function phTaken(ph){if(!ph.taken_on)return '';const d=dparse(ph.taken_on);return ph.taken_precision==='year'?String(d.getFullYear()):ph.taken_precision==='month'?fmtD(d,{month:'long',year:'numeric'}):fmtD(d,{day:'numeric',month:'long',year:'numeric'})}
 function phAdded(ph){return new Date(ph.created_at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})}
 function phTitle(ph){return ph.title||T_('Family photo')}
-function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?`${b.y} – ${d&&d.y?d.y:''}`:`${T_('born')} ${b.y}`):''}
+function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?(d&&d.y?`${b.y} – ${d.y}`:`${T_('born')} ${b.y} · ${T_('in memory')}`):`${T_('born')} ${b.y}`):p.died?T_('in memory'):''}
 function memFiltered(){let l=MEM.photos.slice();
   if(memAlbum!=='all')l=l.filter(p=>p.album_id===memAlbum);
   if(memPerson){const s=new Set(photosOf(memPerson).map(p=>p.id));l=l.filter(p=>s.has(p.id))}
@@ -1802,7 +1802,7 @@ async function memUpload(){if(!muFiles.length){toast(T_('Choose at least one pho
   try{let album_id=$('#muAlb').value||null;if(album_id==='__new'){const t=$('#muNewAlb').value.trim();album_id=t?await makeAlbum(t,''):null}
     const meta={title:$('#muTitle').value.trim(),caption:$('#muCap').value.trim(),album_id,...dt,allow_download:$('#muDl').checked},tags=TE.slice();let done=0;
     for(const f of muFiles){pr.textContent=`${T_('Uploading')} ${done+1} / ${muFiles.length}…`;const [full,th]=await Promise.all([resizeImg(f,2048,.86),resizeImg(f,520,.8)]);await rdAddPhoto(tid,meta,full,th,tags);done++}
-    closeSheet();toast(tags.length?T_('Shared! The people you tagged were told.'):T_('Shared with the family!'));if(album_id)memAlbum=album_id;show('vMem');await memLoad()}
+    closeSheet();toast(tags.length?T_('Shared! Tagged relatives who use Radici get a notification.'):T_('Shared with the family!'));if(album_id)memAlbum=album_id;show('vMem');await memLoad()}
   catch(err){go.disabled=false;pr.textContent='';if(err&&err.message==='image')toast(T_('One of the photos could not be read. Try a JPG or PNG.'));else writeErr(err)}}
 /* one photo */
 function reactCounts(pid){const r=MEM.reactions.filter(x=>x.photo_id===pid);return{all:r,mine:(r.find(x=>x.user_id===me)||{}).emoji}}
@@ -2321,6 +2321,7 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
 .pgt{border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--green2)}
 .pgt img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.evmeta .linkbtn{padding:0;min-height:0;text-align:left;font:inherit;color:var(--accent);text-decoration:underline;background:none;border:0}
 @media (prefers-reduced-motion:reduce){.mph,.tchip,.pickbig.shake{animation:none}.mph img{transition:none}}
 </style>
 </body>
