@@ -339,6 +339,10 @@ label.pick input:checked~.tick{background:var(--green);border-color:var(--green)
 label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-offset:2px}
 .gmem{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:56px;border-top:1px solid var(--line)}.gmem:first-child{border-top:0}.gmem .ph{width:40px;height:40px;font-size:15px}
 .btn.danger{color:#b3261e;border-color:#e6b3ae}
+.ncsearch{position:relative;margin:0 0 10px}.ncsearch svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}.ncsearch input{padding-left:42px!important;width:100%}
+#ncL[hidden]{display:none}#ncL mark,#ncX mark{background:none;color:var(--accent);font-weight:800;padding:0}
+.nchd{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.notyet small{display:block;color:var(--muted);font-size:12px}.notyet .ph{opacity:.8}
 #sheet .err{color:#b3261e;font-weight:600;margin:10px 0 0}#sheet .err[hidden]{display:none}.flab{font-weight:600;font-size:14px}
 </style>
 <div id="vChat" class="view" hidden>
@@ -577,9 +581,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=34"></script>
+<script src="i18n.js?v=35"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=34"></script>
+<script src="radici-data.js?v=35"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -983,6 +987,17 @@ function relSentence(a,b){const r=relation(a,b),A=P[a],B=P[b];
 let relA=null,relB=null;
 /* ---------- map ---------- */
 let mapMode='live',chart=null,echartsP=null,globe=null,globeP=null;
+/* day side bright, night side dark with city lights; the sun sits up-left behind the globe (fixed to the camera) */
+function globeLook(g,o={}){try{const mt=g.globeMaterial(),sc=g.scene();let amb,dir;sc.traverse(x=>{if(x.isAmbientLight)amb=x;if(x.isDirectionalLight)dir=x});
+ if(amb)amb.intensity=Math.PI;if(dir)dir.intensity=0;
+ const sun=(dir||amb).position.clone().set(...(o.sun||[-.85,.45,.18])).normalize();
+ mt.shininess=0;if(mt.specular)mt.specular.setRGB(0,0,0);mt.emissive.setRGB(0,0,0);mt.emissiveMap=null;
+ const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const T=new mt.map.constructor(img);T.colorSpace=mt.map.colorSpace;T.needsUpdate=true;
+  const U={sunDir:{value:sun},nightMap:{value:T},dayK:{value:o.day??1.15},nightK:{value:o.night??1.5}};
+  mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);   sh.fragmentShader='uniform vec3 sunDir;uniform sampler2D nightMap;uniform float dayK;uniform float nightK;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+   'float dl=dot(normalize(normal),sunDir);float dayF=smoothstep(-0.1,0.25,dl);vec3 nightC=texture2D(nightMap,vMapUv).rgb*nightK+gl_FragColor.rgb*vec3(0.03,0.04,0.07);vec3 dayC=gl_FragColor.rgb*dayK*(0.7+0.45*max(dl,0.0));gl_FragColor.rgb=mix(nightC,dayC,dayF);\n#include <dithering_fragment>')};
+  mt.customProgramCacheKey=()=>'radici-daynight';mt.needsUpdate=true};img.src='img/earth-night.jpg';
+ g.atmosphereColor(o.atm||'#5fb4ff').atmosphereAltitude(.2)}catch(e){console.warn('globe look',e)}}
 function loadGlobe(){return globeP||(globeP=loadScript('https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js').catch(e=>{globeP=null;throw e}))}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadEcharts(){return echartsP||(echartsP=loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts-en.min.js').then(()=>loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js')))}
@@ -1162,7 +1177,7 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
   try{await loadGlobe()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
   $('#mapNote').hidden=true;const el=$('#mapEl');
-  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#8fd3ff').atmosphereAltitude(.24);try{const mt=globe.globeMaterial();mt.shininess=10;const lit=()=>{if(!mt.map)return setTimeout(lit,300);mt.emissiveMap=mt.map;mt.emissive.setRGB(.45,.45,.45);mt.needsUpdate=true};lit()}catch(e){}globe
+  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#5fb4ff').atmosphereAltitude(.2);globeLook(globe);globe
       .width(el.clientWidth).height(el.clientHeight)
       .htmlElement(d=>{const b=document.createElement('button');b.className='gpin';b.style.setProperty('--s',(26+Math.min(22,Math.sqrt(d.n)*6))+'px');b.innerHTML=`<b>${d.n}</b>`;b.setAttribute('aria-label',d.label+': '+d.n);b.title=d.label;b.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(d.i,true)});return b});
     const c=globe.controls();c.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.autoRotateSpeed=0.6;c.enableDamping=true;c.minDistance=130;c.maxDistance=600;
@@ -1329,7 +1344,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v34 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v35 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1524,19 +1539,20 @@ async function reloadGroups(fid){if(chatFid!==fid)return;const before=new Set(ch
   if(view==='vChat')renderChat();updateBadge()}
 function memberRows(list,type,sel){return list.map(m=>{const per=memberPerson(m.user_id);const nm=memberName(m.user_id)||m.display_name||'Relative';
   const ph=per?phHTML(per):`<span class="ph">${esc(initials({first:m.display_name||nm}))}</span>`;
-  return type==='check'?`<label class="pick" data-nm="${esc(norm(nm))}"><input type="checkbox" value="${esc(m.user_id)}"${sel&&sel.has(m.user_id)?' checked':''}>${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span><i class="tick" aria-hidden="true"></i></label>`
-   :`<button data-startdm="${esc(m.user_id)}" data-nm="${esc(norm(nm))}">${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span></button>`}).join('')}
+  const key=esc([norm(nm),norm(m.display_name||''),per?norm(name(per)):''].filter(Boolean).join('|'));
+  return type==='check'?`<label class="pick" data-nm="${key}"><input type="checkbox" value="${esc(m.user_id)}"${sel&&sel.has(m.user_id)?' checked':''}>${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span><i class="tick" aria-hidden="true"></i></label>`
+   :`<button data-startdm="${esc(m.user_id)}" data-nm="${key}">${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span></button>`}).join('')}
 function sortedOthers(){return chatMlist.filter(m=>m.user_id!==me).sort((a,b)=>(memberName(a.user_id)||'').localeCompare(memberName(b.user_id)||''))}
 function noRelatives(){return `<p class="muted" style="margin:10px 0">No relatives have joined yet. Share the family code <b>${esc(tree?.code||'')}</b> so they can join Radici.</p>`}
 function openNewChat(){const L=sortedOthers();
   openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">New chat</h2><p class="muted" style="margin:4px 0 12px">Choose who you want to write to.</p>
-  ${L.length?`<input id="ncQ" type="search" placeholder="Search a name" aria-label="Search a name" style="margin-bottom:10px"><div class="plist" id="ncL">${memberRows(L,'btn')}</div>`:noRelatives()}
-  <button class="btn" data-newgrp style="width:100%;margin-top:14px">New group</button></div>`,{kind:'newchat'})}
+  <div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ncQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div>${L.length?`<div class="plist" id="ncL">${memberRows(L,'btn')}</div>`:noRelatives()}<div id="ncX"></div>
+  <button class="btn" data-newgrp style="width:100%;margin-top:14px">New group</button></div>`,{kind:'newchat'});setTimeout(()=>$('#ncQ')?.focus(),60)}
 function openNewGroup(g){const L=sortedOthers();const sel=new Set(g?g.members:[]);const edit=!!g;
   const list=edit?L.filter(m=>!sel.has(m.user_id)):L;
   openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${edit?'Add people':'New group'}</h2>
   ${edit?`<p class="muted" style="margin:4px 0 12px">${esc(g.name)}</p>`:`<label class="flab" for="ngName">Group name</label><input id="ngName" maxlength="60" placeholder="For example: Cousins, Lebanon trip" style="margin:6px 0 14px">`}
-  ${list.length?`<p class="muted" style="margin:0 0 8px">${edit?'Choose who to add.':'Choose who is in the group.'} <span id="ngCount"></span></p><input id="ncQ" type="search" placeholder="Search a name" aria-label="Search a name" style="margin-bottom:10px"><div class="plist" id="ncL">${memberRows(list,'check')}</div>`:(L.length?`<p class="muted">Everyone on Radici is already in this group.</p>`:noRelatives())}
+  ${list.length?`<p class="muted" style="margin:0 0 8px">${edit?'Choose who to add.':'Choose who is in the group.'} <span id="ngCount"></span></p><div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ncQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div><div class="plist" id="ncL">${memberRows(list,'check')}</div><div id="ncX"></div>`:(L.length?`<p class="muted">Everyone on Radici is already in this group.</p>`:noRelatives())}
   <p class="err" id="ngErr" hidden></p>
   ${list.length?`<button class="btn pri" id="ngGo" style="width:100%;margin-top:14px">${edit?'Add':'Create group'}</button>`:''}</div>`,{kind:'newgrp',gid:g?.id});
   if(!edit)setTimeout(()=>$('#ngName')?.focus(),60)}
@@ -1549,10 +1565,23 @@ function openGroupInfo(g){const mine=g.created_by===me;const canDel=mine||isMana
     <button class="btn" data-grpadd>Add people</button><button class="btn" data-grpname>Rename</button>
     <button class="btn" data-grpleave>Leave group</button>${canDel?`<button class="btn danger" data-grpdel>Delete group</button>`:''}</div></div>`,{kind:'grpinfo',gid:g.id})}
 let grpBusy=false;const $$=q=>[...document.querySelectorAll(q)];
-$('#sheet').addEventListener('input',e=>{if(e.target.id==='ncQ'){const q=norm(e.target.value.trim());$$('#ncL [data-nm]').forEach(x=>x.hidden=!!q&&!x.dataset.nm.includes(q))}});
+function hiName(nm,q){if(!q)return esc(nm);const n=norm(nm);const i=n.indexOf(q);if(i<0||n.length!==nm.length)return esc(nm);return esc(nm.slice(0,i))+'<mark>'+esc(nm.slice(i,i+q.length))+'</mark>'+esc(nm.slice(i+q.length))}
+function ncFilter(){const inp=$('#ncQ');if(!inp)return;const q=norm(inp.value.trim());let shown=0;
+  $$('#ncL [data-nm]').forEach(x=>{const ok=!q||x.dataset.nm.split('|').some(w=>w.includes(q));x.hidden=!ok;if(ok)shown++;const b=x.querySelector('b');if(b&&b.dataset.raw==null)b.dataset.raw=b.textContent;if(b)b.innerHTML=hiName(b.dataset.raw,q)});
+  const L=$('#ncL');if(L)L.hidden=!shown;
+  const X=$('#ncX');if(!X)return;if(!q){X.innerHTML='';return}
+  const onR=new Set(chatMlist.map(m=>m.user_id));
+  const others=Object.values(P||{}).filter(p=>!p.died&&!(p.claimedBy&&onR.has(p.claimedBy))&&norm(name(p)).includes(q)).sort((a,b)=>norm(name(a)).indexOf(q)-norm(name(b)).indexOf(q)||name(a).localeCompare(name(b))).slice(0,25);
+  X.innerHTML=(others.length?`<h4 class="nchd">${esc(T_('Not on Radici yet'))}</h4><div class="plist">${others.map(p=>`<div class="gmem notyet">${phHTML(p)}<span style="flex:1;min-width:0"><b>${hiName(name(p),q)}</b><small>${esc(T_('Invite them to chat'))}</small></span><button class="btn sm" data-invite="${esc(p.id)}">${esc(T_('Invite'))}</button></div>`).join('')}</div>`:'')
+   +(!shown&&!others.length?`<p class="muted" style="text-align:center;margin:16px 0">${esc(T_('No one with that name.'))}</p>`:'')}
+async function inviteRelative(p){const url=location.origin+location.pathname;const txt=`${T_('Join our family on Radici')}: ${url} · ${T_('Family code')}: ${tree?.code||''}`;
+  try{if(navigator.share){await navigator.share({title:'Radici',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toast(T_('Invitation copied. Paste it in a message to')+' '+(p.first||name(p)))}catch(e){toast(txt)}}
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='ncQ')ncFilter()});
 $('#sheet').addEventListener('change',e=>{if(e.target.matches('#ncL input[type=checkbox]')){const n=$$('#ncL input:checked').length;const c=$('#ngCount');if(c)c.textContent=n?`(${n} ${T_('chosen')})`:''}});
 $('#sheet').addEventListener('click',async e=>{const st=sheetState||{};
   const dm=e.target.closest('[data-startdm]');if(dm){closeSheet();openThread(dm.dataset.startdm);return}
+  const iv=e.target.closest('[data-invite]');if(iv){const p=P&&P[iv.dataset.invite];if(p)inviteRelative(p);return}
   if(e.target.closest('[data-newgrp]')&&st.kind==='newchat'){openNewGroup();return}
   const g=st.gid&&chatGroups.find(x=>x.id===st.gid);
   if(e.target.closest('#ngGo')&&!grpBusy){const ids=$$('#ncL input:checked').map(x=>x.value);const err=$('#ngErr');err.hidden=true;
@@ -2528,8 +2557,8 @@ header.top{position:relative;z-index:40}
 .sw.rainbow{background:conic-gradient(from 0deg,#e74c3c,#f39c12,#f1c40f,#2ecc71,#1abc9c,#3498db,#9b59b6,#e74c3c);justify-content:center;min-height:42px;align-items:center}
 .sw.rainbow input{width:32px;height:32px;border:3px solid #fff;border-radius:50%;padding:0;background:none;cursor:pointer;box-shadow:0 1px 4px rgb(0 0 0/.3)}
 .sw.rainbow input::-webkit-color-swatch-wrapper{padding:0}.sw.rainbow input::-webkit-color-swatch{border:0;border-radius:50%}
-#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 42%,#bfe6ff 0%,#6cb8f5 40%,#2f80d6 78%,#1d5fae 100%)!important;border:0!important;touch-action:none}
-#mapBox .note{color:#1f3b5c!important}
+#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 27% 27%,rgba(255,248,226,1) 0,rgba(255,226,170,.75) 2.2%,rgba(255,180,100,.28) 8%,rgba(255,150,80,0) 20%),url(img/stars.jpg) center/420px,#03050e!important;border:0!important;touch-action:none}
+#mapBox .note{color:#c9d6ee!important}
 .gpin{pointer-events:auto;cursor:pointer;width:var(--s);height:var(--s);border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb08a,var(--accent) 60%);color:#fff;display:grid;place-items:center;font:700 12px Figtree,sans-serif;box-shadow:0 0 0 4px rgb(255 255 255/.18),0 0 18px 4px rgb(255 170 120/.55);transform:translate(-50%,-50%);animation:gpulse 2.4s ease-in-out infinite;padding:0}
 @keyframes gpulse{50%{box-shadow:0 0 0 8px rgb(255 255 255/.08),0 0 26px 8px rgb(255 170 120/.45)}}
 @media (prefers-reduced-motion:reduce){.gpin{animation:none}}
