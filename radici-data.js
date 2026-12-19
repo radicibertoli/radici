@@ -114,8 +114,36 @@ async function rdLoadMessages(fid, limit = 500) {
   const rows = sbCheck(await sb.from('messages').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(limit));
   return rows.reverse();
 }
-async function rdSend(fid, me, to, body) {
-  return sbCheck(await sb.from('messages').insert({ family_id: fid, sender_id: me, recipient_id: to || null, body }).select().single());
+async function rdSend(fid, me, to, body, gid) {
+  return sbCheck(await sb.from('messages').insert({ family_id: fid, sender_id: me, recipient_id: gid ? null : (to || null), group_id: gid || null, body }).select().single());
+}
+/* ---------- chat groups ---------- */
+async function rdGroups(fid) {
+  const gs = sbCheck(await sb.from('chat_groups').select('*').eq('family_id', fid).order('created_at')) || [];
+  if (!gs.length) return [];
+  const ms = sbCheck(await sb.from('chat_group_members').select('group_id,user_id').in('group_id', gs.map(g => g.id))) || [];
+  gs.forEach(g => g.members = ms.filter(m => m.group_id === g.id).map(m => m.user_id));
+  return gs;
+}
+async function rdCreateGroup(fid, me, name, users) {
+  const id = crypto.randomUUID();
+  sbCheck(await sb.from('chat_groups').insert({ id, family_id: fid, name, created_by: me }));
+  const rows = users.filter(u => u !== me).map(u => ({ group_id: id, user_id: u, family_id: fid }));
+  if (rows.length) sbCheck(await sb.from('chat_group_members').insert(rows));
+  return id;
+}
+async function rdGroupAdd(fid, gid, users) {
+  if (users.length) sbCheck(await sb.from('chat_group_members').insert(users.map(u => ({ group_id: gid, user_id: u, family_id: fid }))));
+}
+async function rdGroupRemove(gid, uid) { sbCheck(await sb.from('chat_group_members').delete().eq('group_id', gid).eq('user_id', uid)); }
+async function rdRenameGroup(gid, name) { sbCheck(await sb.from('chat_groups').update({ name }).eq('id', gid)); }
+async function rdDeleteGroup(gid) { sbCheck(await sb.from('chat_groups').delete().eq('id', gid)); }
+function rdLiveGroups(cb) {
+  const ch = sb.channel(`grp-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_members' }, () => cb())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, () => cb())
+    .subscribe();
+  return () => sb.removeChannel(ch);
 }
 function rdLiveMessages(fid, cb) {
   const ch = sb.channel(`msg-${fid}-${Math.random().toString(36).slice(2)}`)

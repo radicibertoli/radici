@@ -326,11 +326,25 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 .composer{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);background:var(--card)}
 .composer textarea{flex:1;resize:none;min-height:44px;max-height:120px;border-radius:22px;padding:11px 16px}
 .composer .btn{border-radius:22px}
+.th-head h3{display:block}#thSub{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#thSub[hidden],#thInfo[hidden]{display:none}
+.chhead{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}.btn.sm svg{width:17px;height:17px}
+.grpph{background:linear-gradient(135deg,var(--accent),var(--green))!important;color:#fff!important;display:grid;place-items:center;font-weight:700}
+.cht{font-size:11.5px;color:var(--muted);align-self:flex-start;margin-top:6px}
+label.pick{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:56px;cursor:pointer;border-top:1px solid var(--line)}label.pick:first-child{border-top:0}
+label.pick[hidden]{display:none}label.pick input{position:absolute;opacity:0;pointer-events:none}
+label.pick .ph{width:40px;height:40px;font-size:15px}label.pick small{display:block;color:var(--muted);font-size:12px}
+label.pick .tick{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+label.pick input:checked~.tick{background:var(--green);border-color:var(--green)}label.pick input:checked~.tick::after{content:'';width:10px;height:6px;border:2.5px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-offset:2px}
+.gmem{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:56px;border-top:1px solid var(--line)}.gmem:first-child{border-top:0}.gmem .ph{width:40px;height:40px;font-size:15px}
+.btn.danger{color:#b3261e;border-color:#e6b3ae}
+#sheet .err{color:#b3261e;font-weight:600;margin:10px 0 0}#sheet .err[hidden]{display:none}.flab{font-weight:600;font-size:14px}
 </style>
 <div id="vChat" class="view" hidden>
   <div id="chatList" class="wrap" style="padding-top:16px;width:100%;overflow:auto"></div>
   <div id="chatThread" hidden>
-    <div class="th-head"><button class="ib" id="thBack" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><h3 id="thTitle"></h3></div>
+    <div class="th-head"><button class="ib" id="thBack" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><span style="flex:1;min-width:0"><h3 id="thTitle"></h3><small id="thSub" class="muted" hidden></small></span><button class="ib" id="thInfo" hidden aria-label="Group info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.6-.2 4.6 1.3 5 4.8"/></svg></button></div>
     <div class="msgs" id="thMsgs" aria-live="polite"></div>
     <form class="composer" id="thForm"><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
   </div>
@@ -563,9 +577,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=32"></script>
+<script src="radici-data.js?v=33"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1148,7 +1162,7 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
   try{await loadGlobe()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
   $('#mapNote').hidden=true;const el=$('#mapEl');
-  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#8ec5ff').atmosphereAltitude(.2)
+  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#d6f0ff').atmosphereAltitude(.24);try{const mt=globe.globeMaterial();mt.emissive&&mt.emissive.setRGB(.22,.24,.26);mt.shininess=12;mt.needsUpdate=true}catch(e){}globe
       .width(el.clientWidth).height(el.clientHeight)
       .htmlElement(d=>{const b=document.createElement('button');b.className='gpin';b.style.setProperty('--s',(26+Math.min(22,Math.sqrt(d.n)*6))+'px');b.innerHTML=`<b>${d.n}</b>`;b.setAttribute('aria-label',d.label+': '+d.n);b.title=d.label;b.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(d.i,true)});return b});
     const c=globe.controls();c.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.autoRotateSpeed=0.6;c.enableDamping=true;c.minDistance=130;c.maxDistance=600;
@@ -1315,7 +1329,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v32 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v33 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1461,12 +1475,12 @@ async function saveBlob(blob,fname){
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
 
 /* ---------- chat ---------- */
-let chatFid=null,chatMsgs=[],chatMembers=new Map(),chatStop=null,chatOpen=null,chatMlist=[];
+let chatFid=null,chatMsgs=[],chatMembers=new Map(),chatStop=null,chatOpen=null,chatMlist=[],chatGroups=[],grpStop=null;
 const GROUP='__family__';
 function memberName(uid,list){const per=Object.values(P).find(p=>p.claimedBy===uid);if(per)return name(per);const m=(list||chatMlist).find(x=>x.user_id===uid);return m&&m.display_name||''}
 function memberPerson(uid){return Object.values(P).find(p=>p.claimedBy===uid)||null}
 function canChatWith(p){return !!(p&&!p.died&&p.claimedBy&&p.claimedBy!==me&&chatMembers.has(p.claimedBy))}
-function threadKey(m){if(!m.recipient_id)return GROUP;return m.sender_id===me?m.recipient_id:m.sender_id}
+function threadKey(m){if(m.group_id)return 'g:'+m.group_id;if(!m.recipient_id)return GROUP;return m.sender_id===me?m.recipient_id:m.sender_id}
 function lastRead(k){return +(lsGet(`rd.read.${chatFid}.${k}`)||0)}
 function markRead(k){lsSet(`rd.read.${chatFid}.${k}`,String(Date.now()))}
 function unreadIn(k){const t=lastRead(k);return chatMsgs.filter(m=>threadKey(m)===k&&m.sender_id!==me&&Date.parse(m.created_at)>t).length}
@@ -1475,43 +1489,112 @@ async function refreshMembers(){try{chatMlist=await rdMembers(chatFid);chatMembe
 async function startChat(fid){stopChat();chatFid=fid;chatMsgs=[];chatOpen=null;
   await refreshMembers();
   try{chatMsgs=await rdLoadMessages(fid)}catch(e){}
+  try{chatGroups=await rdGroups(fid)}catch(e){chatGroups=[]}
   if(chatFid!==fid)return;
+  try{grpStop=rdLiveGroups(()=>reloadGroups(fid))}catch(e){}
   chatStop=rdLiveMessages(fid,m=>{if(chatMsgs.some(x=>x.id===m.id))return;chatMsgs.push(m);if(!chatMembers.has(m.sender_id))refreshMembers().then(()=>view==='vChat'&&!chatOpen&&renderChatList());onNewMsg(m)});
   updateBadge();if(view==='vChat')renderChat()}
-function stopChat(){if(chatStop)chatStop();chatStop=null;chatFid=null;chatMsgs=[];chatOpen=null;$('#chatBadge').hidden=true}
+function stopChat(){if(chatStop)chatStop();chatStop=null;if(grpStop)grpStop();grpStop=null;chatGroups=[];chatFid=null;chatMsgs=[];chatOpen=null;$('#chatBadge').hidden=true}
 function onNewMsg(m){const k=threadKey(m);if(view==='vChat'&&chatOpen===k){appendMsg(m);markRead(k)}else if(view==='vChat'&&!chatOpen)renderChatList();
   updateBadge();if(m.sender_id!==me&&!(view==='vChat'&&chatOpen===k))toast(`${memberName(m.sender_id)||'Someone'}: ${m.body.slice(0,60)}`)}
 function renderChat(){if(chatOpen)renderThread();else renderChatList()}
-function threadTitle(k){return k===GROUP?(tree?.name||'Family')+' chat':(memberName(k)||'Relative')}
+function grpOf(k){return k&&k.startsWith('g:')?chatGroups.find(g=>g.id===k.slice(2)):null}
+function threadTitle(k){const g=grpOf(k);if(g)return g.name;return k===GROUP?(tree?.name||'Family')+' chat':(memberName(k)||'Relative')}
+function grpPh(g){return `<span class="ph grpph" aria-hidden="true">${esc((g.name||'G').trim()[0]||'G').toUpperCase()}</span>`}
+function grpSub(g){const n=g.members.filter(u=>u!==me).map(u=>(memberPerson(u)?.first)||memberName(u)||'').filter(Boolean);return n.length?'You, '+n.join(', '):'Only you'}
 function renderChatList(){$('#chatThread').hidden=true;$('#chatList').hidden=false;
   const others=chatMlist.filter(m=>m.user_id!==me);
   const last=k=>{const L=chatMsgs.filter(m=>threadKey(m)===k);return L[L.length-1]};
-  const row=(k,ph,title,sub)=>{const u=unreadIn(k),l=last(k);return `<button data-th="${esc(k)}">${ph}<span style="flex:1;min-width:0"><b>${esc(title)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l?((l.sender_id===me?'You: ':'')+l.body):sub)}</small></span>${u?`<span class="unread">${u}</span>`:''}</button>`};
-  const sorted=others.slice().sort((a,b)=>{const la=last(a.user_id),lb=last(b.user_id);return (lb?Date.parse(lb.created_at):0)-(la?Date.parse(la.created_at):0)||memberName(a.user_id).localeCompare(memberName(b.user_id))});
-  $('#chatList').innerHTML=`<h2 style="font-size:26px;margin-bottom:12px">Chat</h2>
-  <div class="plist" style="margin-bottom:16px">${row(GROUP,`<span class="ph" style="background:var(--green);color:#fff">${esc((tree?.name||'F')[0])}</span>`,threadTitle(GROUP),'Everyone in the family who has joined Radici')}</div>
-  <h3 style="margin:0 0 8px">Relatives on Radici <span class="muted" style="font-weight:500">${others.length}</span></h3>
-  ${others.length?`<div class="plist">${sorted.map(m=>{const per=memberPerson(m.user_id);return row(m.user_id,per?phHTML(per):`<span class="ph">${esc(initials({first:m.display_name}))}</span>`,memberName(m.user_id)||'Relative',per?'Tap to send a private message':'Not linked to a card yet')}).join('')}</div>`
+  const row=(k,ph,title,sub)=>{const u=unreadIn(k),l=last(k);const who=l&&l.sender_id!==me&&k!==GROUP&&!k.startsWith('g:')?'':l&&l.sender_id===me?T_('You')+': ':l&&(k===GROUP||k.startsWith('g:'))?((memberPerson(l.sender_id)?.first)||memberName(l.sender_id)||'')+': ':'';return `<button data-th="${esc(k)}">${ph}<span style="flex:1;min-width:0"><b>${esc(title)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l?who+l.body:sub)}</small></span>${l?`<time class="cht">${esc(fmtShort(l.created_at))}</time>`:''}${u?`<span class="unread">${u}</span>`:''}</button>`};
+  const ts=k=>{const l=last(k);return l?Date.parse(l.created_at):0};
+  const items=[...chatGroups.map(g=>({k:'g:'+g.id,t:Math.max(ts('g:'+g.id),Date.parse(g.created_at)||0),h:()=>row('g:'+g.id,grpPh(g),g.name,grpSub(g))})),
+    ...others.filter(m=>last(m.user_id)).map(m=>({k:m.user_id,t:ts(m.user_id),h:()=>{const per=memberPerson(m.user_id);return row(m.user_id,per?phHTML(per):`<span class="ph">${esc(initials({first:m.display_name}))}</span>`,memberName(m.user_id)||'Relative','')}}))]
+    .sort((a,b)=>b.t-a.t);
+  $('#chatList').innerHTML=`<div class="chhead"><h2 style="font-size:26px;margin:0">Chat</h2><span style="flex:1"></span>
+    <button class="btn sm" data-newchat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 9v6M9 12h6"/></svg>New chat</button>
+    <button class="btn sm" data-newgrp><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M19 8v6M16 11h6"/></svg>New group</button></div>
+  <div class="plist" style="margin-bottom:16px">${row(GROUP,`<span class="ph" style="background:var(--green);color:#fff">${esc((tree?.name||'F')[0])}</span>`,threadTitle(GROUP),'Everyone in the family who has joined Radici')}${items.map(x=>x.h()).join('')}</div>
+  ${others.length?(items.length?'':`<p class="muted" style="text-align:center;margin:18px 8px">Tap <b>New chat</b> to write to one relative, or <b>New group</b> to choose a few people.</p>`)
    :`<div class="panel" style="margin-top:0"><p style="margin:0">No relatives have joined yet. Send them the family code <b>${esc(tree?.code||'')}</b>: they create an account in Radici and tap <b>Join with a code</b>.</p><div class="acts" style="margin:12px 0 0"><button class="btn" data-copy="${esc(tree?.code||'')}">Copy code</button></div></div>`}`;
   updateBadge()}
+function fmtShort(t){const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return fmtTime(t);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return T_('Yesterday');return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)}
+async function reloadGroups(fid){if(chatFid!==fid)return;const before=new Set(chatGroups.map(g=>g.id));try{chatGroups=await rdGroups(fid)}catch(e){return}
+  if(chatGroups.some(g=>!before.has(g.id))){try{const L=await rdLoadMessages(fid);const ids=new Set(chatMsgs.map(m=>m.id));L.forEach(m=>{if(!ids.has(m.id))chatMsgs.push(m)});chatMsgs.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at))}catch(e){}}
+  if(chatOpen&&chatOpen.startsWith('g:')&&!grpOf(chatOpen)){chatOpen=null;if(view==='vChat')toast(T_('You are no longer in this group'))}
+  if(view==='vChat')renderChat();updateBadge()}
+function memberRows(list,type,sel){return list.map(m=>{const per=memberPerson(m.user_id);const nm=memberName(m.user_id)||m.display_name||'Relative';
+  const ph=per?phHTML(per):`<span class="ph">${esc(initials({first:m.display_name||nm}))}</span>`;
+  return type==='check'?`<label class="pick" data-nm="${esc(norm(nm))}"><input type="checkbox" value="${esc(m.user_id)}"${sel&&sel.has(m.user_id)?' checked':''}>${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span><i class="tick" aria-hidden="true"></i></label>`
+   :`<button data-startdm="${esc(m.user_id)}" data-nm="${esc(norm(nm))}">${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span></button>`}).join('')}
+function sortedOthers(){return chatMlist.filter(m=>m.user_id!==me).sort((a,b)=>(memberName(a.user_id)||'').localeCompare(memberName(b.user_id)||''))}
+function noRelatives(){return `<p class="muted" style="margin:10px 0">No relatives have joined yet. Share the family code <b>${esc(tree?.code||'')}</b> so they can join Radici.</p>`}
+function openNewChat(){const L=sortedOthers();
+  openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">New chat</h2><p class="muted" style="margin:4px 0 12px">Choose who you want to write to.</p>
+  ${L.length?`<input id="ncQ" type="search" placeholder="Search a name" aria-label="Search a name" style="margin-bottom:10px"><div class="plist" id="ncL">${memberRows(L,'btn')}</div>`:noRelatives()}
+  <button class="btn" data-newgrp style="width:100%;margin-top:14px">New group</button></div>`,{kind:'newchat'})}
+function openNewGroup(g){const L=sortedOthers();const sel=new Set(g?g.members:[]);const edit=!!g;
+  const list=edit?L.filter(m=>!sel.has(m.user_id)):L;
+  openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${edit?'Add people':'New group'}</h2>
+  ${edit?`<p class="muted" style="margin:4px 0 12px">${esc(g.name)}</p>`:`<label class="flab" for="ngName">Group name</label><input id="ngName" maxlength="60" placeholder="For example: Cousins, Lebanon trip" style="margin:6px 0 14px">`}
+  ${list.length?`<p class="muted" style="margin:0 0 8px">${edit?'Choose who to add.':'Choose who is in the group.'} <span id="ngCount"></span></p><input id="ncQ" type="search" placeholder="Search a name" aria-label="Search a name" style="margin-bottom:10px"><div class="plist" id="ncL">${memberRows(list,'check')}</div>`:(L.length?`<p class="muted">Everyone on Radici is already in this group.</p>`:noRelatives())}
+  <p class="err" id="ngErr" hidden></p>
+  ${list.length?`<button class="btn pri" id="ngGo" style="width:100%;margin-top:14px">${edit?'Add':'Create group'}</button>`:''}</div>`,{kind:'newgrp',gid:g?.id});
+  if(!edit)setTimeout(()=>$('#ngName')?.focus(),60)}
+function openGroupInfo(g){const mine=g.created_by===me;const canDel=mine||isManager();
+  const mem=g.members.slice().sort((a,b)=>(a===me)-(b===me)||(memberName(a)||'').localeCompare(memberName(b)||''));
+  openSheet(`<div style="padding:0 16px 16px"><div style="display:flex;align-items:center;gap:12px">${grpPh(g)}<h2 style="font-size:26px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere">${esc(g.name)}</h2></div>
+  <p class="muted" style="margin:6px 0 14px">${mem.length} ${esc(T_(mem.length===1?'person':'people'))} · ${esc(T_('Made by'))} ${esc(g.created_by===me?T_('you'):(memberName(g.created_by)||'a relative'))}</p>
+  <div class="plist">${mem.map(u=>{const per=memberPerson(u);const nm=u===me?T_('You'):(memberName(u)||'Relative');return `<div class="gmem">${per?phHTML(per):`<span class="ph">${esc(initials({first:nm}))}</span>`}<b style="flex:1">${esc(nm)}</b>${mine&&u!==me?`<button class="btn sm" data-grprm="${esc(u)}">Remove</button>`:''}</div>`}).join('')}</div>
+  <div class="acts" style="margin:14px 0 0;flex-wrap:wrap">
+    <button class="btn" data-grpadd>Add people</button><button class="btn" data-grpname>Rename</button>
+    <button class="btn" data-grpleave>Leave group</button>${canDel?`<button class="btn danger" data-grpdel>Delete group</button>`:''}</div></div>`,{kind:'grpinfo',gid:g.id})}
+let grpBusy=false;const $$=q=>[...document.querySelectorAll(q)];
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='ncQ'){const q=norm(e.target.value.trim());$$('#ncL [data-nm]').forEach(x=>x.hidden=!!q&&!x.dataset.nm.includes(q))}});
+$('#sheet').addEventListener('change',e=>{if(e.target.matches('#ncL input[type=checkbox]')){const n=$$('#ncL input:checked').length;const c=$('#ngCount');if(c)c.textContent=n?`(${n} ${T_('chosen')})`:''}});
+$('#sheet').addEventListener('click',async e=>{const st=sheetState||{};
+  const dm=e.target.closest('[data-startdm]');if(dm){closeSheet();openThread(dm.dataset.startdm);return}
+  if(e.target.closest('[data-newgrp]')&&st.kind==='newchat'){openNewGroup();return}
+  const g=st.gid&&chatGroups.find(x=>x.id===st.gid);
+  if(e.target.closest('#ngGo')&&!grpBusy){const ids=$$('#ncL input:checked').map(x=>x.value);const err=$('#ngErr');err.hidden=true;
+    const nm=st.gid?null:($('#ngName').value||'').trim();
+    if(!st.gid&&!nm){err.textContent=T_('Give the group a name.');err.hidden=false;$('#ngName').focus();return}
+    if(!ids.length){err.textContent=T_('Choose at least one person.');err.hidden=false;return}
+    grpBusy=true;e.target.disabled=true;
+    try{if(st.gid){await rdGroupAdd(chatFid,st.gid,ids);await reloadGroups(chatFid);closeSheet();toast(T_('Added'))}
+      else{const id=await rdCreateGroup(chatFid,me,nm,ids);await reloadGroups(chatFid);closeSheet();openThread('g:'+id)}}
+    catch(x){err.textContent=T_('Could not save. Check your connection and try again.');err.hidden=false}finally{grpBusy=false;const b=$('#ngGo');if(b)b.disabled=false}return}
+  if(!g)return;
+  if(e.target.closest('[data-grpadd]')){openNewGroup(g);return}
+  if(e.target.closest('[data-grpname]')){const v=prompt(T_('Group name'),g.name);if(v==null)return;const t=v.trim().slice(0,60);if(!t||t===g.name)return;
+    try{await rdRenameGroup(g.id,t);await reloadGroups(chatFid);openGroupInfo(grpOf('g:'+g.id)||g)}catch(x){toast(T_('Could not save. Check your connection and try again.'))}return}
+  const rm=e.target.closest('[data-grprm]');if(rm){if(rm.dataset.sure!=='1'){rm.dataset.sure='1';rm.textContent=T_('Tap again');return}
+    try{await rdGroupRemove(g.id,rm.dataset.grprm);await reloadGroups(chatFid);openGroupInfo(grpOf('g:'+g.id))}catch(x){toast(T_('Could not save. Check your connection and try again.'))}return}
+  const lv=e.target.closest('[data-grpleave]');if(lv){if(lv.dataset.sure!=='1'){lv.dataset.sure='1';lv.textContent=T_('Tap again to leave');return}
+    try{await rdGroupRemove(g.id,me);closeSheet();chatOpen=null;await reloadGroups(chatFid);renderChatList()}catch(x){toast(T_('Could not save. Check your connection and try again.'))}return}
+  const dl=e.target.closest('[data-grpdel]');if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent=T_('Tap again to delete');return}
+    try{await rdDeleteGroup(g.id);closeSheet();chatOpen=null;chatMsgs=chatMsgs.filter(m=>m.group_id!==g.id);await reloadGroups(chatFid);renderChatList()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
+});
 $('#chatList').addEventListener('click',async e=>{const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('Copied')}catch(err){toast('Press and hold the code to copy it.')}return}
+  if(e.target.closest('[data-newchat]')){openNewChat();return}if(e.target.closest('[data-newgrp]')){openNewGroup();return}
   const b=e.target.closest('[data-th]');if(b)openThread(b.dataset.th)});
 function openThread(k){if(!k)return;chatOpen=k;if(view!=='vChat')show('vChat');else renderThread()}
 function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
 function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`}
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
-  return h+`<div class="bub${mine?' mine':''}">${!mine&&chatOpen===GROUP?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
+  return h+`<div class="bub${mine?' mine':''}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
 function renderThread(){$('#chatList').hidden=true;$('#chatThread').hidden=false;$('#thTitle').textContent=threadTitle(chatOpen);lastDay='';
+  const g=grpOf(chatOpen);$('#thInfo').hidden=!g;$('#thSub').hidden=!g;if(g)$('#thSub').textContent=grpSub(g);
   const L=chatMsgs.filter(m=>threadKey(m)===chatOpen);
-  $('#thMsgs').innerHTML=L.length?L.map(msgHTML).join(''):`<p class="muted" style="text-align:center;margin:auto">${chatOpen===GROUP?'Say hello to the whole family 👋':'Send the first message.'}</p>`;
+  $('#thMsgs').innerHTML=L.length?L.map(msgHTML).join(''):`<p class="muted" style="text-align:center;margin:auto">${chatOpen===GROUP?'Say hello to the whole family 👋':chatOpen.startsWith('g:')?'Say hello to the group 👋':'Send the first message.'}</p>`;
   const box=$('#thMsgs');box.scrollTop=box.scrollHeight;markRead(chatOpen);updateBadge()}
 function appendMsg(m){const box=$('#thMsgs');const empty=box.querySelector('p.muted');if(empty)empty.remove();const near=box.scrollHeight-box.scrollTop-box.clientHeight<120;box.insertAdjacentHTML('beforeend',msgHTML(m));if(near||m.sender_id===me)box.scrollTop=box.scrollHeight}
 $('#thBack').addEventListener('click',()=>{chatOpen=null;renderChatList()});
+$('#thInfo').addEventListener('click',()=>{const g=grpOf(chatOpen);if(g)openGroupInfo(g)});
 $('#thIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
 $('#thIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();$('#thForm').requestSubmit()}});
 $('#thForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('#thIn').value.trim();if(!t||!chatFid||!chatOpen)return;const btn=$('#thForm button');btn.disabled=true;
-  try{const m=await rdSend(chatFid,me,chatOpen===GROUP?null:chatOpen,t);$('#thIn').value='';$('#thIn').style.height='';if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);appendMsg(m)}markRead(chatOpen)}
+  try{const gk=chatOpen.startsWith('g:')?chatOpen.slice(2):null;const m=await rdSend(chatFid,me,chatOpen===GROUP||gk?null:chatOpen,t,gk);$('#thIn').value='';$('#thIn').style.height='';if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);appendMsg(m)}markRead(chatOpen)}
   catch(err){toast('Message not sent. Check your connection and try again.')}finally{btn.disabled=false;$('#thIn').focus()}});
 
 /* ---------- install as an app ---------- */
@@ -2445,8 +2528,8 @@ header.top{position:relative;z-index:40}
 .sw.rainbow{background:conic-gradient(from 0deg,#e74c3c,#f39c12,#f1c40f,#2ecc71,#1abc9c,#3498db,#9b59b6,#e74c3c);justify-content:center;min-height:42px;align-items:center}
 .sw.rainbow input{width:32px;height:32px;border:3px solid #fff;border-radius:50%;padding:0;background:none;cursor:pointer;box-shadow:0 1px 4px rgb(0 0 0/.3)}
 .sw.rainbow input::-webkit-color-swatch-wrapper{padding:0}.sw.rainbow input::-webkit-color-swatch{border:0;border-radius:50%}
-#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 45%,#1d3157 0%,#0c1630 55%,#070c1a 100%)!important;border:0!important;touch-action:none}
-#mapBox .note{color:#c9d6ee!important}
+#mapBox{height:min(72vh,600px)!important;background:radial-gradient(circle at 50% 42%,#e4f4ff 0%,#a9d6fb 38%,#5fa3e3 75%,#3d7fc6 100%)!important;border:0!important;touch-action:none}
+#mapBox .note{color:#1f3b5c!important}
 .gpin{pointer-events:auto;cursor:pointer;width:var(--s);height:var(--s);border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ffb08a,var(--accent) 60%);color:#fff;display:grid;place-items:center;font:700 12px Figtree,sans-serif;box-shadow:0 0 0 4px rgb(255 255 255/.18),0 0 18px 4px rgb(255 170 120/.55);transform:translate(-50%,-50%);animation:gpulse 2.4s ease-in-out infinite;padding:0}
 @keyframes gpulse{50%{box-shadow:0 0 0 8px rgb(255 255 255/.08),0 0 26px 8px rgb(255 170 120/.45)}}
 @media (prefers-reduced-motion:reduce){.gpin{animation:none}}
