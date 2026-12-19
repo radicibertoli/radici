@@ -342,7 +342,8 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
 .ncsearch{position:relative;margin:0 0 10px}.ncsearch svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}.ncsearch input{padding-left:42px!important;width:100%}
 #ncL[hidden]{display:none}#ncL mark,#ncX mark{background:none;color:var(--accent);font-weight:800;padding:0}
 .nchd{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.notyet small{display:block;color:var(--muted);font-size:12px}.notyet .ph{opacity:.8}
+.notyet small{display:block;color:var(--muted);font-size:12px}
+.plist .gmem button{width:auto;min-height:36px;padding:7px 14px;flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;font-weight:600;color:var(--ink)}.plist .gmem button.danger,.plist .gmem button[data-sure='1']{color:#b3261e}.notyet .ph{opacity:.8}
 #sheet .err{color:#b3261e;font-weight:600;margin:10px 0 0}#sheet .err[hidden]{display:none}.flab{font-weight:600;font-size:14px}
 </style>
 <div id="vChat" class="view" hidden>
@@ -581,9 +582,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=36"></script>
+<script src="i18n.js?v=37"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=36"></script>
+<script src="radici-data.js?v=37"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -994,10 +995,10 @@ function globeLook(g,o={}){try{const mt=g.globeMaterial(),sc=g.scene();let amb,d
  const sun=(dir||amb).position.clone().set(...(o.sun||[-.85,.45,.18])).normalize();
  mt.shininess=0;if(mt.specular)mt.specular.setRGB(0,0,0);mt.emissive.setRGB(0,0,0);mt.emissiveMap=null;
  const img=new Image();img.crossOrigin='anonymous';img.onload=function go(){if(!mt.map)return setTimeout(go,250);const T=new mt.map.constructor(img);T.colorSpace=mt.map.colorSpace;T.needsUpdate=true;
-  const U={sunDir:{value:sun},nightMap:{value:T},dayK:{value:o.day??1.15},nightK:{value:o.night??2.4}};
+  const U={sunDir:{value:sun},nightMap:{value:T},dayK:{value:o.day??1.15},nightK:{value:o.night??3}};
   mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);   sh.fragmentShader='uniform vec3 sunDir;uniform sampler2D nightMap;uniform float dayK;uniform float nightK;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
    'float dl=dot(normalize(normal),sunDir);float dayF=smoothstep(-0.1,0.25,dl);vec3 nl=texture2D(nightMap,vMapUv).rgb;vec3 nightC=nl*nightK+nl*nl*nightK*1.5+gl_FragColor.rgb*vec3(0.05,0.07,0.13);vec3 dayC=gl_FragColor.rgb*dayK*(0.7+0.45*max(dl,0.0));gl_FragColor.rgb=mix(nightC,dayC,dayF);\n#include <dithering_fragment>')};
-  mt.customProgramCacheKey=()=>'radici-daynight';mt.needsUpdate=true};img.src='img/earth-night.jpg';
+  mt.customProgramCacheKey=()=>'radici-daynight';mt.needsUpdate=true};img.src='img/earth-night.jpg?v=36';
  g.atmosphereColor(o.atm||'#5fb4ff').atmosphereAltitude(.2)}catch(e){console.warn('globe look',e)}}
 function loadGlobe(){return globeP||(globeP=loadScript('https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js').catch(e=>{globeP=null;throw e}))}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -1178,7 +1179,7 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
   try{await loadGlobe()}catch(e){$('#mapNote').textContent='The world map could not load. The places below still show everyone.';return}
   $('#mapNote').hidden=true;const el=$('#mapEl');
-  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#5fb4ff').atmosphereAltitude(.2);globeLook(globe);globe
+  if(!globe){globe=Globe({animateIn:true})(el).globeImageUrl('img/earth.jpg?v=36').backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#5fb4ff').atmosphereAltitude(.2);globeLook(globe);globe
       .width(el.clientWidth).height(el.clientHeight)
       .htmlElement(d=>{const b=document.createElement('button');b.className='gpin';b.style.setProperty('--s',(26+Math.min(22,Math.sqrt(d.n)*6))+'px');b.innerHTML=`<b>${d.n}</b>`;b.setAttribute('aria-label',d.label+': '+d.n);b.title=d.label;b.addEventListener('click',ev=>{ev.stopPropagation();selectPlace(d.i,true)});return b});
     const c=globe.controls();c.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;c.autoRotateSpeed=0.6;c.enableDamping=true;c.minDistance=130;c.maxDistance=600;
@@ -1345,7 +1346,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
   <p class="muted" style="margin:14px 0 0;font-size:14px">Language and colours are now in <b>My account</b> (the person button at the top).</p>
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v36 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v37 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1573,7 +1574,7 @@ function ncFilter(){const inp=$('#ncQ');if(!inp)return;const q=norm(inp.value.tr
   const X=$('#ncX');if(!X)return;if(!q){X.innerHTML='';return}
   const onR=new Set(chatMlist.map(m=>m.user_id));
   const others=Object.values(P||{}).filter(p=>!p.died&&!(p.claimedBy&&onR.has(p.claimedBy))&&norm(name(p)).includes(q)).sort((a,b)=>norm(name(a)).indexOf(q)-norm(name(b)).indexOf(q)||name(a).localeCompare(name(b))).slice(0,25);
-  X.innerHTML=(others.length?`<h4 class="nchd">${esc(T_('Not on Radici yet'))}</h4><div class="plist">${others.map(p=>`<div class="gmem notyet">${phHTML(p)}<span style="flex:1;min-width:0"><b>${hiName(name(p),q)}</b><small>${esc(T_('Invite them to chat'))}</small></span><button class="btn sm" data-invite="${esc(p.id)}">${esc(T_('Invite'))}</button></div>`).join('')}</div>`:'')
+  X.innerHTML=(others.length?`<h4 class="nchd">${esc(T_('Not on Radici yet'))}</h4><div class="plist">${others.map(p=>`<div class="gmem notyet">${phHTML(p)}<span style="flex:1;min-width:0"><b>${hiName(name(p),q)}</b><small>${esc([personYears(p),T_('Invite them to chat')].filter(Boolean).join(' · '))}</small></span><button class="btn sm" data-invite="${esc(p.id)}">${esc(T_('Invite'))}</button></div>`).join('')}</div>`:'')
    +(!shown&&!others.length?`<p class="muted" style="text-align:center;margin:16px 0">${esc(T_('No one with that name.'))}</p>`:'')}
 async function inviteRelative(p){const url=location.origin+location.pathname;const txt=`${T_('Join our family on Radici')}: ${url} · ${T_('Family code')}: ${tree?.code||''}`;
   try{if(navigator.share){await navigator.share({title:'Radici',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
