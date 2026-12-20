@@ -588,9 +588,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=66"></script>
+<script src="i18n.js?v=67"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=66"></script>
+<script src="radici-data.js?v=67"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1361,7 +1361,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v66 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v67 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2684,7 +2684,7 @@ function miniTreeWide(f){const {path,hops,labels}=f,n=path.length;
  const px=id=>(X[id].x-mnx)*U+U/2,py=id=>(X[id].y-minY)*RH+30;let ln='',d=0;
  cps.forEach(([a,b])=>{const l=Math.min(px(a),px(b)),r=Math.max(px(a),px(b)),yy=py(a)+30,u=unionBetween(a,b),co=!(onP.has(a)&&onP.has(b));
    ln+=`<path d="M${l+32} ${yy}H${r-32}" class="${co?'co':''} ${u&&u.divorced?'ex':''}"/><text x="${(l+r)/2}" y="${yy+5}" text-anchor="middle">${u&&u.divorced?'':'♥'}</text>`});
- vls.forEach(([fr,ch],i)=>{const sx=fr.length>1?(px(fr[0])+px(fr[1]))/2:px(fr[0]),sy=fr.length>1?py(fr[0])+36:py(fr[0])+CH-6,ex=px(ch),ey=py(ch)-3,m=(sy+ey)/2;
+ vls.forEach(([fr,ch],i)=>{const sx=fr.length>1?(px(fr[0])+px(fr[1]))/2:px(fr[0]),sy=fr.length>1?py(fr[0])+36:py(fr[0])+CH-6,ex=px(ch),ey=py(ch)-(cap[ch]?20:3),m=(sy+ey)/2;
    const sy2=fr.length>1?py(fr[0])+CH-4:sy,m2=(sy2+ey)/2;ln+=`<path d="M${sx} ${sy}V${sy2}C${sx} ${m2} ${ex} ${m2} ${ex} ${ey}" style="animation-delay:${(0.2+i*0.12).toFixed(2)}s"/>`});
  const cards=nodes.map((nd,i)=>{const p=P[nd.id],k=path.indexOf(nd.id);return `<button class="mtc ${k===0||k===n-1?'end':''} ${nd.co?'co':''} ${p.died?'dead':''}" data-go="${esc(nd.id)}" style="left:${px(nd.id)-46}px;top:${py(nd.id)}px;animation-delay:${(i*0.08).toFixed(2)}s">${cap[nd.id]?`<em class="mtcap">${esc(cap[nd.id])}</em>`:''}${phHTML(p)}<b>${rN(nd.id)}</b><small>${esc(lab[nd.id]||'')}</small></button>`}).join('');
  return `<div class="mtwrap" dir="ltr"><div class="mtbox"><div class="mt" data-w="${W}" data-h="${H}" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${ln}</svg>${cards}</div></div></div><p class="mthint">${RS[RLG].tap}</p>`}
@@ -3318,7 +3318,8 @@ header.top{position:relative;z-index:40}
 .mtc.co{opacity:.85}
 .mtc.co .ph{width:50px;height:50px;margin-top:4px}
 .mtc.co b{font-weight:600}
-.mtcap{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;width:104px;font-style:normal;font-size:11px;line-height:1.15;font-weight:700;color:var(--accent);text-align:center}
+.mtcap{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;width:104px;font-style:normal;font-size:11px;line-height:1.15;font-weight:700;color:var(--accent);text-align:center;z-index:1}
+.mtcap{background:var(--bg);border-radius:8px;padding:1px 4px;width:auto;max-width:112px;white-space:normal}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
