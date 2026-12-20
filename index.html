@@ -145,7 +145,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 </style>
 <section id="app" hidden>
   <header class="top">
-    <button class="ib" id="homeBtn" aria-label="My families"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ib" id="homeBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 id="treeTitle">Family</h1>
     <div class="langwrap"><button class="ib flagbtn" id="flagBtn" aria-label="Language" aria-haspopup="true" aria-expanded="false" data-noi18n></button><div class="langmenu" id="langMenu" hidden data-noi18n></div></div>
     <button class="ib" id="bellBtn" aria-label="Notifications" style="position:relative" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="nbadge" hidden></i></button>
@@ -1529,7 +1529,7 @@ async function startChat(fid){stopChat();chatFid=fid;chatMsgs=[];chatOpen=null;
   updateBadge();if(view==='vChat')renderChat()}
 function stopChat(){if(chatStop)chatStop();chatStop=null;if(grpStop)grpStop();grpStop=null;chatGroups=[];chatFid=null;chatMsgs=[];chatOpen=null;$('#chatBadge').hidden=true}
 function onNewMsg(m){const k=threadKey(m);if(view==='vChat'&&chatOpen===k){appendMsg(m);markRead(k)}else if(view==='vChat'&&!chatOpen)renderChatList();
-  updateBadge();if(m.sender_id!==me&&!(view==='vChat'&&chatOpen===k))toast(`${memberName(m.sender_id)||'Someone'}: ${m.body.slice(0,60)}`)}
+  updateBadge();if(m.sender_id!==me&&!(view==='vChat'&&chatOpen===k)){const g=grpOf(k),who=memberName(m.sender_id)||T_('Someone');popBanner({face:userFace(m.sender_id,'ph'),title:g?g.name:k===GROUP?threadTitle(k):who,text:(g||k===GROUP?who+': ':'')+(String(m.body||'').slice(0,90)||'📷'),go:()=>openThread(k)});try{sysNote(who+': '+String(m.body||'').slice(0,90),m)}catch(e){}}}
 function renderChat(){if(chatOpen)renderThread();else renderChatList()}
 function grpOf(k){return k&&k.startsWith('g:')?chatGroups.find(g=>g.id===k.slice(2)):null}
 function threadTitle(k){const g=grpOf(k);if(g)return g.name;return k===GROUP?(tree?.name||'Family')+' chat':(memberName(k)||'Relative')}
@@ -1756,7 +1756,7 @@ function bellBadge(){navBadges();const n=NOTES.filter(x=>!x.read_at).length;for(
 function calStart(){CAL={events:[],rsvps:[],comments:[]};calReady=false;NOTES=[];bellBadge();calLoad();notesLoad();
   rdMembers(tid).then(m=>{calMembers=m;if(view==='vCal')renderCal()}).catch(()=>{});
   unsub.push(rdLiveCal(tid,calLoad));
-  unsub.push(rdLiveNotes(me,n=>{if(n.family_id!==tid)return;NOTES.unshift(n);bellBadge();const t=noteText(n);toast(t);sysNote(t,n)}))}
+  unsub.push(rdLiveNotes(me,n=>{if(n.family_id!==tid)return;NOTES.unshift(n);bellBadge();const t=noteText(n);popBanner({face:n.actor_id?userFace(n.actor_id,'ph'):'',title:n.photo_id?T_('Memories'):T_('Calendar'),text:t,go:()=>show(n.photo_id?'vMem':'vCal')});sysNote(t,n)}))}
 function sysNote(t,n){try{if(document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted')return;navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('Radici',{body:t,icon:'icons/icon-192.png',tag:'rd-'+n.id}))}catch(e){}}
 function noteText(n){const who=n.actor_id?uidName(n.actor_id):'',t=`“${n.title}”`;
   return {event_new:`${who} ${T_('added an event')}: ${t}`,event_updated:`${who} ${T_('changed')} ${t}`,event_cancelled:`${t} ${T_('was cancelled')}`,event_deleted:`${t} ${T_('was deleted')}`,
@@ -2734,10 +2734,10 @@ async function xoStart(fid){xoEnd();try{GAMES=await rdGames(fid)}catch(e){GAMES=
     else{GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];
       const here=xoOpen===g.id&&sheetState&&sheetState.kind==='xo';
       if(!here&&(g.x_user===me||g.o_user===me)){const o=xoFirst(xoOpp(g));
-        if(!old&&g.o_user===me)toast(o+' '+T_('wants to play XO with you 😉'));
-        else if(old&&g.status==='playing'&&old.status==='invited'&&g.x_user===me)toast(o+' '+T_('said yes! Your turn 👉'));
-        else if(old&&g.board!==old.board&&g.turn===xoMine(g)&&g.status==='playing')toast(o+' '+T_('played. Your turn! 👉'));
-        else if(old&&g.status==='done'&&old.status!=='done')toast(o+': '+xoStatus(g))}
+        if(!old&&g.o_user===me)xoPop(g,o+' '+T_('wants to play XO with you 😉'));
+        else if(old&&g.status==='playing'&&old.status==='invited'&&g.x_user===me)xoPop(g,o+' '+T_('said yes! Your turn 👉'));
+        else if(old&&g.board!==old.board&&g.turn===xoMine(g)&&g.status==='playing')xoPop(g,o+' '+T_('played. Your turn! 👉'));
+        else if(old&&g.status==='done'&&old.status!=='done')xoPop(g,o+': '+xoStatus(g))}
       if(here)xoRender()}
     if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()})}catch(e){}
   updateBadge();if(view==='vChat'&&!chatOpen)renderChatList()}
@@ -2775,7 +2775,11 @@ document.addEventListener('click',async e=>{const t=e.target;
     const before=g.board;g.board=before.slice(0,i)+xoMine(g)+before.slice(i+1);g.turn=xoMine(g)==='x'?'o':'x';xoRender();
     try{await rdGameMove(g.id,i)}catch(err){g.board=before;g.turn=xoMine(g);xoRender();toast(T_('That move didn’t go through. Try again.'))}return}
   const an=t.closest('[data-xoans]');if(an&&xoOpen){try{await rdGameAnswer(xoOpen,an.dataset.xoans==='1')}catch(err){toast(T_('Could not answer. Try again.'))}return}
-  const ag=t.closest('[data-xoagain]');if(ag){try{const g=await rdNewGame(chatFid,ag.dataset.xoagain);GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];xoShow(g.id);toast(T_('Invitation sent 😉'))}catch(err){toast(T_('Could not start the game. Try again.'))}return}
+  const ag=t.closest('[data-xoagain]');if(ag){const opp=ag.dataset.xoagain;ag.disabled=true;try{try{GAMES=await rdGames(chatFid)}catch(e){}
+    const inc=GAMES.find(g=>g.status==='invited'&&g.x_user===opp&&g.o_user===me);
+    if(inc){await rdGameAnswer(inc.id,true);const ng={...inc,status:'playing'};GAMES=[ng,...GAMES.filter(x=>x.id!==inc.id)];xoShow(inc.id);toast(T_('Let’s go! 😄'));return}
+    const mine=GAMES.find(g=>(g.status==='invited'||g.status==='playing')&&xoOpp(g)===opp);if(mine){xoShow(mine.id);return}
+    const g=await rdNewGame(chatFid,opp);GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];xoShow(g.id);toast(T_('Invitation sent 😉'))}catch(err){ag.disabled=false;toast(T_('Could not start the game. Try again.'))}return}
   if(t.closest('[data-xodel]')&&xoOpen){const id=xoOpen;try{await rdDeleteGame(id);GAMES=GAMES.filter(x=>x.id!==id);closeSheet();if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()}catch(err){toast(T_('Could not remove it. Try again.'))}return}});
 {const sc=startChat;startChat=async function(fid){await sc(fid);if(chatFid===fid)xoStart(fid)}}
 {const st=stopChat;stopChat=function(){xoEnd();st()}}
@@ -2793,16 +2797,18 @@ function treeCredit(){const v=$('#vTree');if(!v)return;let c=$('#treeCredit');co
 
 /* ---------- v81: cousin's-phone fixes ---------- */
 /* XO: catch up when realtime missed something (phone asleep, tab in background) */
-{const _rl=rdLiveGames;rdLiveGames=function(fid,cb){window.__xoCb=cb;return _rl(fid,cb)}}
+{const _rl=rdLiveGames;rdLiveGames=function(fid,cb){window.__xoCb=cb;return _rl(fid,(t,g)=>{cb(t,g);if(t!=='del'&&g.status==='invited')setTimeout(()=>xoSync(),200)})}}
 let xoSyncing=false;
 async function xoSync(){const fid=chatFid,cb=window.__xoCb;if(!fid||!cb||xoSyncing||!me)return;xoSyncing=true;
   try{const L=await rdGames(fid);if(chatFid!==fid)return;const ids=new Set(L.map(g=>g.id));
     for(const g of GAMES.slice())if(!ids.has(g.id))cb('del',g);
     for(const g of L.slice().reverse()){const o=GAMES.find(x=>x.id===g.id);if(!o||o.updated_at!==g.updated_at||o.board!==g.board||o.status!==g.status)cb('up',g)}
-    xoInvToast()}catch(e){}finally{xoSyncing=false}}
+    xoCross()}catch(e){}finally{xoSyncing=false}}
+async function xoCross(){for(const inc of GAMES.filter(g=>g.status==='invited'&&g.o_user===me)){const out=GAMES.find(g=>g.status==='invited'&&g.x_user===me&&g.o_user===inc.x_user);
+    if(out&&me<inc.x_user){try{await rdGameAnswer(inc.id,true);await rdDeleteGame(out.id)}catch(e){}if(xoOpen===out.id)xoShow(inc.id);setTimeout(xoSync,300);return}}xoInvToast()}
 function xoInvToast(){let seen=[];try{seen=JSON.parse(lsGet('rd.xoseen')||'[]')}catch(e){}
   const inv=GAMES.filter(g=>g.o_user===me&&g.status==='invited'&&!seen.includes(g.id));if(!inv.length)return;
-  const t=xoFirst(xoOpp(inv[0]))+' '+T_('wants to play XO with you 😉');toast(t);try{sysNote(t)}catch(e){}
+  const t=xoFirst(xoOpp(inv[0]))+' '+T_('wants to play XO with you 😉');xoPop(inv[0],t);try{sysNote(t)}catch(e){}
   lsSet('rd.xoseen',JSON.stringify([...seen,...inv.map(g=>g.id)].slice(-60)))}
 {const _xs=xoStart;xoStart=async function(fid){await _xs(fid);if(chatFid===fid)setTimeout(xoInvToast,1500)}}
 window.xoSync=xoSync;setInterval(()=>{if(document.visibilityState==='visible')xoSync()},15000);
@@ -2840,6 +2846,39 @@ function needProf(p){const uid=p&&p.claimedBy;if(!uid||PROF[uid]||profAsked.has(
 function cardAv(p){const av=p&&p.claimedBy&&!p.died?avatarOf(p.claimedBy):null;return av?`<span class="cardav" aria-hidden="true">${avatarSVG(av)}</span>`:''}
 {const _bh=backHTML;backHTML=function(p){needProf(p);const h=_bh(p),a=cardAv(p);return a?h.replace('<div class="phwrap2">',a+'<div class="phwrap2">'):h}}
 {const _op=openProfile;openProfile=function(id,k,f){_op(id,k,f);const p=P[id];if(!p)return;needProf(p);const a=cardAv(p),w=$('#sheet .prof .phwrap');if(a&&w)w.insertAdjacentHTML('beforebegin',a)}}
+
+/* Phone-style banner that drops from the top, then slides back up */
+function popBanner(o){let w=$('#pban');if(!w){w=document.createElement('div');w.id='pban';w.setAttribute('aria-live','polite');document.body.appendChild(w)}
+  const b=document.createElement('button');b.type='button';b.className='pban';
+  b.innerHTML=`<span class="pbf">${o.face||'<span class="ph">🔔</span>'}</span><span class="pbt"><b>${esc(o.title||'Radici')}</b><small>${esc(o.text||'')}</small></span><span class="pbw">${esc(T_('now'))}</span>`;
+  w.prepend(b);[...w.children].slice(3).forEach(x=>x.remove());
+  let gone=false;const hide=()=>{if(gone)return;gone=true;b.classList.remove('in');setTimeout(()=>b.remove(),400)};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));let tm=setTimeout(hide,5000);
+  let y0=null;b.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+  b.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0<-18){y0=null;clearTimeout(tm);hide()}},{passive:true});
+  b.addEventListener('click',()=>{clearTimeout(tm);hide();try{o.go&&o.go()}catch(e){}})}
+function xoPop(g,t){if(g.status==='invited'&&g.o_user===me){let seen=[];try{seen=JSON.parse(lsGet('rd.xoseen')||'[]')}catch(e){}if(!seen.includes(g.id))lsSet('rd.xoseen',JSON.stringify([...seen,g.id].slice(-60)))}
+  const o=xoOpp(g);popBanner({face:userFace(o,'ph'),title:'XO 😉',text:t,go:()=>{show('vChat');xoShow(g.id)}})}
+
+/* Back arrow = go back one step (like a phone), only at the very start does it go to "My families" */
+let NAVH=[],navBusy=false;
+const navSnap=()=>({v:view,m:treeMode,f:focusId,pu:profUid,c:view==='vChat'?chatOpen:null});
+const navSame=(a,b)=>a.v===b.v&&a.m===b.m&&a.f===b.f&&a.pu===b.pu&&a.c===b.c;
+function navPush(before){if(navBusy||!before.v)return;const now=navSnap();if(navSame(before,now))return;const last=NAVH[NAVH.length-1];if(last&&navSame(last,before))return;NAVH.push(before);if(NAVH.length>60)NAVH.shift()}
+{const _s=show;show=function(v){const b=navSnap();_s(v);navPush(b)}}
+{const _m=setMode;setMode=function(m){const b=navSnap();_m(m);navPush(b)}}
+{const _f=setFocus;setFocus=function(id,push){const b=navSnap();_f(id,push);navPush(b)}}
+{const _o=openThread;openThread=function(k){const b=navSnap();_o(k);navPush(b)}}
+function navBack(){
+  if(!$('#scrim').hidden){closeSheet();return true}
+  if(!$('#fc').hidden){closeFlip();return true}
+  if(document.getElementById('lb')){document.getElementById('lb').remove();return true}
+  const s=NAVH.pop();if(!s)return false;navBusy=true;
+  try{profUid=s.pu;if(s.v==='vChat'){chatOpen=s.c||null}
+    show(s.v);if(s.v==='vTree'){if(treeMode!==s.m)setMode(s.m);if(s.m==='fam'&&s.f&&s.f!==focusId&&P[s.f])setFocus(s.f,false)}
+    if(s.v==='vChat')renderChat()}finally{navBusy=false}return true}
+$('#homeBtn').addEventListener('click',e=>{if(navBack()){e.stopImmediatePropagation();e.preventDefault()}},true);
+{const _h=showHome;showHome=function(...a){NAVH=[];return _h(...a)}}
 
 boot();
 }
@@ -3501,6 +3540,12 @@ header.top{position:relative;z-index:40}
 .whoc small{word-break:normal;overflow-wrap:anywhere}.whotk{flex:1 1 100%;font-size:12.5px;text-align:center}
 .avother{position:relative}.avother input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;border:0;padding:0}
 .avcols .avnosock{width:auto!important;height:32px;border-radius:999px!important;padding:0 14px;font-size:13px;font-weight:600;background:var(--card)!important;color:var(--ink);border:1px solid var(--line)}
+#pban{position:fixed;left:0;right:0;top:0;z-index:9999;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none}
+.pban{pointer-events:auto;width:min(440px,100%);display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;border:1px solid rgb(0 0 0/.06);border-radius:20px;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 10px 30px rgb(0 0 0/.18);color:var(--ink);font:inherit;cursor:pointer;transform:translateY(-140%);opacity:0;transition:transform .38s cubic-bezier(.2,.9,.3,1.15),opacity .3s}
+.pban.in{transform:none;opacity:1}
+.pban .pbf .ph{width:40px;height:40px;font-size:15px}.pban .pbf{flex:none;display:grid;place-items:center}
+.pban .pbt{flex:1;min-width:0}.pban .pbt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pban .pbt small{display:block;font-size:13.5px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pban .pbw{flex:none;align-self:flex-start;font-size:12px;color:var(--muted)}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
