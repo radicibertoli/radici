@@ -2548,7 +2548,7 @@ const RS2={
  fr:{meet:n=>`Voici ${n} ! 👋`,rem:n=>`Souvenons-nous de ${n} 🕊️`,story:'Voici l’histoire 👇',and:'Et ',so:h=>`Donc ${h} ! 🎉`,both:'et'},
  it:{meet:n=>`Ecco ${n}! 👋`,rem:n=>`Ricordiamo ${n} 🕊️`,story:'Ecco la storia 👇',and:'E ',so:h=>`Quindi ${h}! 🎉`,both:'e'},
  ar:{meet:n=>`تعرّف على ${n}! 👋`,rem:n=>`لنتذكّر ${n} 🕊️`,story:'إليك القصة 👇',and:'و',so:h=>`إذًا، ${h}! 🎉`,both:'و'}};
-const REMO={sp:'💍',exsp:'💔',up1:'👪',up2:'👴',down1:'👶',down2:'🍼',sib:'👫',hsib:'👫',unc:'🤗',nep:'🧒',cou:'🤝'};
+const REMO={sp:'💍',exsp:'💔',up1:'🌳',up2:'👴',down1:'👶',down2:'🍼',sib:'👫',hsib:'👫',unc:'🤗',nep:'🧒',cou:'🤝'};
 const sxI=s=>s==='M'?0:s==='F'?1:2;
 const rw=t=>RW[RLG][t.k][sxI(t.s)];
 const VOW=/^[aeiouhéèêàâîôûœ]/i;
@@ -2621,7 +2621,7 @@ function relSegs(path,hops){const segs=[];let i=0;const line=hops.length>=3&&(ho
  return segs}
 function relSimple(path,hops){let h=hops.join(''),end=null;if(/s$/.test(h)&&!/s/.test(h.slice(0,-1))){const a=path[path.length-2],b=path[path.length-1],u0=unionBetween(a,b);end={k:u0&&u0.divorced?'exsp':'sp',s:P[b].sex};h=h.slice(0,-1)}
  const m=h.match(/^(p*)(c*)$/);if(!m)return null;const u=m[1].length,v=m[2].length;if(!u&&!v)return null;const S=i=>P[path[i]].sex;let ts=[];
- if(!u||!v){const k=u||v;if(k>2)return null;ts=[{k:(u?'up':'down')+k,s:S(u+v)}]}
+ if(!u||!v){const k=u||v,dr=u?'up':'down';if(k>4)return null;ts=k<=2?[{k:dr+k,s:S(k)}]:k===3?[{k:dr+'2',s:S(2)},{k:dr+'1',s:S(3)}]:[{k:dr+'2',s:S(2)},{k:dr+'2',s:S(4)}]}
  else{const n=Math.min(u,v),xu=u-n,xd=v-n;if(xu>2||xd>2||n>4)return null;const core=u+n;
    if(n===1&&xu===1&&!xd)ts=[{k:'unc',s:S(core),side:S(1)==='F'?'m':'f'}];
    else if(n===1&&xd===1&&!xu)ts=[{k:'nep',s:S(core+1),via:S(core)}];
@@ -2643,12 +2643,14 @@ function relFriendly(a,b){const me=(myPerson()||{}).id;const path=pathBetween(a,
  const own=id=>id===a&&a===me?{you:1}:{name:`<b>${rN(id)}</b>`};
  const oA=own(a);
  const allP=hops.every(h=>h==='p'),allC=hops.every(h=>h==='c'),gn=hops.length,Bn=`<b>${rN(b)}</b>`,dd=P[b].died;
- const line=(allP||allC)&&gn>=3?({en:o=>`${Bn} ${dd?'was':'is'} ${o.you?'your':o.name+'’s'} ${allP?`ancestor, ${gn} generations back`:`descendant, ${gn} generations down`}`,
+ const line=(allP||allC)&&gn>=5?({en:o=>`${Bn} ${dd?'was':'is'} ${o.you?'your':o.name+'’s'} ${allP?`ancestor, ${gn} generations back`:`descendant, ${gn} generations down`}`,
    fr:o=>`${Bn} ${dd?'était':'est'} ${allP?(o.you?'ton ancêtre':"l'ancêtre "+frDeN(o.name)):(o.you?'ton descendant':'le descendant '+frDeN(o.name))}, ${gn} générations plus ${allP?'haut':'bas'}`,
    it:o=>`${Bn} ${dd?'era':'è'} ${o.you?(allP?'un tuo antenato':'un tuo discendente'):(allP?'un antenato di ':'un discendente di ')+o.name}, ${allP?`${gn} generazioni prima`:`${gn} generazioni dopo`}`,
    ar:o=>`${Bn} ${allP?'من أجداد':'من أحفاد'}${o.you?'ك':' '+o.name}، ${allP?'قبل':'بعد'} ${gn} أجيال`})[RLG](oA):null;
  const simp=relSimple(path,hops);
- let head=line?line:simp?rIs(b,rNP(oA,simp)):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name);
+ const sideOf=()=>{if(!(allP&&gn>=2))return'';const t={k:'up1',s:P[path[1]].sex},np=rNP(oA,[t]);
+   return RLG==='fr'?`, du côté ${frDe(np)}`:RLG==='it'?`, da parte ${itDi(np)}`:RLG==='ar'?`، من جهة ${np}`:`, on ${np}’s side`};
+ let head=(line?line:simp?rIs(b,rNP(oA,simp)):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name))+sideOf();
  const steps=segs.map(sg=>{const w=relWhy(own(sg.X),sg);let o=own(sg.X);
    if(sg.t.k==='down1'&&!o.you){const co=parentsOf(sg.Y).find(z=>z!==sg.X&&P[z]);if(co)o={name:`${o.name} ${RLG==='ar'?'و':RS2[RLG].both+' '}<b>${rN(co)}</b>`}}
    return {id:sg.Y,e:REMO[sg.t.k]||'',html:rIs(sg.Y,rNP(o,[sg.t]))+(w?rCol()+w:'')}}).reverse();
