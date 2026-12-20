@@ -2877,7 +2877,7 @@ function navBack(){
   try{profUid=s.pu;if(s.v==='vChat'){chatOpen=s.c||null}
     show(s.v);if(s.v==='vTree'){if(treeMode!==s.m)setMode(s.m);if(s.m==='fam'&&s.f&&s.f!==focusId&&P[s.f])setFocus(s.f,false)}
     if(s.v==='vChat')renderChat()}finally{navBusy=false}return true}
-$('#homeBtn').addEventListener('click',e=>{if(navBack()){e.stopImmediatePropagation();e.preventDefault()}},true);
+let navEdge=0;$('#homeBtn').addEventListener('click',e=>{if(navBack()){navEdge=0;e.stopImmediatePropagation();return}if(Date.now()-navEdge>3000){navEdge=Date.now();e.stopImmediatePropagation();toast(T_('You’re at the start. Tap the arrow again to see all your families.'))}},true);
 {const _h=showHome;showHome=function(...a){NAVH=[];return _h(...a)}}
 
 boot();
