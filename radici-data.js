@@ -31,7 +31,7 @@ function parsePath(path) {
 async function uploadPhoto(fid, id, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
   const path = `${fid}/${id}-${Date.now().toString(36)}.jpg`;
-  sbCheck(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+  sbCheck(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }));
   return PHOTO_BASE + path;
 }
 async function prepPhoto(fid, id, data) {

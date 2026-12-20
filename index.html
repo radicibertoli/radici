@@ -2146,7 +2146,7 @@ const AV_OPTS={
 const AV_OLDHAIR={short:'crop',curly:'curlytop',long:'longstraight'};
 function avShade(c,k){const n=parseInt(String(c).slice(1),16);if(isNaN(n))return c;let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 function avClean(a){const o={...AV_DEF};if(a&&typeof a==='object'&&a.glasses===true&&!a.specs)o.specs='classic';if(a&&typeof a==='object')for(const k in AV_DEF){let v=a[k];if(v==null)continue;if(k==='hair'&&AV_OLDHAIR[v])v=AV_OLDHAIR[v];
-  if(typeof AV_DEF[k]==='boolean')o[k]=!!v;else if(/^#[0-9a-f]{6}$/i.test(String(v))&&String(AV_DEF[k]).startsWith('#'))o[k]=String(v);else if(AV_OPTS[k]&&AV_OPTS[k].some(x=>x[0]===v))o[k]=v}return o}
+  if(typeof AV_DEF[k]==='boolean')o[k]=!!v;else if(/^#[0-9a-f]{6}$/i.test(String(v))&&String(AV_DEF[k]).startsWith('#'))o[k]=String(v);else if(k==='socks'&&v==='none')o[k]='none';else if(AV_OPTS[k]&&AV_OPTS[k].some(x=>x[0]===v))o[k]=v}return o}
 function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl',uid='av'+Math.random().toString(36).slice(2,7);
   const w={s:.88,m:1,l:1.2}[a.size],hl={s:.82,m:1,l:1.16}[a.height];
   const yN=104,yS=124,yW=192,crotch=214,ank=crotch+Math.round(64*hl),yF=ank+12,H=yF+14;
@@ -2178,7 +2178,7 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
   s+=`<path d="${leg(-1,crotch-6,ank,5)}" fill="${sk}"/><path d="${leg(1,crotch-6,ank,5)}" fill="${sk}"/>`;
   // socks + shoes
   const longB=/jeans|trousers|sweatpants|cargo|leggings/.test(bot),sockTop=longB?ank-4:ank-14;
-  for(const side of[-1,1])s+=`<path d="${leg(side,sockTop,ank+2,5)}" fill="${a.socks}"/>`;
+  if(a.socks!=='none')for(const side of[-1,1])s+=`<path d="${leg(side,sockTop,ank+2,5)}" fill="${a.socks}"/>`;
   const shoe=side=>{const c=a.shoeColor,cD=avShade(c,-.3),inX=cx+side*3,outX=cx+side*(hp+4),toeX=cx+side*(hp+10),x0=Math.min(inX,toeX),x1=Math.max(inX,toeX);
     if(a.shoes==='boots')return `<path d="M${cx+side*(hp-4)} ${ank-22} L${inX} ${ank-22} L${inX} ${yF} L${toeX} ${yF} Q${toeX} ${ank-2} ${outX} ${ank-6} L${cx+side*(hp-4)} ${ank-6} Z" fill="${c}"/><rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2" fill="${cD}"/><path d="M${inX} ${ank-18} L${cx+side*(hp-4)} ${ank-18}" stroke="${avShade(c,.25)}" stroke-width="3"/>`;
     if(a.shoes==='sandals')return `<rect x="${x0}" y="${yF-3}" width="${x1-x0}" height="5" rx="2.5" fill="${cD}"/><path d="M${inX} ${ank+4} L${toeX-side*4} ${yF-3} M${outX} ${ank+2} L${inX+side*4} ${yF-3}" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
@@ -2514,7 +2514,7 @@ function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forE
   if(avTab==='extras')h=g('Glasses',avChips('specs'))+g('On the head',avChips('hat'))+(AVD.hat!=='none'&&AVD.hat!=='flowers'?g('Colour',avColors('hatColor',AV_CLOTH)):'')+g('Earrings',avChips('earrings'))+g('Necklace',avChips('necklace'));
   if(avTab==='top')h=g('Top',avChips('top'))+g('Colour',avColors('topColor',AV_CLOTH))+(AVD.top!=='tank'?g('Pattern',avChips('pattern'))+(AVD.pattern!=='plain'?g('Pattern colour',avColors('patColor',AV_CLOTH)):''):'');
   if(avTab==='bottom')h=AVD.top==='dress'?`<p class="muted">${esc(T_('You are wearing a dress. Pick another top to choose trousers or a skirt.'))}</p>`:g('Bottom',avChips('bottom'))+g('Colour',avColors('bottomColor',AV_CLOTH));
-  if(avTab==='shoes')h=g('Shoes',avChips('shoes'))+g('Shoe colour',avColors('shoeColor',AV_CLOTH))+g('Socks colour',avColors('socks',AV_CLOTH));
+  if(avTab==='shoes')h=g('Shoes',avChips('shoes'))+g('Shoe colour',avColors('shoeColor',AV_CLOTH))+g('Socks colour',`<div class="avcols" style="margin-bottom:8px"><button class="avnosock${AVD.socks==='none'?' on':''}" data-avk="socks" data-avv="none">${esc(T_('No socks'))}</button></div>`+avColors('socks',AV_CLOTH));
   $('#avOpts').innerHTML=h}
 $('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!=='avatar')return;
   const t=e.target.closest('[data-avtab]');if(t){avTab=t.dataset.avtab;avPaint();return}
@@ -3500,6 +3500,7 @@ header.top{position:relative;z-index:40}
 .whoc .btn{flex:1 1 100%!important;width:100%;min-height:44px;font-size:15px}
 .whoc small{word-break:normal;overflow-wrap:anywhere}.whotk{flex:1 1 100%;font-size:12.5px;text-align:center}
 .avother{position:relative}.avother input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;border:0;padding:0}
+.avcols .avnosock{width:auto!important;height:32px;border-radius:999px!important;padding:0 14px;font-size:13px;font-weight:600;background:var(--card)!important;color:var(--ink);border:1px solid var(--line)}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
