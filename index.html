@@ -1682,7 +1682,7 @@ function genDepth(){/* one level per step parent→child, partners on the same l
   const mn=Math.min(...Object.values(gen));for(const k in gen)gen[k]-=mn;return gen}
 function genLabel(y){return y>=2013?'Gen Alpha':y>=1997?'Gen Z':y>=1981?'Millennials':y>=1965?'Gen X':y>=1946?'Baby boomers':y>=1928?'Silent generation':y>=1901?'Greatest generation':''}
 function genList(){const gen=genDepth();const by={};Object.keys(P).forEach(id=>{const g=gen[id];(by[g]=by[g]||[]).push(id)});
-  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(g=>{const ys=by[g].map(id=>yr(P[id].born)).filter(Boolean).sort((a,b)=>a-b);const med=ys.length?ys[Math.floor(ys.length/2)]:0;return{g:g+1,n:by[g].length,lo:ys[0],hi:ys[ys.length-1],lab:med?genLabel(med):''}})}
+  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(g=>{const ys=by[g].map(id=>yr(P[id].born)).filter(Boolean).sort((a,b)=>a-b);const cc={};ys.forEach(y=>{const l=genLabel(y);if(l)cc[l]=(cc[l]||0)+1});return{g:g+1,n:by[g].length,lo:ys[0],hi:ys[ys.length-1],labs:Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,3)}})}
 function famStats(){const L=Object.values(P);const alive=L.filter(p=>!p.died);
   const gen=genDepth();const gens=1+Math.max(0,...Object.values(gen));
   const yrs=L.map(p=>({p,y:yr(p.born)})).filter(o=>o.y).sort((a,b)=>a.y-b.y);
@@ -1699,7 +1699,7 @@ function famStats(){const L=Object.values(P);const alive=L.filter(p=>!p.died);
     [countries.size,T_('countries we live in'),[...countries].slice(0,4).map(T_).join(' · ')],
     [yrs.length?new Date().getFullYear()-yrs[0].y:0,T_('years of family history'),yrs.length?`${T_('oldest')}: ${name(yrs[0].p)}`:''],
     [couples,T_('couples'),'♥'],
-    [top?top[1]:0,top?`${T_('people named')} ${top[0]}`:T_('names'),T_('the most common first name')],
+    [top?top[1]:0,top?`${T_('people named')} ${top[0]}`:T_('names'),T_('the most common first name'),'name'],
     [Object.keys(lasts).length,T_('family names'),Object.entries(lasts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(' · ')],
     [places.size,T_('birthplaces'),[...places].slice(0,3).join(' · ')],
     [photos,T_('photos'),`${Math.max(onApp,(chatMlist||[]).length)} ${T_('relatives logged in on Radici')}`],
@@ -1710,9 +1710,8 @@ function renderUs(){const box=$('#usIn');if(!box||!tree)return;if(chatFid&&Date.
   if(today.length)h+=today.map(x=>`<div class="bhero"><canvas></canvas>${phHTML(x.p)}<h3>${esc(T_('Happy birthday'))}, ${esc(x.p.first||name(x.p))}! 🎂</h3><p>${esc(T_('Today'))} ${esc(name(x.p))} ${esc(T_('turns'))} ${x.age}${esc(T_('·yrs'))}</p><button class="btn" data-wish2="${esc(x.p.id)}">${esc(T_('Send wishes in the family chat'))}</button></div>`).join('');
   h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
   h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
-  h+=`<h3 class="kick">${esc(T_('Our family in numbers'))}</h3><div class="stats">${famStats().map((s,i)=>`<div class="stat" style="animation-delay:${i*60}ms"><div class="n" data-n="${s[0]}">0</div><div class="l">${esc(s[1])}</div>${s[2]?`<small>${esc(s[2])}</small>`:''}</div>`).join('')}</div>`;
-  {const gl=genList();h+=`<h3 class="kick">${esc(T_('Our generations'))}</h3><p class="sub" style="font-size:13px">${esc(T_('A generation = one step from parents to children. Counted from the oldest ancestor we know. The tree opens at 1850; tap Older on the tree to see the earliest ones.'))}</p><div class="glist">${gl.map(x=>`<div class="grow"><b>${esc(T_('Generation'))} ${x.g}</b><span>${x.lo?(x.lo===x.hi?x.lo:x.lo+'–'+x.hi):esc(T_('years not known'))}</span>${x.lab?`<i>${esc(T_(x.lab))}</i>`:''}<small>${x.n} ${esc(T_(x.n===1?'person':'people'))}</small></div>`).join('')}</div>`;}
-  h+=`<h3 class="kick">${esc(T_('Who has this name?'))}</h3><div class="nsearch"><input id="nameQ" type="search" placeholder="${esc(T_('Type a first or last name'))}" autocomplete="off"><div id="nameRes"></div></div>`;
+  h+=`<h3 class="kick">${esc(T_('Our family in numbers'))}</h3><div class="stats">${famStats().map((s,i)=>`<div class="stat" style="animation-delay:${i*60}ms"><div class="n" data-n="${s[0]}">0</div><div class="l">${esc(s[1])}</div>${s[2]?`<small>${esc(s[2])}</small>`:''}${s[3]==='name'?`<div class="nsearch"><input id="nameQ" type="search" placeholder="${esc(T_('Who has this name?'))}" aria-label="${esc(T_('Who has this name?'))}" autocomplete="off"><div id="nameRes"></div></div>`:''}</div>`).join('')}</div>`;
+  {const gl=genList();h+=`<h3 class="kick">${esc(T_('Our generations'))}</h3><p class="sub" style="font-size:13px">${esc(T_('A generation = one step from parents to children. Counted from the oldest ancestor we know. The tree opens at 1850; tap Older on the tree to see the earliest ones.'))} ${esc(T_('Generations overlap: cousins of the same generation can be born 30 years apart, so one generation mixes several groups like Millennials and Gen Z.'))}</p><div class="glist">${gl.map(x=>`<div class="grow"><b>${esc(T_('Generation'))} ${x.g}</b><span>${x.lo?(x.lo===x.hi?x.lo:x.lo+'–'+x.hi):esc(T_('years not known'))}</span>${x.labs.length?`<span class="gcoh">${x.labs.map(([l,n])=>`<i>${esc(T_(l))} ${n}</i>`).join('')}</span>`:''}<small>${x.n} ${esc(T_(x.n===1?'person':'people'))}</small></div>`).join('')}</div>`;}
   box.innerHTML=h;box.querySelectorAll('.stat .n').forEach(countUp);box.querySelectorAll('.bhero canvas').forEach(c=>confetti(c,6000))}
 document.addEventListener('input',e=>{if(e.target.id!=='nameQ')return;const q=norm(e.target.value.trim());const out=$('#nameRes');if(!out)return;if(!q){out.innerHTML='';return}
   const hits=Object.values(P).filter(p=>[p.first,p.last].some(v=>String(v||'').split(/[\s-]+/).some(w=>norm(w).startsWith(q)))).sort((a,b)=>name(a).localeCompare(name(b)));
@@ -3361,7 +3360,7 @@ header.top{position:relative;z-index:40}
   .profcard .acts .btn{min-height:46px}
 }
 .glist{display:grid;gap:6px;margin:8px 0 6px}.grow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}.grow span{color:var(--muted);font-size:14px}.grow i{font-style:normal;font-size:12px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 8px;border-radius:99px}.grow small{grid-column:1/-1;color:var(--muted);font-size:12px}
-.nsearch input{width:100%;margin:6px 0 8px}.ncount{margin:4px 0 8px}.nchips{display:grid;gap:6px}
+.nsearch input{width:100%;margin:6px 0 8px}.stat .nsearch{margin-top:8px;text-align:left}.stat .nsearch input{margin:0 0 6px;font-size:15px;padding:8px 12px}.stat:has(.nsearch){grid-column:1/-1}.grow .gcoh{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}.ncount{margin:4px 0 8px}.nchips{display:grid;gap:6px}
 .visch{border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}.visch legend{font-weight:700;padding:0 6px}.visch label{display:flex;gap:8px;align-items:center;padding:6px 0}.vislock{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:12px;padding:8px 12px;font-size:14px}
 .mph{position:relative}.mlock{position:absolute;top:6px;left:6px;z-index:2;background:rgb(0 0 0/.55);border-radius:99px;padding:2px 6px;font-size:12px}
 .relres h3 b{font-weight:inherit}
