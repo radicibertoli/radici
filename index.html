@@ -2805,7 +2805,7 @@ function xoInvToast(){let seen=[];try{seen=JSON.parse(lsGet('rd.xoseen')||'[]')}
   const t=xoFirst(xoOpp(inv[0]))+' '+T_('wants to play XO with you 😉');toast(t);try{sysNote(t)}catch(e){}
   lsSet('rd.xoseen',JSON.stringify([...seen,...inv.map(g=>g.id)].slice(-60)))}
 {const _xs=xoStart;xoStart=async function(fid){await _xs(fid);if(chatFid===fid)setTimeout(xoInvToast,1500)}}
-setInterval(()=>{if(document.visibilityState==='visible')xoSync()},15000);
+window.xoSync=xoSync;setInterval(()=>{if(document.visibilityState==='visible')xoSync()},15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')xoSync()});
 addEventListener('focus',()=>xoSync());addEventListener('pageshow',()=>xoSync());addEventListener('online',()=>xoSync());
 
@@ -3490,7 +3490,7 @@ header.top{position:relative;z-index:40}
 .fvcredit{margin:22px auto 8px;max-width:420px;text-align:center;font-size:11px;font-style:italic;color:var(--muted);line-height:1.4}
 .edabout{margin:20px 0 0;padding:14px 14px 6px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .edabout h3{margin:0;font-size:19px}.edabout p{font-size:13.5px;margin:4px 0 6px}.edabout label{display:block;margin:10px 0 4px}.edabout textarea{width:100%;resize:vertical}
-.cardav{position:absolute;left:10px;top:12px;width:64px;pointer-events:none;filter:drop-shadow(0 4px 6px rgb(0 0 0/.15));animation:cavin .5s ease both}
+.cardav{position:absolute;left:12px;top:14px;width:80px;pointer-events:none;filter:drop-shadow(0 4px 6px rgb(0 0 0/.15));animation:cavin .5s ease both}
 .cardav svg{width:100%;height:auto;display:block}
 @keyframes cavin{from{opacity:0;transform:translateY(8px) rotate(-6deg)}to{opacity:1;transform:none}}
 .fc-top{position:relative}.prof{position:relative}.prof>.cardav{left:4px;top:30px;width:78px}
