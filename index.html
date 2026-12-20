@@ -2742,8 +2742,8 @@ function xoListHTML(){const L=GAMES.filter(g=>(g.x_user===me||g.o_user===me)&&(g
 function xoMiniBoard(g){return [...g.board].map(c=>`<i class="${c==='x'?'x':c==='o'?'o':''}">${c==='x'?'✕':c==='o'?'◯':''}</i>`).join('')}
 function xoPick(){const L=sortedOthers();
   openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">😉 ${T_('Play XO')}</h2><p class="muted" style="margin:4px 0 12px">${T_('Who do you want to play with?')}</p>
-  <div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="xoQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div>
-  ${L.length?`<div class="plist" id="xoL">${memberRows(L,'btn').replace(/data-startdm=/g,'data-xoinv=')}</div>`:noRelatives()}</div>`,{kind:'xopick'})}
+  <div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ncQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div>
+  ${L.length?`<div class="plist" id="ncL">${memberRows(L,'btn').replace(/data-startdm=/g,'data-xoinv=')}</div>`:noRelatives()}<div id="ncX"></div></div>`,{kind:'xopick'});setTimeout(()=>$('#ncQ')?.focus(),60)}
 function xoRender(){const g=GAMES.find(x=>x.id===xoOpen);const box=$('#xoBox');if(!box)return;if(!g){closeSheet();return}
   const o=xoOpp(g),mine=xoMine(g),per=memberPerson(o),meP=myPerson(),win=new Set((g.line||'').split('').map(Number));
   const can=g.status==='playing'&&g.turn===mine;
@@ -2770,7 +2770,6 @@ document.addEventListener('click',async e=>{const t=e.target;
   const an=t.closest('[data-xoans]');if(an&&xoOpen){try{await rdGameAnswer(xoOpen,an.dataset.xoans==='1')}catch(err){toast(T_('Could not answer. Try again.'))}return}
   const ag=t.closest('[data-xoagain]');if(ag){try{const g=await rdNewGame(chatFid,ag.dataset.xoagain);GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];xoShow(g.id);toast(T_('Invitation sent 😉'))}catch(err){toast(T_('Could not start the game. Try again.'))}return}
   if(t.closest('[data-xodel]')&&xoOpen){const id=xoOpen;try{await rdDeleteGame(id);GAMES=GAMES.filter(x=>x.id!==id);closeSheet();if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()}catch(err){toast(T_('Could not remove it. Try again.'))}return}});
-document.addEventListener('input',e=>{if(e.target.id!=='xoQ')return;const q=norm(e.target.value);document.querySelectorAll('#xoL [data-nm]').forEach(b=>b.hidden=!!q&&!b.dataset.nm.includes(q))});
 {const sc=startChat;startChat=async function(fid){await sc(fid);if(chatFid===fid)xoStart(fid)}}
 {const st=stopChat;stopChat=function(){xoEnd();st()}}
 {const ub=updateBadge;updateBadge=function(){ub();if(!chatFid)return;const n=GAMES.filter(g=>(g.x_user===me||g.o_user===me)&&xoNeed(g)).length;if(!n)return;const b=$('#chatBadge');const cur=b.hidden?0:parseInt(b.textContent)||0;b.hidden=false;b.textContent=cur+n>99?'99+':cur+n}}
