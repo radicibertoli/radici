@@ -2630,6 +2630,10 @@ function relSimple(path,hops){let h=hops.join(''),end=null;if(/s$/.test(h)&&!/s/
      else ts.push({k:n===2?'cou':n===3?'cou2':'cou3',s:S(core),side:S(xu+1)==='F'?'m':'f',via:S(core-1)});
      if(xd)ts.push({k:'down'+xd,s:S(path.length-1-(end?1:0))})}}
  if(end)ts.push(end);return ts}
+/* say it from your closest person: "your dad's uncle" rather than "your grandma's brother" */
+function relNear(path,hops){const sm=relSimple(path,hops);if(!sm)return null;
+ if(sm.length>=2&&sm[0].k==='up2'&&hops[0]==='p'){const a=relSimple(path.slice(1),hops.slice(1));if(a&&a.length+1<=sm.length)return{ts:[{k:'up1',s:P[path[1]].sex},...a],long:sm}}
+ return{ts:sm,long:null}}
 function relWhy(o,sg){const n=sg.n,nm=id=>`<b>${rN(id)}</b>`;switch(sg.t.k){
  case'up2':return rOf(o,{k:'up1',s:P[sg.Y].sex},{k:'up1',s:P[n[1]].sex},nm(n[1]));
  case'down2':return rOf(o,{k:'down1',s:P[sg.Y].sex},{k:'down1',s:P[n[1]].sex},nm(n[1]));
@@ -2647,15 +2651,15 @@ function relFriendly(a,b){const me=(myPerson()||{}).id;const path=pathBetween(a,
    fr:o=>`${Bn} ${dd?'était':'est'} ${allP?(o.you?'ton ancêtre':"l'ancêtre "+frDeN(o.name)):(o.you?'ton descendant':'le descendant '+frDeN(o.name))}, ${gn} générations plus ${allP?'haut':'bas'}`,
    it:o=>`${Bn} ${dd?'era':'è'} ${o.you?(allP?'un tuo antenato':'un tuo discendente'):(allP?'un antenato di ':'un discendente di ')+o.name}, ${allP?`${gn} generazioni prima`:`${gn} generazioni dopo`}`,
    ar:o=>`${Bn} ${allP?'من أجداد':'من أحفاد'}${o.you?'ك':' '+o.name}، ${allP?'قبل':'بعد'} ${gn} أجيال`})[RLG](oA):null;
- const simp=relSimple(path,hops);
- const sideOf=()=>{if(!(allP&&gn>=2))return'';const t={k:'up1',s:P[path[1]].sex},np=rNP(oA,[t]);
+ const near=relNear(path,hops),simp=near&&near.ts;
+ const sideOf=()=>{if(!(allP&&gn>=2)||near&&near.long)return'';const t={k:'up1',s:P[path[1]].sex},np=rNP(oA,[t]);
    return RLG==='fr'?`, du côté ${frDe(np)}`:RLG==='it'?`, da parte ${itDi(np)}`:RLG==='ar'?`، من جهة ${np}`:`, on ${np}’s side`};
- let head=(line?line:simp?rIs(b,rNP(oA,simp)):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name))+sideOf();
+ let head=(line?line:simp?rIs(b,rNP(oA,simp))+(near.long?` (${rNP(oA,near.long)})`:''):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name))+sideOf();
  const steps=segs.map(sg=>{const w=relWhy(own(sg.X),sg);let o=own(sg.X);
    if(sg.t.k==='down1'&&!o.you){const co=parentsOf(sg.Y).find(z=>z!==sg.X&&P[z]);if(co)o={name:`${o.name} ${RLG==='ar'?'و':RS2[RLG].both+' '}<b>${rN(co)}</b>`}}
    return {id:sg.Y,e:REMO[sg.t.k]||'',html:rIs(sg.Y,rNP(o,[sg.t]))+(w?rCol()+w:'')}}).reverse();
  /* label under each face: how that person is related to the first one */
- const labels=path.map((id,i)=>{if(!i)return oA.you?RS[RLG].you:'';const sm=relSimple(path.slice(0,i+1),hops.slice(0,i));if(sm)return rCap(rNP(oA,sm)).replace(/<[^>]+>/g,'');const sg=relSegs(path.slice(0,i+1),hops.slice(0,i));return sg.length<=2?rCap(rNP(oA,sg.map(s=>s.t))).replace(/<[^>]+>/g,''):''});
+ const labels=path.map((id,i)=>{if(!i)return oA.you?RS[RLG].you:'';const sm0=relNear(path.slice(0,i+1),hops.slice(0,i)),sm=sm0&&sm0.ts;if(sm)return rCap(rNP(oA,sm)).replace(/<[^>]+>/g,'');const sg=relSegs(path.slice(0,i+1),hops.slice(0,i));return sg.length<=2?rCap(rNP(oA,sg.map(s=>s.t))).replace(/<[^>]+>/g,''):''});
  return {path,hops,head,steps,labels,multi:!!(line||simp||segs.length<=3)}}
 function miniTreeHTML(f){const {path,hops,labels}=f;const pos=[{x:0,y:0}];let x=0,y=0;
  hops.forEach((h,i)=>{if(h==='p'){y--;if(hops[i-1]==='c')x++}else if(h==='c'){y++;if(hops[i-1]==='p'){pos[i].x=x+.5;x++}}else x++;pos[i+1]={x,y}});
