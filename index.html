@@ -2789,6 +2789,56 @@ function treeCredit(){const v=$('#vTree');if(!v)return;let c=$('#treeCredit');co
 
 {const rf=renderFam;renderFam=function(){const r=rf.apply(this,arguments);try{const box=$('#fvIn');if(box&&CHART[tid]&&!box.querySelector('.fvcredit')){const c=document.createElement('p');c.className='fvcredit';c.dataset.noi18n='';c.textContent='With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family\u2019s history.';box.appendChild(c)}}catch(e){}return r}}
 
+/* ---------- v81: cousin's-phone fixes ---------- */
+/* XO: catch up when realtime missed something (phone asleep, tab in background) */
+{const _rl=rdLiveGames;rdLiveGames=function(fid,cb){window.__xoCb=cb;return _rl(fid,cb)}}
+let xoSyncing=false;
+async function xoSync(){const fid=chatFid,cb=window.__xoCb;if(!fid||!cb||xoSyncing||!me)return;xoSyncing=true;
+  try{const L=await rdGames(fid);if(chatFid!==fid)return;const ids=new Set(L.map(g=>g.id));
+    for(const g of GAMES.slice())if(!ids.has(g.id))cb('del',g);
+    for(const g of L.slice().reverse()){const o=GAMES.find(x=>x.id===g.id);if(!o||o.updated_at!==g.updated_at||o.board!==g.board||o.status!==g.status)cb('up',g)}
+    xoInvToast()}catch(e){}finally{xoSyncing=false}}
+function xoInvToast(){let seen=[];try{seen=JSON.parse(lsGet('rd.xoseen')||'[]')}catch(e){}
+  const inv=GAMES.filter(g=>g.o_user===me&&g.status==='invited'&&!seen.includes(g.id));if(!inv.length)return;
+  const t=xoFirst(xoOpp(inv[0]))+' '+T_('wants to play XO with you 😉');toast(t);try{sysNote(t)}catch(e){}
+  lsSet('rd.xoseen',JSON.stringify([...seen,...inv.map(g=>g.id)].slice(-60)))}
+{const _xs=xoStart;xoStart=async function(fid){await _xs(fid);if(chatFid===fid)setTimeout(xoInvToast,1500)}}
+setInterval(()=>{if(document.visibilityState==='visible')xoSync()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')xoSync()});
+addEventListener('focus',()=>xoSync());addEventListener('pageshow',()=>xoSync());addEventListener('online',()=>xoSync());
+
+/* Dates: type only numbers, the slashes come by themselves (dd/mm/yyyy) */
+const DATE_SEL='#fBorn,#fDeath,#fMDate,[data-f="date"]';
+document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matches(DATE_SEL))return;
+  if(e.data==='/'||e.data==='-'||e.data==='.'){el.dataset.manual='1';return}
+  if(el.dataset.manual||/^delete/.test(e.inputType||''))return;
+  const v=el.value;if(!/^[\d\/]*$/.test(v))return;const d=v.replace(/\D/g,'').slice(0,8);
+  let out=d;if(d.length>=3&&+d[2]<=1){out=d.slice(0,2)+'/'+d.slice(2,4);if(d.length>4)out+='/'+d.slice(4)}
+  else if(d.length===2&&e.inputType==='insertText'&&+d<=31&&+d>0&&!/^(19|20|18)$/.test(d)){out=d+'/'}
+  if(out!==v){el.value=out;try{el.setSelectionRange(out.length,out.length)}catch(x){}}});
+document.addEventListener('focusout',e=>{const el=e.target;if(!el.matches||!el.matches(DATE_SEL))return;const v=el.value.trim();
+  let m=v.match(/^(\d{2})\/(\d{2})\/?$/);if(m){const y=+(m[1]+m[2]);if(y>=1700&&y<=new Date().getFullYear()+1)el.value=String(y)}
+  if(/^\d{1,2}\/$/.test(v))el.value=v.slice(0,-1)});
+document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches(DATE_SEL))delete el.dataset.manual});
+
+/* About me lives in the Edit form of your own card too */
+{const _oe=openEdit;openEdit=function(id,o){_oe(id,o);const p=id&&P[id];if(!p||p.claimedBy!==me||p.died)return;const a=aboutOf(me);
+  const box=document.createElement('div');box.className='edabout';
+  box.innerHTML=`<h3><span aria-hidden="true">👋</span> ${esc(T_('About me'))}</h3><p class="muted">${esc(T_('Your family sees this when they tap your card.'))}</p>`+ABOUT_F.map(f=>`<label for="eab_${f[0]}">${f[1]} ${esc(T_(f[2]))}</label><textarea id="eab_${f[0]}" maxlength="450" rows="2" placeholder="${esc(T_(f[3]))}">${esc(a[f[0]]||'')}</textarea>`).join('');
+  const acts=$('#edForm > .acts');if(acts)acts.parentNode.insertBefore(box,acts)}}
+{const _se=saveEdit;saveEdit=async function(id,o){if($('#eab_w')){const ob={};ABOUT_F.forEach(f=>{const v=($('#eab_'+f[0])?.value||'').trim().slice(0,450);if(v)ob[f[0]]=v});
+    const txt=Object.keys(ob).length?JSON.stringify(ob):null;if(txt!==(((PROF[me]||{}).about)||null)){try{await rdSaveProfile(me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt}}catch(e){toast(T_('Could not save. Check your connection and try again.'));return}}}
+  return _se(id,o)}}
+
+/* Fetch the profile (about + avatar) of anyone whose card is opened, if we don't have it yet */
+const profAsked=new Set();
+function needProf(p){const uid=p&&p.claimedBy;if(!uid||PROF[uid]||profAsked.has(uid))return;profAsked.add(uid);
+  rdProfiles([uid]).then(r=>{if(!r||!r.length)return;r.forEach(x=>PROF[x.id]=x);if(flipId===p.id)refreshFlip();if(sheetState&&sheetState.kind==='profile'&&sheetState.id===p.id)openProfile(p.id,true)}).catch(()=>{})}
+/* Avatar beside the card, just for fun (only if they made one) */
+function cardAv(p){const av=p&&p.claimedBy&&!p.died?avatarOf(p.claimedBy):null;return av?`<span class="cardav" aria-hidden="true">${avatarSVG(av)}</span>`:''}
+{const _bh=backHTML;backHTML=function(p){needProf(p);const h=_bh(p),a=cardAv(p);return a?h.replace('<div class="phwrap2">',a+'<div class="phwrap2">'):h}}
+{const _op=openProfile;openProfile=function(id,k,f){_op(id,k,f);const p=P[id];if(!p)return;needProf(p);const a=cardAv(p),w=$('#sheet .prof .phwrap');if(a&&w)w.insertAdjacentHTML('beforebegin',a)}}
+
 boot();
 }
 </script>
@@ -3436,6 +3486,18 @@ header.top{position:relative;z-index:40}
 #treeCredit{position:absolute;left:12px;bottom:12px;z-index:6;max-width:min(58%,290px);margin:0;padding:0;font-size:10.5px;line-height:1.35;font-style:italic;color:var(--ink);opacity:.8;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg);pointer-events:none}
 #treeCredit[hidden],#vTree:not(.mode-all) #treeCredit{display:none}
 .fvcredit{margin:22px auto 8px;max-width:420px;text-align:center;font-size:11px;font-style:italic;color:var(--muted);line-height:1.4}
+.edabout{margin:20px 0 0;padding:14px 14px 6px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.edabout h3{margin:0;font-size:19px}.edabout p{font-size:13.5px;margin:4px 0 6px}.edabout label{display:block;margin:10px 0 4px}.edabout textarea{width:100%;resize:vertical}
+.cardav{position:absolute;left:10px;top:12px;width:64px;pointer-events:none;filter:drop-shadow(0 4px 6px rgb(0 0 0/.15));animation:cavin .5s ease both}
+.cardav svg{width:100%;height:auto;display:block}
+@keyframes cavin{from{opacity:0;transform:translateY(8px) rotate(-6deg)}to{opacity:1;transform:none}}
+.fc-top{position:relative}.prof{position:relative}.prof>.cardav{left:4px;top:30px;width:78px}
+#profIn.prof{margin-top:0;padding-top:18px}
+.glbl2{position:absolute;left:6px;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:700 13px Figtree,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.06)}
+.whoc{flex-wrap:wrap;row-gap:10px}.whoc>span:not(.ph):not(.whotk){flex:1 1 150px!important;min-width:0}
+.whoc .btn{flex:1 1 100%!important;width:100%;min-height:44px;font-size:15px}
+.whoc small{word-break:normal;overflow-wrap:anywhere}.whotk{flex:1 1 100%;font-size:12.5px;text-align:center}
+.avother{position:relative}.avother input{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;border:0;padding:0}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
