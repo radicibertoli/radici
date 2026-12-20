@@ -2696,6 +2696,74 @@ renderRel=function(){if(!P[relA]||!P[relB])return;const f=relA===relB?null:relFr
  h+=`<div data-noi18n>${miniTreeWide(f)||miniTreeHTML(f)}</div><div class="relquick" style="margin-top:14px"><button class="btn" id="relShow">See it on the whole tree</button></div>`;
  $('#relOut').innerHTML=h;requestAnimationFrame(fitMini)};
 
+/* ---------- XO (tic-tac-toe) with relatives: lives in Chat ---------- */
+let GAMES=[],xoStop=null,xoOpen=null;
+const xoOpp=g=>g.x_user===me?g.o_user:g.x_user;
+const xoMine=g=>g.x_user===me?'x':'o';
+const xoFirst=uid=>(memberPerson(uid)?.first)||memberName(uid)||T_('Relative');
+function xoNeed(g){return g.status==='invited'&&g.o_user===me||g.status==='playing'&&g.turn===xoMine(g)}
+function xoStatus(g){const o=xoFirst(xoOpp(g));
+  if(g.status==='invited')return g.o_user===me?T_('wants to play XO with you 😉'):T_('Waiting for them to say yes…');
+  if(g.status==='declined')return g.o_user===me?T_('You said no thanks'):T_('Said no thanks this time');
+  if(g.status==='done')return g.winner==='draw'?T_('It’s a draw 🤝'):g.winner===xoMine(g)?T_('You won! 🏆'):T_('They won this one 🙈');
+  return g.turn===xoMine(g)?T_('Your turn! 👉'):T_('Their turn… ⏳')}
+async function xoStart(fid){xoEnd();try{GAMES=await rdGames(fid)}catch(e){GAMES=[];return}
+  if(chatFid!==fid)return;
+  try{xoStop=rdLiveGames(fid,(t,g)=>{if(chatFid!==fid)return;const old=GAMES.find(x=>x.id===g.id);
+    if(t==='del'){GAMES=GAMES.filter(x=>x.id!==g.id);if(xoOpen===g.id&&sheetState&&sheetState.kind==='xo')closeSheet()}
+    else{GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];
+      const here=xoOpen===g.id&&sheetState&&sheetState.kind==='xo';
+      if(!here&&(g.x_user===me||g.o_user===me)){const o=xoFirst(xoOpp(g));
+        if(!old&&g.o_user===me)toast(o+' '+T_('wants to play XO with you 😉'));
+        else if(old&&g.status==='playing'&&old.status==='invited'&&g.x_user===me)toast(o+' '+T_('said yes! Your turn 👉'));
+        else if(old&&g.board!==old.board&&g.turn===xoMine(g)&&g.status==='playing')toast(o+' '+T_('played. Your turn! 👉'));
+        else if(old&&g.status==='done'&&old.status!=='done')toast(o+': '+xoStatus(g))}
+      if(here)xoRender()}
+    if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()})}catch(e){}
+  updateBadge();if(view==='vChat'&&!chatOpen)renderChatList()}
+function xoEnd(){if(xoStop)xoStop();xoStop=null;GAMES=[]}
+function xoListHTML(){const L=GAMES.filter(g=>(g.x_user===me||g.o_user===me)&&(g.status!=='done'&&g.status!=='declined'||Date.now()-Date.parse(g.updated_at)<36e5*24)).slice(0,6);
+  if(!L.length)return'';
+  return `<h3 class="xohd">😉 ${T_('XO games')}</h3><div class="plist xolist" style="margin-bottom:16px">${L.map(g=>{const o=xoOpp(g),per=memberPerson(o);
+    return `<button data-xog="${esc(g.id)}">${per?phHTML(per):`<span class="ph">${esc(initials({first:memberName(o)||'?'}))}</span>`}<span style="flex:1;min-width:0"><b>${esc(xoFirst(o))}</b><small>${esc(xoStatus(g))}</small></span>${xoNeed(g)?'<span class="unread">!</span>':''}<span class="xomini">${xoMiniBoard(g)}</span></button>`}).join('')}</div>`}
+function xoMiniBoard(g){return [...g.board].map(c=>`<i class="${c==='x'?'x':c==='o'?'o':''}">${c==='x'?'✕':c==='o'?'◯':''}</i>`).join('')}
+function xoPick(){const L=sortedOthers();
+  openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">😉 ${T_('Play XO')}</h2><p class="muted" style="margin:4px 0 12px">${T_('Who do you want to play with?')}</p>
+  <div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="xoQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div>
+  ${L.length?`<div class="plist" id="xoL">${memberRows(L,'btn').replace(/data-startdm=/g,'data-xoinv=')}</div>`:noRelatives()}</div>`,{kind:'xopick'})}
+function xoRender(){const g=GAMES.find(x=>x.id===xoOpen);const box=$('#xoBox');if(!box)return;if(!g){closeSheet();return}
+  const o=xoOpp(g),mine=xoMine(g),per=memberPerson(o),meP=myPerson(),win=new Set((g.line||'').split('').map(Number));
+  const can=g.status==='playing'&&g.turn===mine;
+  const face=(p,uid)=>p?phHTML(p):`<span class="ph">${esc(initials({first:memberName(uid)||'?'}))}</span>`;
+  box.innerHTML=`<div class="xovs"><div class="${g.status==='playing'&&g.turn===mine?'on':''}">${meP?phHTML(meP):'<span class="ph">'+esc(T_('You')[0])+'</span>'}<b>${esc(T_('You'))}</b><span class="xom ${mine}">${mine==='x'?'✕':'◯'}</span></div><em>VS</em>
+    <div class="${g.status==='playing'&&g.turn!==mine?'on':''}">${face(per,o)}<b>${esc(xoFirst(o))}</b><span class="xom ${mine==='x'?'o':'x'}">${mine==='x'?'◯':'✕'}</span></div></div>
+    <p class="xost ${g.status==='done'?'end':''}">${esc(g.status==='invited'&&g.o_user===me?xoFirst(o)+' '+xoStatus(g):xoStatus(g))}</p>
+    <div class="xob ${can?'can':''}">${[...g.board].map((c,i)=>`<button data-xocell="${i}" class="${c==='x'?'x':c==='o'?'o':''} ${win.has(i)?'win':''}" ${!can||c!=='.'?'disabled':''} aria-label="${i+1}">${c==='x'?'✕':c==='o'?'◯':''}</button>`).join('')}</div>
+    <div class="acts" style="justify-content:center;margin-top:16px">${g.status==='invited'&&g.o_user===me?`<button class="btn primary" data-xoans="1">${T_('Let’s play! 😄')}</button><button class="btn" data-xoans="0">${T_('Not now')}</button>`:''}
+    ${g.status==='done'||g.status==='declined'?`<button class="btn primary" data-xoagain="${esc(o)}">${T_('Play again 🔁')}</button>`:''}
+    <button class="btn" data-xodel>${T_(g.status==='playing'||g.status==='invited'?'Stop this game':'Remove')}</button></div>`;
+  if(g.status==='done'&&g.winner===mine&&!box.dataset.party){box.dataset.party=1;try{popConfetti()}catch(e){}}}
+function xoShow(id){xoOpen=id;openSheet(`<div style="padding:0 16px 18px"><h2 style="font-size:26px;text-align:center">😉 XO</h2><div id="xoBox"></div></div>`,{kind:'xo',id});xoRender()}
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('[data-xo]')){xoPick();return}
+  const inv=t.closest('[data-xoinv]');if(inv){const uid=inv.dataset.xoinv;inv.disabled=true;
+    const open=GAMES.find(g=>(g.status==='playing'||g.status==='invited')&&xoOpp(g)===uid);if(open){xoShow(open.id);return}
+    try{const g=await rdNewGame(chatFid,uid);GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];xoShow(g.id);toast(T_('Invitation sent 😉'))}catch(err){inv.disabled=false;toast(T_('Could not start the game. Try again.'))}return}
+  const og=t.closest('[data-xog]');if(og){xoShow(og.dataset.xog);return}
+  const c=t.closest('[data-xocell]');if(c&&xoOpen){const g=GAMES.find(x=>x.id===xoOpen);if(!g)return;const i=+c.dataset.xocell;
+    if(g.status!=='playing'||g.turn!==xoMine(g)||g.board[i]!=='.')return;
+    const before=g.board;g.board=before.slice(0,i)+xoMine(g)+before.slice(i+1);g.turn=xoMine(g)==='x'?'o':'x';xoRender();
+    try{await rdGameMove(g.id,i)}catch(err){g.board=before;g.turn=xoMine(g);xoRender();toast(T_('That move didn’t go through. Try again.'))}return}
+  const an=t.closest('[data-xoans]');if(an&&xoOpen){try{await rdGameAnswer(xoOpen,an.dataset.xoans==='1')}catch(err){toast(T_('Could not answer. Try again.'))}return}
+  const ag=t.closest('[data-xoagain]');if(ag){try{const g=await rdNewGame(chatFid,ag.dataset.xoagain);GAMES=[g,...GAMES.filter(x=>x.id!==g.id)];xoShow(g.id);toast(T_('Invitation sent 😉'))}catch(err){toast(T_('Could not start the game. Try again.'))}return}
+  if(t.closest('[data-xodel]')&&xoOpen){const id=xoOpen;try{await rdDeleteGame(id);GAMES=GAMES.filter(x=>x.id!==id);closeSheet();if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()}catch(err){toast(T_('Could not remove it. Try again.'))}return}});
+document.addEventListener('input',e=>{if(e.target.id!=='xoQ')return;const q=norm(e.target.value);document.querySelectorAll('#xoL [data-nm]').forEach(b=>b.hidden=!!q&&!b.dataset.nm.includes(q))});
+{const sc=startChat;startChat=async function(fid){await sc(fid);if(chatFid===fid)xoStart(fid)}}
+{const st=stopChat;stopChat=function(){xoEnd();st()}}
+{const ub=updateBadge;updateBadge=function(){ub();if(!chatFid)return;const n=GAMES.filter(g=>(g.x_user===me||g.o_user===me)&&xoNeed(g)).length;if(!n)return;const b=$('#chatBadge');const cur=b.hidden?0:parseInt(b.textContent)||0;b.hidden=false;b.textContent=cur+n>99?'99+':cur+n}}
+{const rl=renderChatList;renderChatList=function(){rl();const h=$('#chatList .chhead');if(h&&!h.querySelector('[data-xo]')){const b=document.createElement('button');b.className='btn sm xobtn';b.dataset.xo='1';b.textContent='😉 '+T_('Play XO');h.appendChild(b)}
+  const pl=$('#chatList .plist');if(pl){const x=xoListHTML();if(x)pl.insertAdjacentHTML('beforebegin',x)}}}
+
 boot();
 }
 </script>
@@ -3317,6 +3385,29 @@ header.top{position:relative;z-index:40}
 .mtc.co{opacity:.85}
 .mtc.co .ph{width:50px;height:50px;margin-top:4px}
 .mtc.co b{font-weight:600}
+.chhead{flex-wrap:wrap;row-gap:8px}
+.xobtn{background:linear-gradient(135deg,#f2c94c,#f2994a)!important;color:#3a2a00!important;border:0!important;font-weight:800}
+.xohd{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 4px 8px}
+.xolist button{align-items:center}
+.xomini{display:grid;grid-template-columns:repeat(3,11px);grid-auto-rows:11px;gap:1px;background:var(--line);border-radius:3px;overflow:hidden;flex:none}
+.xomini i{background:var(--card);font-style:normal;font-size:8px;line-height:11px;text-align:center;font-weight:900}
+.xomini i.x,.xob .x{color:var(--accent)} .xomini i.o,.xob .o{color:var(--green)}
+.xovs{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 4px}
+.xovs>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 12px;border-radius:16px;border:2px solid transparent;min-width:96px;transition:.25s}
+.xovs>div.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));transform:scale(1.05)}
+.xovs .ph{width:52px;height:52px}
+.xovs em{font-style:normal;font-weight:900;color:var(--muted)}
+.xom{font-weight:900;font-size:18px}.xom.x{color:var(--accent)}.xom.o{color:var(--green)}
+.xost{text-align:center;font-weight:800;font-size:17px;margin:8px 0 12px}
+.xost.end{font-size:20px}
+.xob{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto}
+.xob button{aspect-ratio:1;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:44px;font-weight:900;box-shadow:var(--shadow);transition:transform .15s}
+.xob.can button:not([disabled]):active{transform:scale(.92)}
+.xob.can button:not([disabled]){background:color-mix(in srgb,var(--accent) 5%,var(--card))}
+.xob button[disabled]{opacity:1;cursor:default}
+.xob button.x,.xob button.o{animation:xoPop .3s}
+.xob button.win{background:color-mix(in srgb,#f2c94c 45%,var(--card))}
+@keyframes xoPop{from{transform:scale(.4)}}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>

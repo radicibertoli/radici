@@ -367,3 +367,18 @@ function rdLiveFeed(fid, cb) {
     .subscribe();
   return () => { clearTimeout(t); sb.removeChannel(ch); };
 }
+
+/* ---- XO games (database/13-family-games.sql) ---- */
+async function rdGames(fid) { return sbCheck(await sb.from('games').select('*').eq('family_id', fid).order('updated_at', { ascending: false }).limit(60)) || []; }
+async function rdNewGame(fid, o_user) { return sbCheck(await sb.from('games').insert({ family_id: fid, o_user }).select('*').single()); }
+async function rdGameAnswer(gid, yes) { sbCheck(await sb.rpc('game_answer', { gid, yes })); }
+async function rdGameMove(gid, cell) { sbCheck(await sb.rpc('game_move', { gid, cell })); }
+async function rdDeleteGame(gid) { sbCheck(await sb.from('games').delete().eq('id', gid)); }
+function rdLiveGames(fid, cb) {
+  const ch = sb.channel(`xo-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'games', filter: `family_id=eq.${fid}` }, p => cb('up', p.new))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `family_id=eq.${fid}` }, p => cb('up', p.new))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'games' }, p => cb('del', p.old))
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
