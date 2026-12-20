@@ -2853,7 +2853,7 @@ function popBanner(o){let w=$('#pban');if(!w){w=document.createElement('div');w.
   b.innerHTML=`<span class="pbf">${o.face||'<span class="ph">🔔</span>'}</span><span class="pbt"><b>${esc(o.title||'Radici')}</b><small>${esc(o.text||'')}</small></span><span class="pbw">${esc(T_('now'))}</span>`;
   w.prepend(b);[...w.children].slice(3).forEach(x=>x.remove());
   let gone=false;const hide=()=>{if(gone)return;gone=true;b.classList.remove('in');setTimeout(()=>b.remove(),400)};
-  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('in')));let tm=setTimeout(hide,5000);
+  void b.offsetWidth;setTimeout(()=>b.classList.add('in'),30);let tm=setTimeout(hide,5000);
   let y0=null;b.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
   b.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0<-18){y0=null;clearTimeout(tm);hide()}},{passive:true});
   b.addEventListener('click',()=>{clearTimeout(tm);hide();try{o.go&&o.go()}catch(e){}})}
