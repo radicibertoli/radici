@@ -2654,7 +2654,7 @@ function relFriendly(a,b){const me=(myPerson()||{}).id;const path=pathBetween(a,
  const near=relNear(path,hops),simp=near&&near.ts;
  const sideOf=()=>{if(!(allP&&gn>=2)||near&&near.long)return'';const t={k:'up1',s:P[path[1]].sex},np=rNP(oA,[t]);
    return RLG==='fr'?`, du côté ${frDe(np)}`:RLG==='it'?`, da parte ${itDi(np)}`:RLG==='ar'?`، من جهة ${np}`:`, on ${np}’s side`};
- let head=(line?line:simp?rIs(b,rNP(oA,simp))+(near.long?` (${rNP(oA,near.long)})`:''):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name))+sideOf();
+ let head=(line?line:simp?rIs(b,rNP(oA,simp))+(near.long&&near.ts.length<=2?` (${rNP(oA,near.long)})`:''):segs.length<=3?rIs(b,rNP(oA,segs.map(s=>s.t))):RS[RLG].all(`<b>${rN(b)}</b>`,oA.you?RS[RLG].youO:oA.name))+sideOf();
  const steps=segs.map(sg=>{const w=relWhy(own(sg.X),sg);let o=own(sg.X);
    if(sg.t.k==='down1'&&!o.you){const co=parentsOf(sg.Y).find(z=>z!==sg.X&&P[z]);if(co)o={name:`${o.name} ${RLG==='ar'?'و':RS2[RLG].both+' '}<b>${rN(co)}</b>`}}
    return {id:sg.Y,e:REMO[sg.t.k]||'',html:rIs(sg.Y,rNP(o,[sg.t]))+(w?rCol()+w:'')}}).reverse();
