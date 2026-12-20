@@ -114,8 +114,22 @@ async function rdLoadMessages(fid, limit = 500) {
   const rows = sbCheck(await sb.from('messages').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(limit));
   return rows.reverse();
 }
-async function rdSend(fid, me, to, body, gid) {
-  return sbCheck(await sb.from('messages').insert({ family_id: fid, sender_id: me, recipient_id: gid ? null : (to || null), group_id: gid || null, body }).select().single());
+async function rdSend(fid, me, to, body, gid, image) {
+  const row = { family_id: fid, sender_id: me, recipient_id: gid ? null : (to || null), group_id: gid || null, body };
+  if (image) row.image = image;
+  return sbCheck(await sb.from('messages').insert(row).select().single());
+}
+/* chat photos: private bucket "chat", <family>/<sender>/<uuid>.jpg */
+async function rdChatImage(fid, me, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${fid}/${me}/${crypto.randomUUID()}.jpg`;
+  sbCheck(await sb.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' }));
+  return path;
+}
+async function rdChatUrl(path) {
+  const { data, error } = await sb.storage.from('chat').createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
 }
 /* ---------- chat groups ---------- */
 async function rdGroups(fid) {

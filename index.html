@@ -353,7 +353,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
   <div id="chatThread" hidden>
     <div class="th-head"><button class="ib" id="thBack" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><span style="flex:1;min-width:0"><h3 id="thTitle"></h3><small id="thSub" class="muted" hidden></small></span><button class="ib" id="thInfo" hidden aria-label="Group info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.6-.2 4.6 1.3 5 4.8"/></svg></button></div>
     <div class="msgs" id="thMsgs" aria-live="polite"></div>
-    <form class="composer" id="thForm"><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
+    <form class="composer" id="thForm"><label class="ib thcam" aria-label="Send a photo" title="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><input type="file" accept="image/*" id="thFile" hidden></label><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
   </div>
 </div>
 
@@ -1640,7 +1640,7 @@ function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString([], {hour:'2
 function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`}
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
-  return h+`<div class="bub${mine?' mine':''}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
+  return h+`<div class="bub${mine?' mine':''}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.image?`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`:''}${m.image&&m.body==='📷'?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
 function renderThread(){$('#chatList').hidden=true;$('#chatThread').hidden=false;$('#thTitle').textContent=threadTitle(chatOpen);lastDay='';
   const g=grpOf(chatOpen);$('#thInfo').hidden=!g;$('#thSub').hidden=!g;if(g)$('#thSub').textContent=grpSub(g);
   const L=chatMsgs.filter(m=>threadKey(m)===chatOpen);
@@ -1708,10 +1708,10 @@ function countUp(el){const v=el.dataset.n;if(v[0]==='y'){el.textContent=v.slice(
 function renderUs(){const box=$('#usIn');if(!box||!tree)return;if(chatFid&&Date.now()-(window.__memT||0)>30000){window.__memT=Date.now();refreshMembers().then(()=>{if(view==='vUs')renderUs()})}const u=upcoming();const today=u.filter(x=>x.days===0);const next=u.filter(x=>x.days>0).slice(0,12);
   let h=`<h2 class="ush">${esc(T_(tree.name||''))}</h2><p class="sub">${esc(T_('Birthdays and our family in numbers'))}</p>`;
   if(today.length)h+=today.map(x=>`<div class="bhero"><canvas></canvas>${phHTML(x.p)}<h3>${esc(T_('Happy birthday'))}, ${esc(x.p.first||name(x.p))}! 🎂</h3><p>${esc(T_('Today'))} ${esc(name(x.p))} ${esc(T_('turns'))} ${x.age}${esc(T_('·yrs'))}</p><button class="btn" data-wish2="${esc(x.p.id)}">${esc(T_('Send wishes in the family chat'))}</button></div>`).join('');
-  h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
-  h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
   h+=`<h3 class="kick">${esc(T_('Our family in numbers'))}</h3><div class="stats">${(()=>{const L=famStats();return [...L.filter(x=>x[3]!=='name'),...L.filter(x=>x[3]==='name')]})().map((s,i)=>`<div class="stat" style="animation-delay:${i*60}ms"><div class="n" data-n="${s[0]}">0</div><div class="l">${esc(s[1])}</div>${s[2]?`<small>${esc(s[2])}</small>`:''}${s[3]==='name'?`<div class="nsearch"><input id="nameQ" type="search" placeholder="${esc(T_('Who has this name?'))}" aria-label="${esc(T_('Who has this name?'))}" autocomplete="off"><div id="nameRes"></div></div>`:''}</div>`).join('')}</div>`;
   {const gl=genList();h+=`<h3 class="kick">${esc(T_('Our generations'))}</h3><p class="sub" style="font-size:13px">${esc(T_('A generation = one step from parents to children. Counted from the oldest ancestor we know. The tree opens at 1850; tap Older on the tree to see the earliest ones.'))} ${esc(T_('Generations overlap: cousins of the same generation can be born 30 years apart, so one generation mixes several groups like Millennials and Gen Z.'))}</p><div class="glist">${gl.map(x=>`<div class="grow"><b>${esc(T_('Generation'))} ${x.g}</b><span>${x.lo?(x.lo===x.hi?x.lo:x.lo+'–'+x.hi):esc(T_('years not known'))}</span>${x.labs.length?`<span class="gcoh">${x.labs.map(([l,n])=>`<i>${esc(T_(l))} ${n}</i>`).join('')}</span>`:''}<small>${x.n} ${esc(T_(x.n===1?'person':'people'))}</small></div>`).join('')}</div>`;}
+  h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
+  h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
   box.innerHTML=h;box.querySelectorAll('.stat .n').forEach(countUp);box.querySelectorAll('.bhero canvas').forEach(c=>confetti(c,6000))}
 document.addEventListener('input',e=>{if(e.target.id!=='nameQ')return;const q=norm(e.target.value.trim());const out=$('#nameRes');if(!out)return;if(!q){out.innerHTML='';return}
   const hits=Object.values(P).filter(p=>[p.first,p.last].some(v=>String(v||'').split(/[\s-]+/).some(w=>norm(w).startsWith(q)))).sort((a,b)=>name(a).localeCompare(name(b)));
@@ -2880,6 +2880,23 @@ function navBack(){
 let navEdge=0;$('#homeBtn').addEventListener('click',e=>{if(navBack()){navEdge=0;e.stopImmediatePropagation();return}if(Date.now()-navEdge>3000){navEdge=Date.now();e.stopImmediatePropagation();toast(T_('You’re at the start. Tap the arrow again to see all your families.'))}},true);
 {const _h=showHome;showHome=function(...a){NAVH=[];return _h(...a)}}
 
+/* Photos in chat (private: only the people in that chat can open them) */
+const CHURL={};
+function chHydrate(){document.querySelectorAll('#thMsgs img[data-chsrc]:not([src])').forEach(async img=>{const p=img.dataset.chsrc;
+  try{if(!CHURL[p])CHURL[p]=await rdChatUrl(p);const box=$('#thMsgs');const near=box&&box.scrollHeight-box.scrollTop-box.clientHeight<200;img.onload=()=>{if(near&&box)box.scrollTop=box.scrollHeight};img.src=CHURL[p]}catch(e){img.closest('.chimg')?.classList.add('broken')}})}
+{const _rt=renderThread;renderThread=function(){_rt();chHydrate()}}
+{const _am=appendMsg;appendMsg=function(m){_am(m);chHydrate()}}
+function chShrink(file,max=1600){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.85))};img.onerror=no;img.src=url})}
+$('#thFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!chatFid||!chatOpen)return;const k=chatOpen;
+  const box=$('#thMsgs');let du;try{du=await chShrink(f)}catch(x){toast(T_('That photo could not be read. Try a JPEG or PNG.'));return}
+  const tmp=document.createElement('div');tmp.className='bub mine sending';tmp.innerHTML=`<span class="chimg"><img src="${du}" alt=""></span><small>${esc(T_('Sending…'))}</small>`;box.appendChild(tmp);box.scrollTop=box.scrollHeight;
+  try{const path=await rdChatImage(chatFid,me,du);CHURL[path]=du;const cap=$('#thIn').value.trim();const gk=k.startsWith('g:')?k.slice(2):null;
+    const m=await rdSend(chatFid,me,k===GROUP||gk?null:k,cap||'📷',gk,path);if(cap){$('#thIn').value='';$('#thIn').style.height=''}tmp.remove();
+    if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);if(chatOpen===k)appendMsg(m)}markRead(k)}
+  catch(x){tmp.remove();toast(T_('Photo not sent. Check your connection and try again.'))}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chimg]');if(!b)return;const img=b.querySelector('img');if(!img||!img.src)return;
+  const lb=document.createElement('div');lb.id='lb';lb.className='chlb';lb.innerHTML=`<img src="${img.src}" alt=""><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;lb.addEventListener('click',()=>lb.remove());document.body.appendChild(lb)});
+
 boot();
 }
 </script>
@@ -3546,6 +3563,12 @@ header.top{position:relative;z-index:40}
 .pban .pbf .ph{width:40px;height:40px;font-size:15px}.pban .pbf{flex:none;display:grid;place-items:center}
 .pban .pbt{flex:1;min-width:0}.pban .pbt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pban .pbt small{display:block;font-size:13.5px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pban .pbw{flex:none;align-self:flex-start;font-size:12px;color:var(--muted)}
+.composer .thcam{flex:none;align-self:flex-end;cursor:pointer;color:var(--green)}
+.bub .chimg{display:block;border:0;padding:0;margin:2px 0 4px;background:rgb(0 0 0/.06);border-radius:14px;overflow:hidden;cursor:zoom-in;min-width:120px;min-height:90px}
+.bub .chimg img{display:block;max-width:min(240px,62vw);max-height:320px;width:auto;height:auto;border-radius:14px}
+.bub .chimg.broken{min-height:40px}.bub.sending{opacity:.6}
+.chlb{position:fixed;inset:0;z-index:9000;background:rgb(0 0 0/.92);display:grid;place-items:center}
+.chlb img{max-width:100vw;max-height:100vh;object-fit:contain}.chlb .ib{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;background:rgb(255 255 255/.15);color:#fff}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
