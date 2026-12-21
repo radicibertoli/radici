@@ -600,6 +600,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
+const TB=(s,...v)=>{let t=T_(s);v.forEach((x,i)=>{t=t.split('{'+i+'}').join('<b>'+esc(x)+'</b>')});return t};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function parseDate(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return{d:+m[1],m:+m[2],y:+m[3]};m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return{d:+m[3],m:+m[2],y:+m[1]};m=s.match(/(\d{4})/);return m?{y:+m[1]}:null}
 function fmtDate(s){const p=parseDate(s);if(!p)return'';return p.d?`${p.d} ${MONTHS[p.m-1]} ${p.y}`:String(p.y)}
@@ -658,13 +659,13 @@ function showAuth(mode,email){
     <label for="aPass">Choose a password</label><input id="aPass" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
     <button class="btn pri" type="submit">Create account</button><p class="err" id="aErr" role="alert"></p></form>
     <button class="switch" data-a="in">Already have an account? Sign in</button>`;
-  if(mode==='verify')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Check your email</h2><p class="muted" style="margin:0 0 12px">We sent a 6-digit code to <b>${em}</b>. Type it here.</p><form id="aForm">
+  if(mode==='verify')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Check your email</h2><p class="muted" style="margin:0 0 12px">${TB('We sent a 6-digit code to {0}. Type it here.',em)}</p><form id="aForm">
     <input id="aCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required aria-label="Code from the email">
     <button class="btn pri" type="submit">Confirm</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
   if(mode==='forgot')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Forgot your password?</h2><p class="muted" style="margin:0 0 12px">We'll email you a 6-digit code. You type it here, then choose a new password.</p><form id="aForm">
     <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required value="${em}">
     <button class="btn pri" type="submit">Send me a code</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
-  if(mode==='reset')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Choose a new password</h2><p class="muted" style="margin:0 0 12px">Type the code we emailed to <b>${em}</b>.</p><form id="aForm">
+  if(mode==='reset')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Choose a new password</h2><p class="muted" style="margin:0 0 12px">${TB('Type the code we emailed to {0}.',em)}</p><form id="aForm">
     <label for="aCode">Code from the email</label><input id="aCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
     <label for="aPass">New password</label><input id="aPass" type="password" autocomplete="new-password" required minlength="8">
     <button class="btn pri" type="submit">Save new password</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
@@ -1356,13 +1357,13 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
   let mlist=[];try{mlist=await rdMembers(tid)}catch(e){}
   const members=mlist.map(m=>m.user_id).filter(x=>x!==tree.ownerId);const nm=id=>memberName(id,mlist)||'Someone';
   let h=`<div style="padding:0 16px"><h2 style="font-size:26px">Family settings</h2>
-    <div class="sec" style="margin:14px 0 0"><h3>Invite relatives</h3><p style="margin:4px 0 8px">Send them this family code. They open Radici, create an account, tap <b>Join with a code</b> and type it in.</p>
+    <div class="sec" style="margin:14px 0 0"><h3>Invite relatives</h3><p style="margin:4px 0 8px">${TB('Send them this family code. They open Radici, create an account, tap {0} and type it in.',T_('Join with a code'))}</p>
     <div class="row" style="align-items:center;margin-bottom:12px"><span style="font:700 28px/1 Fraunces,serif;letter-spacing:.08em">${esc(tree.code||'')}</span><button class="btn" data-copy="${esc(tree.code||'')}">Copy code</button></div></div>
     ${own?`<div class="sec" style="margin:14px 0 0"><h3>Name</h3><div class="row" style="margin:6px 0 12px"><input id="sName" value="${esc(tree.name)}" style="flex:1 1 200px"><button class="btn" id="sNameSave">Rename</button></div></div>
     <label class="toggle"><input type="checkbox" id="sSelf"${tree.selfEdit?' checked':''}>Let relatives fill in their own profile (they tap “This is me”)</label>
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
-    :`<p class="muted" style="margin-top:14px">${mgr?'You can edit this whole family tree.':'You can view this family. '+(tree.selfEdit?'Tap “This is me” on your own card to fill in your details.':'')} It is managed by ${esc(nm(tree.ownerId))}.</p>`}
+    :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
   <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v65 · 19/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -1549,10 +1550,10 @@ function renderChatList(){$('#chatThread').hidden=true;$('#chatList').hidden=fal
     <button class="btn sm" data-newchat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 9v6M9 12h6"/></svg>New chat</button>
     <button class="btn sm" data-newgrp><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M19 8v6M16 11h6"/></svg>New group</button></div>
   <div class="plist" style="margin-bottom:16px">${row(GROUP,`<span class="ph" style="background:var(--green);color:#fff">${esc((tree?.name||'F')[0])}</span>`,threadTitle(GROUP),'Everyone in the family who has joined Radici')}${items.map(x=>x.h()).join('')}</div>
-  ${others.length?(items.length?'':`<p class="muted" style="text-align:center;margin:18px 8px">Tap <b>New chat</b> to write to one relative, or <b>New group</b> to choose a few people.</p>`)
-   :`<div class="panel" style="margin-top:0"><p style="margin:0">No relatives have joined yet. Send them the family code <b>${esc(tree?.code||'')}</b>: they create an account in Radici and tap <b>Join with a code</b>.</p><div class="acts" style="margin:12px 0 0"><button class="btn" data-copy="${esc(tree?.code||'')}">Copy code</button></div></div>`}`;
+  ${others.length?(items.length?'':`<p class="muted" style="text-align:center;margin:18px 8px">${TB('Tap {0} to write to one relative, or {1} to choose a few people.',T_('New chat'),T_('New group'))}</p>`)
+   :`<div class="panel" style="margin-top:0"><p style="margin:0">${TB('No relatives have joined yet. Send them the family code {0}: they create an account in Radici and tap {1}.',tree?.code||'',T_('Join with a code'))}</p><div class="acts" style="margin:12px 0 0"><button class="btn" data-copy="${esc(tree?.code||'')}">Copy code</button></div></div>`}`;
   updateBadge()}
-function fmtShort(t){const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return fmtTime(t);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return T_('Yesterday');return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)}
+function fmtShort(t){const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return fmtTime(t);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return T_('Yesterday');return d.toLocaleDateString(LOC(),{day:'numeric',month:'short'})}
 async function reloadGroups(fid){if(chatFid!==fid)return;const before=new Set(chatGroups.map(g=>g.id));try{chatGroups=await rdGroups(fid)}catch(e){return}
   if(chatGroups.some(g=>!before.has(g.id))){try{const L=await rdLoadMessages(fid);const ids=new Set(chatMsgs.map(m=>m.id));L.forEach(m=>{if(!ids.has(m.id))chatMsgs.push(m)});chatMsgs.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at))}catch(e){}}
   if(chatOpen&&chatOpen.startsWith('g:')&&!grpOf(chatOpen)){chatOpen=null;if(view==='vChat')toast(T_('You are no longer in this group'))}
@@ -1563,7 +1564,7 @@ function memberRows(list,type,sel){return list.map(m=>{const per=memberPerson(m.
   return type==='check'?`<label class="pick" data-nm="${key}"><input type="checkbox" value="${esc(m.user_id)}"${sel&&sel.has(m.user_id)?' checked':''}>${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span><i class="tick" aria-hidden="true"></i></label>`
    :`<button data-startdm="${esc(m.user_id)}" data-nm="${key}">${ph}<span style="flex:1;min-width:0"><b>${esc(nm)}</b>${per?'':`<small>${esc(T_('Not linked to a card yet'))}</small>`}</span></button>`}).join('')}
 function sortedOthers(){return chatMlist.filter(m=>m.user_id!==me).sort((a,b)=>(memberName(a.user_id)||'').localeCompare(memberName(b.user_id)||''))}
-function noRelatives(){return `<p class="muted" style="margin:10px 0">No relatives have joined yet. Share the family code <b>${esc(tree?.code||'')}</b> so they can join Radici.</p>`}
+function noRelatives(){return `<p class="muted" style="margin:10px 0">${TB('No relatives have joined yet. Share the family code {0} so they can join Radici.',tree?.code||'')}</p>`}
 function openNewChat(){const L=sortedOthers();
   openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">New chat</h2><p class="muted" style="margin:4px 0 12px">Choose who you want to write to.</p>
   <div class="ncsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ncQ" type="search" placeholder="Type a name" aria-label="Search a name" autocomplete="off"></div>${L.length?`<div class="plist" id="ncL">${memberRows(L,'btn')}</div>`:noRelatives()}<div id="ncX"></div>
@@ -1638,8 +1639,8 @@ $('#chatList').addEventListener('click',async e=>{const cp=e.target.closest('[da
   if(e.target.closest('[data-newchat]')){openNewChat();return}if(e.target.closest('[data-newgrp]')){openNewGroup();return}
   const b=e.target.closest('[data-th]');if(b)openThread(b.dataset.th)});
 function openThread(k){if(!k)return;chatOpen=k;if(view!=='vChat')show('vChat');else renderThread()}
-function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
-function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`}
+function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}
+function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return T_('Today');if(d.toDateString()===y.toDateString())return T_('Yesterday');return d.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})}
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
   return h+`<div class="bub${mine?' mine':''}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.image?`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`:''}${m.image&&m.body==='📷'?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
@@ -2317,7 +2318,7 @@ async function loadProfiles(){if(!tid)return;const ids=[...new Set([me,...chatMl
 function avatarOf(uid){const p=PROF[uid];return p&&p.avatar&&Object.keys(p.avatar).length?p.avatar:null}
 function userName(uid){if(uid===me){const mp=myPerson();return mp?name(mp):((meUser&&meUser.user_metadata&&meUser.user_metadata.display_name)||T_('You'))}return memberName(uid)||(PROF[uid]&&PROF[uid].display_name)||T_('Relative')}
 function userFace(uid,cls='ph'){const av=avatarOf(uid);if(av)return `<span class="${cls} avface">${avatarSVG(av,'head')}</span>`;const per=uid===me?myPerson():memberPerson(uid);if(per)return phHTML(per,cls);return `<span class="${cls}">${esc(initials({first:userName(uid)}))}</span>`}
-function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=new Date(t);return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')}
+function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=new Date(t);return d.toLocaleDateString(LOC(),d.getFullYear()!==new Date().getFullYear()?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'})}
 
 /* ---------- stories: photos the family can watch for 24 hours ---------- */
 let ST={rows:[],seen:[]},stUrls={};
@@ -2788,11 +2789,11 @@ document.addEventListener('click',async e=>{const t=e.target;
 
 /* credit line on the Bertoli tree (asked by Bertoli) */
 function treeCredit(){const v=$('#vTree');if(!v)return;let c=$('#treeCredit');const on=tid==='bertoli'||!!(CHART[tid]&&/bertoli/i.test(tree?.name||''));
-  if(!c){c=document.createElement('p');c.id='treeCredit';c.dataset.noi18n='';c.textContent='With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.';v.appendChild(c)}
+  if(!c){c=document.createElement('p');c.id='treeCredit';c.dataset.noi18n='';c.textContent=T_('With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.');v.appendChild(c)}
   c.hidden=!on}
 {const rt=renderTree;renderTree=function(){const r=rt.apply(this,arguments);try{treeCredit()}catch(e){}return r}}
 
-{const rf=renderFam;renderFam=function(){const r=rf.apply(this,arguments);try{const box=$('#fvIn');if(box&&CHART[tid]&&!box.querySelector('.fvcredit')){const c=document.createElement('p');c.className='fvcredit';c.dataset.noi18n='';c.textContent='With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family\u2019s history.';box.appendChild(c)}}catch(e){}return r}}
+{const rf=renderFam;renderFam=function(){const r=rf.apply(this,arguments);try{const box=$('#fvIn');if(box&&CHART[tid]&&!box.querySelector('.fvcredit')){const c=document.createElement('p');c.className='fvcredit';c.dataset.noi18n='';c.textContent=T_('With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.');box.appendChild(c)}}catch(e){}return r}}
 
 /* ---------- v81: cousin's-phone fixes ---------- */
 /* XO: catch up when realtime missed something (phone asleep, tab in background) */
