@@ -25,6 +25,7 @@ window.rdApplyTheme=function(t){const d=document.documentElement,st=d.style;['--
   if(c.ink&&c.bg){set('--muted',`color-mix(in srgb,${c.ink} 62%,${c.bg})`);set('--line',`color-mix(in srgb,${c.ink} ${dark?22:14}%,${c.bg})`)}
   if(dark)set('--shadow','0 1px 2px rgb(0 0 0/.4),0 8px 24px -12px rgb(0 0 0/.6)');
   if(meta&&c.bg)meta.content=c.bg};
+try{if(localStorage.getItem('rd.bigtext')==='1')document.documentElement.classList.add('bigtext')}catch(e){}
 try{let t=JSON.parse(localStorage.getItem('rd.theme')||'null');if(!t&&localStorage.getItem('rd.look')==='gold')t={preset:'gold'};rdApplyTheme(t)}catch(e){}
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3020,6 +3021,17 @@ mini.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
 function treeYears(){const ys=Object.values(P).map(p=>yr(p.born)||yr(p.deathDate)).filter(Boolean);return ys.length?Math.min(...ys):null}
 {const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=cfg.since;const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
 
+/* ---------- "Big text" switch (v100): in the ⋯ menu and in Family settings ---------- */
+function bigOn(){return document.documentElement.classList.contains('bigtext')}
+function bigTog(){return `<button type="button" class="bigtog" role="switch" aria-checked="${bigOn()}" data-bigtext><span>🔠 ${esc(T_('Big text'))}</span><span class="sw" aria-hidden="true"></span></button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bigtext]');if(!b)return;e.preventDefault();e.stopPropagation();const on=!bigOn();document.documentElement.classList.toggle('bigtext',on);try{localStorage.setItem('rd.bigtext',on?'1':'0')}catch(x){}
+  document.querySelectorAll('[data-bigtext]').forEach(x=>x.setAttribute('aria-checked',String(on)));try{fitTbar()}catch(x){}},true);
+{const _mm=moreMenu;moreMenu=function(){_mm.apply(this,arguments);const m=$('#moreMenu');if(m&&!m.querySelector('[data-bigtext]'))m.insertAdjacentHTML('beforeend',bigTog())}}
+{const _os=openSheet;openSheet=function(h,o){if(o&&o.kind==='settings'&&typeof h==='string')h=h.replace('<h2 style="font-size:26px">Family settings</h2>',m=>m+`<div style="margin:12px 0 0">${bigTog()}</div>`);return _os.call(this,h,o)}}
+/* the family view starts under the search bar */
+function fitTbar(){const t=document.querySelector('#vTree .tbar');if(!t)return;$('#vTree').style.setProperty('--tbh',(t.offsetTop+t.offsetHeight+6)+'px')}
+{const t=document.querySelector('#vTree .tbar');if(t)new ResizeObserver(fitTbar).observe(t);addEventListener('resize',fitTbar);setTimeout(fitTbar,300)}
+
 boot();
 }
 </script>
@@ -3732,6 +3744,31 @@ header.top{position:relative;z-index:40}
 #world.farz2 .pc .ph,#world.farz .pc .cy,#world.farz .pc .sp,#world.farz .pc em,#world.farz .pc small,#world.farz .pc .rel,#world.farz .pc .you{display:none!important}
 #world.farz .pc{justify-content:center!important;padding:6px 4px!important}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
+</style>
+<style id="easyread">
+/* ---------- easier to read (v100): 16px text, 48px buttons, stronger grey, optional big text ---------- */
+:root{--fb:16px;--fs:14px;--muted:color-mix(in srgb,var(--ink) 80%,var(--bg))!important}
+:root.bigtext :is(#fv,.view:not(#vTree):not(#vMap)) > *,:root.bigtext #sheet > *,:root.bigtext #moreMenu{zoom:1.2}
+:where(#sheet,#fv,.view:not(#vTree),.dlg,#moreMenu,#auth,#home,.scrim) :is(small,.muted,.sub,.kick,.cy,time):not(:is(.fcd,.pc,.gp,.nav,.navface,.glbl2,.xob) *){font-size:max(var(--fs),1em)!important}
+:where(#sheet,#fv,.view:not(#vTree),.dlg,#moreMenu,#auth,#home,.scrim) :is(p,li,label,input,textarea,select,.bub,.linkbtn,[role=menuitem]):not(:is(.fcd,.pc,.gp,.nav,.xob) *){font-size:max(var(--fb),1em)!important}
+input,textarea,select{font-size:max(16px,1em)}
+.btn,.seg button,.chip,.pchip,.tchip,.avtabs button,[role=menuitem]{min-height:48px!important}
+.ib{min-width:48px!important;min-height:48px!important}
+#vTree .tnav button,#relNav button{min-height:48px}
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),select{min-height:48px}
+.nav button{font-size:13px!important;letter-spacing:0!important}
+.focus .more .btn,.kv .act .btn,.whoc .btn,.souacts .btn{font-size:16px!important}
+.kick,h3.kick,p.kick{font-size:14px!important;letter-spacing:.06em}
+.fv-lbl{font-size:14px!important}.mstat span{font-size:14px!important}.gcoh i{font-size:13.5px!important}.cnt small{font-size:13px!important}
+#vTree .tnav button span,#relNav button span{font-size:11.5px!important}
+
+:root.bigtext .nav button{font-size:13px!important}
+/* the search bar sits above the family view, cards never slide under it */
+#vTree.mode-fam #fv{top:var(--tbh,0px);padding-top:8px!important}
+.bigtog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 max(var(--fb),1em)/1.3 inherit;text-align:left;cursor:pointer}
+.bigtog .sw{flex:none;width:52px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--ink) 22%,var(--card));position:relative;transition:background .2s}
+.bigtog .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .2s}
+.bigtog[aria-checked=true] .sw{background:var(--green)}.bigtog[aria-checked=true] .sw::after{transform:translateX(22px)}
 </style>
 </body>
 </html>
