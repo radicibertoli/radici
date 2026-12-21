@@ -2900,7 +2900,9 @@ function bdayBlock(){const u=upcoming();const today=u.filter(x=>x.days===0);cons
   if(today.length)h+=today.map(x=>`<div class="bhero"><canvas></canvas>${phHTML(x.p)}<h3>${esc(T_('Happy birthday'))}, ${esc(x.p.first||name(x.p))}! 🎂</h3><p>${esc(T_('Today'))} ${esc(name(x.p))} ${esc(T_('turns'))} ${x.age}${esc(T_('·yrs'))}</p><button class="btn" data-wish2="${esc(x.p.id)}">${esc(T_('Send wishes in the family chat'))}</button></div>`).join('');
   h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
   h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
+  if(next.length>4)h+=`<button class="btn ghost sm bdmore" data-bdmore>${esc(T_('See all birthdays'))} (${next.length})</button>`;
   return `<section class="bdblk">${h}</section>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bdmore]');if(!b)return;b.closest('.bdblk').classList.add('all');b.remove()});
 
 /* ---------- 4-tab layout: Arbre · Souvenirs · Agenda · Discussion, the rest under "More" ---------- */
 const NAV_PARENT={vRel:'vTree',vMem:'vFeed',vPeople:'vTree'};
@@ -3645,7 +3647,7 @@ header.top{position:relative;z-index:40}
 .mpost .mpimg img{display:block;width:100%;height:auto;max-height:70vh;object-fit:cover;min-height:180px}
 .mpost .mpcap{padding:10px 14px 14px}.mpost .mpcap b{display:block}.mpost .mpcap small{color:var(--muted)}
 .soubk{margin:0 0 10px}
-.bdblk{margin:0 0 18px}
+.bdblk{margin:0 0 18px}.bdblk:not(.all) .bnext .brow2:nth-child(n+5){display:none}.bdmore{margin:8px auto 0;display:block}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
