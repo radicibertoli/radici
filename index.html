@@ -1698,9 +1698,9 @@ function famStats(){const L=Object.values(P);const alive=L.filter(p=>!p.died);
   const photos=L.filter(p=>photoSrc(p)).length;
   return [
     [L.length,T_('people in the tree'),`${alive.length} ${T_('with us today')}`],
-    [gens,T_('generations'),yrs.length?`${T_('from')} ${yrs[0].y} ${T_('to')} ${yrs[yrs.length-1].y}`:''],
+    [gens,T_('generations'),yrs.length?`${T_('from')} ${(CHART[tid]&&CHART[tid].since)||yrs[0].y} ${T_('to')} ${yrs[yrs.length-1].y}`:''],
     [countries.size,T_('countries we live in'),[...countries].slice(0,4).map(T_).join(' · ')],
-    [yrs.length?new Date().getFullYear()-yrs[0].y:0,T_('years of family history'),yrs.length?`${T_('oldest')}: ${name(yrs[0].p)}`:''],
+    [yrs.length?new Date().getFullYear()-((CHART[tid]&&CHART[tid].since)||yrs[0].y):0,T_('years of family history'),yrs.length?`${T_('oldest')}: ${name((yrs.find(x=>x.y>=((CHART[tid]&&CHART[tid].since)||0))||yrs[0]).p)}`:''],
     [couples,T_('couples'),'♥'],
     [top?top[1]:0,top?`${T_('people named')} ${top[0]}`:T_('names'),T_('the most common first name'),'name'],
     [Object.keys(lasts).length,T_('family names'),Object.entries(lasts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(' · ')],
@@ -3018,7 +3018,7 @@ mini.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
 {const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);nzCur=0;try{drawMini();nameZoom()}catch(e){}return o}}
 /* title: real years from the oldest ancestor */
 function treeYears(){const ys=Object.values(P).map(p=>yr(p.born)||yr(p.deathDate)).filter(Boolean);return ys.length?Math.min(...ys):null}
-{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=showOld?treeYears():cfg.since;const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
+{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=cfg.since;const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
 
 boot();
 }
