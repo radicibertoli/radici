@@ -949,7 +949,7 @@ $('#relBarX').addEventListener('click',()=>{hl=null;$('#relBar').hidden=true;ren
 function show(v){view=v;if(globe){if(v==='vMap')globe.resumeAnimation();else globe.pauseAnimation()}if(v!=='vTree'&&flipId)closeFlip(true);for(const id of['vTree','vPeople','vRel','vMap','vChat','vUs','vCal','vMem','vProf','vFeed'])$('#'+id).hidden=id!==v;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(v==='vPeople')renderPeople();if(v==='vRel')renderRelPickers();if(v==='vMap')renderMap();if(v==='vChat')renderChat();if(v==='vUs')renderUs();if(v==='vCal')renderCal();if(v==='vMem')renderMem();if(v==='vProf')renderProf();if(v==='vFeed')renderFeed();if(v==='vTree'){if(treeMode==='fam')renderFam();else if(!userMoved)requestAnimationFrame(fit)}updateBadge()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){show(b.dataset.v)}});
-function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];const empty=!Object.keys(P).length;if(empty){treeMode='fam';if(isManager()&&!(sheetState&&sheetState.kind==='edit'))setTimeout(()=>{if(!Object.keys(P).length&&!$('#fFirst'))openEdit(null,{first:true})},700)}else if(!myPerson()&&(askWho||!lsGet('rd.asked.'+tid)))setTimeout(()=>openWhoAmI(true),700);askWho=false;if(myPerson()&&!lsGet('rd.mode'))treeMode='fam';setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
+function renderAll(first){if(flipId&&flipEl){const id=flipId;closeFlip(true);renderTree();refreshAfter(id)}else renderTree();renderBday();if(first){focusId=null;focusHist=[];const empty=!Object.keys(P).length;if(empty){treeMode='fam';if(isManager()&&!(sheetState&&sheetState.kind==='edit'))setTimeout(()=>{if(!Object.keys(P).length&&!$('#fFirst'))openEdit(null,{first:true})},700)}else if(!myPerson()&&askWho)setTimeout(()=>openWhoAmI(true),700);askWho=false;if(!empty){treeMode='fam';famSub='family';welcomeOn=!myPerson();if(myPerson())focusId=myPerson().id}setMode(treeMode)}renderFam(first);if(treeMode==='all'){if(first&&focusId&&pos[focusId])overview(focusId);else if(!userMoved)fit();else applyT()}if(view==='vPeople')renderPeople();if(view==='vRel')renderRelPickers(true);if(view==='vMap')renderMap();if(view==='vChat'&&!chatOpen)renderChatList();if(view==='vUs')renderUs();if(view==='vCal')renderCal();if(view==='vMem')renderMem();refreshSheet()}
 
 /* people list */
 let pf='all';
@@ -1049,7 +1049,7 @@ function defaultFocus(){const m=myPerson();if(m)return m.id;const s=lsGet('rd.fo
   let best=null,bs=-1e9;for(const p of Object.values(P)){const sc=childrenOf(p.id).length*2+parentsOf(p.id).length+unionsOf(p.id).length*2-(p.died?4:0);if(sc>bs){bs=sc;best=p.id}}return best}
 function relShort(a,b){if(!a||!b||a===b||!P[a]||!P[b])return'';let r;try{r=relation(a,b)}catch(e){return''}if(typeof r!=='string'||r==='the same person')return'';if(/removed|third|fourth|fifth|great-great|×|by marriage/.test(r))return'';return r}
 function relPill(a,b){const r=relShort(a,b);return r?`<span class="rel">${esc('Your '+r)}</span>`:''}
-let famSub='family';
+let famSub='family',welcomeOn=false;
 function setFocus(id,push=true){if(!P[id])return;famSub='family';if(push&&focusId&&focusId!==id&&P[focusId]){focusHist.push(focusId);if(focusHist.length>40)focusHist.shift()}
   focusId=id;lsSet('rd.focus.'+tid,id);if(treeMode!=='fam')setMode('fam');renderFam(true);$('#fv').scrollTo({top:0,behavior:'smooth'})}
 function setMode(m){treeMode=m;lsSet('rd.mode',m);setTimeout(()=>typeof syncTreeNav==='function'&&syncTreeNav());const v=$('#vTree');v.classList.toggle('mode-fam',m==='fam');v.classList.toggle('mode-all',m==='all');
@@ -1389,7 +1389,7 @@ function openWhoAmI(auto){if(tid)lsSet('rd.asked.'+tid,'1');const parts=String(m
     const free=hits.filter(p=>!p.claimedBy);
     hint.textContent=T_(free.length>1?'Several people have this name. Check the birth year and the parents to pick the right one.':free.length===1?'Is this you?':'')||'';
     $('#whoL').innerHTML=hits.map(p=>{const y=yr(p.born),pt=parentsTxt(p),sp=spouseTxt(p.id,1);
-      return `<div class="whoc${p.claimedBy?' taken':''}">${phHTML(p)}<span style="flex:1;min-width:0"><b>${esc(name(p))}</b><small>${y?esc(({fr:'Né(e) en ',ar:'وُلد عام ',it:'Nato/a nel '}[window.RD_LANG]||'Born in ')+y):esc(T_('Birth year not added yet'))}</small>${pt?`<small>${esc(({fr:'Enfant de ',ar:'ابن/ابنة ',it:'Figlio/a di '}[window.RD_LANG]||'Child of ')+pt)}</small>`:''}${sp?`<small>${esc(sp)}</small>`:''}</span>${p.claimedBy?`<span class="muted whotk">${esc(T_('Already on Radici'))}</span>`:`<button class="btn pri" data-claim="${esc(p.id)}">${esc(T_('This is me'))}</button>`}</div>`}).join('')||'<p class="muted" style="padding:14px">No one matches. Check the spelling, or ask the family admin to add you first.</p>'};
+      return `<div class="whoc${p.claimedBy?' taken':''}">${phHTML(p)}<span style="flex:1;min-width:0"><b>${esc(name(p))}</b><small>${y?esc(({fr:'Né(e) en ',ar:'وُلد عام ',it:'Nato/a nel '}[window.RD_LANG]||'Born in ')+y):esc(T_('Birth year not added yet'))}</small>${pt?`<small>${esc(({fr:'Enfant de ',ar:'ابن/ابنة ',it:'Figlio/a di '}[window.RD_LANG]||'Child of ')+pt)}</small>`:''}${sp?`<small>${esc(sp)}</small>`:''}</span>${p.claimedBy?`<span class="muted whotk">${esc(T_('Already linked to an account. If this is you, ask the admin to check.'))}</span><button class="btn whoask" data-whoask="${esc(p.id)}">🙋 ${esc(T_('It’s me, ask the admin'))}</button>`:`<button class="btn pri" data-claim="${esc(p.id)}">${esc(T_('This is me'))}</button>`}</div>`}).join('')||'<p class="muted" style="padding:14px">No one matches. Check the spelling, or ask the family admin to add you first.</p>'};
   $('#whoF').addEventListener('input',draw);$('#whoLn').addEventListener('input',draw);draw()}
 async function claimMe(id){if(P[id]&&P[id].claimedBy&&P[id].claimedBy!==me){toast('Someone already linked this card. Ask the family admin.');return}
   try{await db.doc(`trees/${tid}/people/${id}`).update({claimedBy:me});closeSheet();toast('Welcome! This is your family. Tap “Whole tree” to see everyone.');setTimeout(()=>{show('vTree');setFocus(id)},400)}catch(err){writeErr(err)}}
@@ -2951,6 +2951,33 @@ function moreMenu(){const old=$('#moreMenu');if(old){old.remove();$('#moreBtn').
 $('#moreBtn').addEventListener('click',e=>{e.stopPropagation();moreMenu()});
 document.addEventListener('click',e=>{const m=$('#moreMenu');if(m&&!e.target.closest('#moreMenu,#moreBtn')){m.remove();$('#moreBtn').setAttribute('aria-expanded','false')}});
 
+
+/* Not linked to a card yet: a simple welcome screen instead of a random ancestor */
+function welcomeHTML(){const u=upcoming().filter(x=>x.days>=0).slice(0,3);
+  return `<div class="welc"><div class="welhero"><div class="welic" aria-hidden="true">🌳</div><h2>${esc(T_('Welcome to the family!'))}</h2><p>${esc(T_('Find your own card once: after that, Radici always opens on your family.'))}</p>
+   <button class="btn pri big welbtn" data-welfind>🔎 ${esc(T_('Find yourself in the tree'))}</button></div>
+   <label class="welsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="welQ" type="search" placeholder="${esc(T_('Find someone'))}" autocomplete="off" aria-label="${esc(T_('Find someone'))}"></label><div id="welRes" class="bnext"></div>
+   ${u.length?`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><div class="bnext">${u.map(x=>`<button class="brow2" data-welp="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===0?'🎂':x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:''}
+   <button class="btn ghost welall" data-welall>${esc(T_('See the whole tree'))}</button></div>`}
+{const _rf=renderFam;renderFam=function(anim){const box=$('#fvIn');if(box&&welcomeOn&&!myPerson()&&famSub==='family'&&Object.keys(P).length&&treeMode==='fam'){syncTreeNav();if(!box.querySelector('.welc'))box.innerHTML=welcomeHTML();return}return _rf(anim)}}
+{const _sf=setFocus;setFocus=function(id,push){if(P[id])welcomeOn=false;return _sf(id,push)}}
+document.addEventListener('input',e=>{if(e.target.id!=='welQ')return;const q=norm(e.target.value.trim());const out=$('#welRes');if(!out)return;if(!q){out.innerHTML='';return}
+  const hits=Object.values(P).filter(p=>[p.first,p.last].some(v=>String(v||'').split(/[\s-]+/).some(w=>norm(w).startsWith(q)))).sort((a,b)=>name(a).localeCompare(name(b))).slice(0,8);
+  out.innerHTML=hits.map(p=>`<button class="brow2" data-welp="${esc(p.id)}">${phHTML(p)}<span style="text-align:left"><b>${hiName?hiName(name(p),q):esc(name(p))}</b><small>${esc(yrsShort(p)||'')}</small></span></button>`).join('')||`<p class="muted">${esc(T_('No one matches.'))}</p>`});
+document.addEventListener('click',e=>{if(!e.target.closest('#fvIn .welc'))return;
+  if(e.target.closest('[data-welfind]')){openWhoAmI();return}
+  const p=e.target.closest('[data-welp]');if(p){setFocus(p.dataset.welp);return}
+  if(e.target.closest('[data-welall]')){setMode('all');syncTreeNav()}});
+/* "Me" when not linked yet: back to the welcome screen, no pop-up */
+$('#meBtn').addEventListener('click',e=>{if(myPerson())return;e.stopImmediatePropagation();welcomeOn=true;famSub='family';if(view!=='vTree')show('vTree');if(treeMode!=='fam')setMode('fam');renderFam(true)},true);
+/* Card already linked: ask the admin */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-whoask]');if(!b)return;const p=P[b.dataset.whoask];if(!p||!tree)return;
+  const admin=tree.ownerId;if(admin===me){toast(T_('You are the admin: open that card, tap Edit, then “Unlink from their account”.'));return}
+  const key='rd.whoask.'+tid+'.'+p.id;if(lsGet(key)){toast(T_('Request already sent. The admin will check.'));return}
+  const who=String(myName||userName(me)||'').trim()||T_('A relative'),y=yr(p.born);
+  const txt={fr:`🙋 ${who} dit être ${name(p)}${y?' ('+y+')':''} dans l'arbre, mais cette fiche est déjà liée à un autre compte. Peux-tu vérifier ?`,ar:`🙋 ${who} يقول إنه ${name(p)}${y?' ('+y+')':''} في الشجرة، لكن هذه البطاقة مرتبطة بحساب آخر. هل يمكنك التحقق؟`,it:`🙋 ${who} dice di essere ${name(p)}${y?' ('+y+')':''} nell'albero, ma questa scheda è già collegata a un altro account. Puoi controllare?`}[window.RD_LANG]||`🙋 ${who} says they are ${name(p)}${y?' ('+y+')':''} in the tree, but this card is already linked to another account. Can you check?`;
+  b.disabled=true;try{await rdSend(chatFid||tid,me,admin,txt,null);lsSet(key,'1');b.textContent='✓ '+T_('Request sent to the admin');toast(T_('Request sent to the admin'))}catch(err){b.disabled=false;toast(T_('Message not sent. Check your connection and try again.'))}});
+
 boot();
 }
 </script>
@@ -3648,6 +3675,13 @@ header.top{position:relative;z-index:40}
 .mpost .mpcap{padding:10px 14px 14px}.mpost .mpcap b{display:block}.mpost .mpcap small{color:var(--muted)}
 .soubk{margin:0 0 10px}
 .bdblk{margin:0 0 18px}.bdblk:not(.all) .bnext .brow2:nth-child(n+5){display:none}.bdmore{margin:8px auto 0;display:block}
+.welc{max-width:520px;margin:0 auto;padding:4px 2px 30px;display:flex;flex-direction:column;gap:14px}
+.welhero{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px;box-shadow:var(--shadow)}
+.welic{font-size:46px;line-height:1}.welhero h2{margin:8px 0 6px;font-size:26px}.welhero p{margin:0 0 16px;color:var(--muted)}
+.welbtn{width:100%;min-height:56px;font-size:18px}
+.welsearch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}.welsearch svg{width:20px;height:20px;color:var(--muted);flex:none}.welsearch input{border:0;background:none;flex:1;min-height:48px;font-size:16px;outline:none}
+#welRes:empty{display:none}.welc .kick{margin:6px 0 0}.welall{align-self:center}
+.whoc.taken{opacity:1}.whoc.taken .ph{filter:grayscale(.6)}.whoask{flex:1 1 100%;min-height:42px}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
