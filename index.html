@@ -503,7 +503,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
     <button data-v="vMem" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories<span class="badge" id="memBadge" hidden></span></button>
     <button data-v="vUs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>Family</button>
     <button data-v="vChat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
-    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>Feed<span class="badge" id="feedBadge" hidden></span><span class="badge" id="souBadge" hidden></span></button>
+    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories<span class="badge" id="feedBadge" hidden></span><span class="badge" id="souBadge" hidden></span></button>
     <button data-v="vProf"><span class="navface" id="navFace"></span>Profile</button>
   </nav>
 </section>
@@ -3626,6 +3626,7 @@ header.top{position:relative;z-index:40}
 #nav button[data-v=vRel],#nav button[data-v=vMap],#nav button[data-v=vMem],#nav button[data-v=vUs],#nav button[data-v=vProf]{display:none!important}
 #nav button{font-size:12.5px!important;white-space:nowrap;min-height:58px}#nav button svg{width:24px;height:24px}
 #feedBadge{display:none!important}
+#nav button[data-v=vTree]{order:1}#nav button[data-v=vFeed]{order:2}#nav button[data-v=vCal]{order:3}#nav button[data-v=vChat]{order:4}
 #acctBtn{display:none!important}
 #moreBtn.on{color:var(--accent)}
 .moremenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:10px;z-index:60;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgb(0 0 0/.18);padding:6px;display:flex;flex-direction:column;animation:mmin .18s ease}
