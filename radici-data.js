@@ -396,6 +396,17 @@ async function rdNewGame(fid, o_user) { return sbCheck(await sb.from('games').in
 async function rdGameAnswer(gid, yes) { sbCheck(await sb.rpc('game_answer', { gid, yes })); }
 async function rdGameMove(gid, cell) { sbCheck(await sb.rpc('game_move', { gid, cell })); }
 async function rdDeleteGame(gid) { sbCheck(await sb.from('games').delete().eq('id', gid)); }
+/* Volo game (database/18-volo-game.sql) */
+function rdOne(d) { return Array.isArray(d) ? d[0] : d; }
+async function rdVoloStart(fid) { return rdOne(sbCheck(await sb.rpc('volo_start', { fid }))); }
+async function rdVoloFinish(rid, flaps) { return rdOne(sbCheck(await sb.rpc('volo_finish', { rid, flaps }))); }
+async function rdVoloTop(fid) { return sbCheck(await sb.rpc('volo_top', { fid })) || []; }
+function rdLiveVolo(fid, cb) {
+  const ch = sb.channel(`volo-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'volo_scores', filter: `family_id=eq.${fid}` }, () => cb())
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
 function rdLiveGames(fid, cb) {
   const ch = sb.channel(`xo-${fid}-${Math.random().toString(36).slice(2)}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'games', filter: `family_id=eq.${fid}` }, p => cb('up', p.new))
