@@ -2956,7 +2956,7 @@ document.addEventListener('click',e=>{const m=$('#moreMenu');if(m&&!e.target.clo
 function welcomeHTML(){const u=upcoming().filter(x=>x.days>=0).slice(0,3);
   return `<div class="welc"><div class="welhero"><div class="welic" aria-hidden="true">🌳</div><h2>${esc(T_('Welcome to the family!'))}</h2><p>${esc(T_('Find your own card once: after that, Radici always opens on your family.'))}</p>
    <button class="btn pri big welbtn" data-welfind>🔎 ${esc(T_('Find yourself in the tree'))}</button></div>
-   <label class="welsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="welQ" type="search" placeholder="${esc(T_('Find someone'))}" autocomplete="off" aria-label="${esc(T_('Find someone'))}"></label><div id="welRes" class="bnext"></div>
+   
    ${u.length?`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><div class="bnext">${u.map(x=>`<button class="brow2" data-welp="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===0?'🎂':x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:''}
    <button class="btn ghost welall" data-welall>${esc(T_('See the whole tree'))}</button></div>`}
 {const _rf=renderFam;renderFam=function(anim){const box=$('#fvIn');if(box&&welcomeOn&&!myPerson()&&famSub==='family'&&Object.keys(P).length&&treeMode==='fam'){syncTreeNav();if(!box.querySelector('.welc'))box.innerHTML=welcomeHTML();return}return _rf(anim)}}
