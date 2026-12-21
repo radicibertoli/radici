@@ -594,9 +594,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=118"></script>
+<script src="i18n.js?v=119"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=118"></script>
+<script src="radici-data.js?v=119"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1386,7 +1386,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v118 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v119 · 21/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -3461,6 +3461,16 @@ async function delAccount(btn){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';b
   catch(e){btn.disabled=false;delete btn.dataset.sure;btn.textContent=T_('Delete my account');toast(/OWNER/.test(String(e.message))?T_('You own a family: give it to someone else before deleting your account.'):T_('Couldn’t delete. Check your connection and try again.'))}}
 document.addEventListener('click',e=>{const b=e.target.closest('#delAcct');if(b)delAccount(b)});
 {const _os9=openSheet;openSheet=function(h,o){const r=_os9.apply(this,arguments);if(o&&o.kind==='settings'){const box=$('#sheet');if(box&&!box.querySelector('#delAcct')){const d=document.createElement('div');d.className='sec delacct';d.style.cssText='margin:28px 16px 20px;padding-top:14px;border-top:1px solid var(--line)';d.innerHTML=`<h3>${esc(T_('Delete my account'))}</h3><p class="muted" style="margin:4px 0 10px">${esc(T_('Your login, messages, posts and photos you added are deleted. Your card stays in the family tree.'))}</p><button class="btn ghost danger" id="delAcct" style="width:100%">${esc(T_('Delete my account'))}</button>`;(box.querySelector('h2')?.parentElement||box).appendChild(d)}}return r}}
+/* v119: "seen" marks for Souvenirs and Pour toi kept on the account (chat_reads rows __mem / __feed), so every phone and the installed app agree */
+const _seenT={};
+function seenPush(th,ms){if(!tid)return;const fid=tid;clearTimeout(_seenT[th]);_seenT[th]=setTimeout(()=>{try{sb.rpc('chat_mark_read',{fid,th,t:new Date(ms).toISOString()}).then(()=>{},()=>{})}catch(e){}},600)}
+function seenNow(v){const n=Date.now();if(v==='vMem'){lsSet('rd.memseen.'+tid,new Date(n).toISOString());seenPush('__mem',n)}if(v==='vFeed'){lsSet('rd.feedseen.'+tid,String(n));seenPush('__feed',n)}}
+let _seenFid=null;
+async function pullSeen(){if(!tid)return;const fid=tid;try{const {data}=await sb.from('chat_reads').select('thread,read_at').eq('family_id',fid).in('thread',['__mem','__feed']);if(fid!==tid)return;
+  (data||[]).forEach(r=>{const t=Date.parse(r.read_at);if(r.thread==='__mem'){const c=Date.parse(lsGet('rd.memseen.'+fid)||0)||0;if(t>c)lsSet('rd.memseen.'+fid,new Date(t).toISOString())}if(r.thread==='__feed'){const c=+(lsGet('rd.feedseen.'+fid)||0);if(t>c)lsSet('rd.feedseen.'+fid,String(t))}});
+  try{navBadges()}catch(e){}try{feedBadge()}catch(e){}}catch(e){}}
+{const _sh=show;show=function(v){const old=view;if(old==='vMem'||old==='vFeed')seenNow(old);_sh.apply(this,arguments);if(v==='vMem'||v==='vFeed')seenNow(v);if(tid&&_seenFid!==tid){_seenFid=tid;pullSeen()}}}
+document.addEventListener('visibilitychange',()=>{if(!tid)return;if(document.visibilityState==='hidden'){if(view==='vMem'||view==='vFeed')seenNow(view)}else pullSeen()});
 boot();
 }
 </script>
