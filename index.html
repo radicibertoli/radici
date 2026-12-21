@@ -1055,7 +1055,7 @@ function setFocus(id,push=true){if(!P[id])return;famSub='family';if(push&&focusI
   focusId=id;lsSet('rd.focus.'+tid,id);if(treeMode!=='fam')setMode('fam');renderFam(true);$('#fv').scrollTo({top:0,behavior:'smooth'})}
 function setMode(m){treeMode=m;lsSet('rd.mode',m);setTimeout(()=>typeof syncTreeNav==='function'&&syncTreeNav());const v=$('#vTree');v.classList.toggle('mode-fam',m==='fam');v.classList.toggle('mode-all',m==='all');
   $('#modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
-  if(m==='all'){if(flipId)closeFlip(true);requestAnimationFrame(()=>{if(!userMoved&&focusId&&pos[focusId])overview(focusId);else applyT()})}else renderFam()}
+  if(m==='all'){if(flipId)closeFlip(true);requestAnimationFrame(()=>{if(!userMoved)openNear();else applyT()})}else renderFam()}
 function focusHTML(id){const p=P[id];const bd=parseDate(p.born);const phone=String(p.phone||'').trim(),digits=phone.replace(/[^\d]/g,'').replace(/^00/,'');
   const you=p.claimedBy&&p.claimedBy===me,mine=myPerson();
   let age='';if(!p.died&&bd&&bd.y){const t=new Date();let a=t.getFullYear()-bd.y;if(bd.d&&(t.getMonth()+1<bd.m||(t.getMonth()+1===bd.m&&t.getDate()<bd.d)))a--;if(a>=0&&a<125)age=bd.d?`${a} years old`:`about ${a} years old`}
@@ -2979,6 +2979,47 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-whoa
   const txt={fr:`🙋 ${who} dit être ${name(p)}${y?' ('+y+')':''} dans l'arbre, mais cette fiche est déjà liée à un autre compte. Peux-tu vérifier ?`,ar:`🙋 ${who} يقول إنه ${name(p)}${y?' ('+y+')':''} في الشجرة، لكن هذه البطاقة مرتبطة بحساب آخر. هل يمكنك التحقق؟`,it:`🙋 ${who} dice di essere ${name(p)}${y?' ('+y+')':''} nell'albero, ma questa scheda è già collegata a un altro account. Puoi controllare?`}[window.RD_LANG]||`🙋 ${who} says they are ${name(p)}${y?' ('+y+')':''} in the tree, but this card is already linked to another account. Can you check?`;
   b.disabled=true;try{await rdSend(chatFid||tid,me,admin,txt,null);lsSet(key,'1');b.textContent='✓ '+T_('Request sent to the admin');toast(T_('Request sent to the admin'))}catch(err){b.disabled=false;toast(T_('Message not sent. Check your connection and try again.'))}});
 
+/* ---------- whole tree: open near me, readable names when zoomed out, mini-map (v97) ---------- */
+function nearSet(id){const s=new Set([id]);const add=x=>x&&pos[x]&&s.add(x);
+  parentsOf(id).forEach(add);unionsOf(id).forEach(o=>add(o.other));childrenOf(id).forEach(add);siblingsOf(id).forEach(add);return[...s].filter(x=>pos[x])}
+function openNear(){const me0=myPerson&&myPerson();let id=me0&&pos[me0.id]?me0.id:(focusId&&pos[focusId]?focusId:null);
+  if(!id&&me0&&P[me0.id]&&CHART[tid]&&!showOld){showOld=true;renderTree();if(pos[me0.id])id=me0.id}
+  if(!id){fit();return}
+  const r=vp.getBoundingClientRect();if(!r.width)return;const ids=[id,...parentsOf(id).filter(x=>pos[x])],xs=ids.map(x=>pos[x]);
+  const x0=Math.min(...xs.map(p=>p.x)),x1=Math.max(...xs.map(p=>p.x+CW)),y0=Math.min(...xs.map(p=>p.y)),y1=Math.max(...xs.map(p=>p.y+CH));
+  const top=TBH(),aw=r.width-TW()-24,ah=r.height-top-30;
+  const k=Math.max(0.4,Math.min(1,aw/(x1-x0+30),ah/(y1-y0+40)));
+  const p=pos[id];T.k=k;T.x=(r.width-TW())/2-((x0+x1)/2)*k;T.y=top+ah/2-((y0+y1)/2)*k;{const my=T.y+p.y*k;if(my+CH*k>r.height-20)T.y-=my+CH*k-(r.height-20)}applyT();userMoved=true}
+/* names stay readable: when zoomed out, cards show the name bigger and hide the small details */
+let nzT=0,nzCur=0;
+function nameZoom(){if(treeMode!=='all')return;const nz=Math.min(2.4,Math.max(1,0.85/T.k));const q=Math.round(nz*5)/5;if(q===nzCur)return;nzCur=q;
+  const w=$('#world');w.style.setProperty('--nz',q);w.classList.toggle('farz',q>1.15);w.classList.toggle('farz2',q>2.2)}
+/* mini-map */
+const mini=document.createElement('div');mini.id='miniMap';mini.setAttribute('aria-hidden','true');mini.innerHTML='<canvas></canvas><i></i>';vp.appendChild(mini);
+let miniS=1,miniBox=null;
+function drawMini(){const c=mini.querySelector('canvas'),{W,H}=bounds();const mw=128,mh=Math.max(44,Math.min(96,mw*H/W));miniS=Math.min(mw/W,mh/H);
+  const dpr=devicePixelRatio||1;c.width=Math.round(W*miniS*dpr);c.height=Math.round(H*miniS*dpr);c.style.width=W*miniS+'px';c.style.height=H*miniS+'px';
+  const x=c.getContext('2d');x.scale(dpr,dpr);const cs=getComputedStyle(document.documentElement);const g=cs.getPropertyValue('--green').trim()||'#3d4a30',a=cs.getPropertyValue('--accent').trim()||'#c0603a';
+  const me0=myPerson&&myPerson();for(const [id,p] of Object.entries(pos)){x.fillStyle=me0&&id===me0.id?a:g;x.globalAlpha=me0&&id===me0.id?1:.55;const big=me0&&id===me0.id;x.fillRect(p.x*miniS-(big?1.5:0),p.y*miniS-(big?1.5:0),Math.max(2,CW*miniS)+(big?3:0),Math.max(2.5,CH*miniS)+(big?3:0))}
+  miniView()}
+function miniView(){const r=vp.getBoundingClientRect(),i=mini.querySelector('i');if(!r.width)return;const{W,H}=bounds();
+  let x=(-T.x)/T.k*miniS,y=(-T.y)/T.k*miniS,w=r.width/T.k*miniS,h=r.height/T.k*miniS;const cw=W*miniS,ch=H*miniS;
+  const L=Math.max(0,x),Tp=Math.max(0,y),R=Math.min(cw,x+w),B=Math.min(ch,y+h);
+  mini.style.top=(TBH()-4)+'px';i.style.left=L+'px';i.style.top=Tp+'px';i.style.width=Math.max(4,R-L)+'px';i.style.height=Math.max(4,B-Tp)+'px';
+  mini.hidden=treeMode!=='all'||!Object.keys(pos).length}
+function miniGo(e){const c=mini.querySelector('canvas').getBoundingClientRect(),r=vp.getBoundingClientRect();const wx=(e.clientX-c.left)/miniS,wy=(e.clientY-c.top)/miniS;
+  T.x=r.width/2-wx*T.k;T.y=r.height/2-wy*T.k;userMoved=true;applyT()}
+mini.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mini._d=1;try{mini.setPointerCapture(e.pointerId)}catch(x){}miniGo(e)});
+mini.addEventListener('pointermove',e=>{if(mini._d){e.stopPropagation();miniGo(e)}});
+['pointerup','pointercancel'].forEach(t=>mini.addEventListener(t,e=>{e.stopPropagation();mini._d=0}));
+mini.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
+/* smooth: one paint per frame */
+{const _ap=applyT;let raf=0;applyT=function(){_ap();if(!raf)raf=requestAnimationFrame(()=>{raf=0;miniView();clearTimeout(nzT);nzT=setTimeout(nameZoom,120)})}}
+{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);nzCur=0;try{drawMini();nameZoom()}catch(e){}return o}}
+/* title: real years from the oldest ancestor */
+function treeYears(){const ys=Object.values(P).map(p=>yr(p.born)||yr(p.deathDate)).filter(Boolean);return ys.length?Math.min(...ys):null}
+{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=treeYears();const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
+
 boot();
 }
 </script>
@@ -3683,6 +3724,13 @@ header.top{position:relative;z-index:40}
 .welsearch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}.welsearch svg{width:20px;height:20px;color:var(--muted);flex:none}.welsearch input{border:0;background:none;flex:1;min-height:48px;font-size:16px;outline:none}
 #welRes:empty{display:none}.welc .kick{margin:6px 0 0}.welall{align-self:center}
 .whoc.taken{opacity:1}.whoc.taken .ph{filter:grayscale(.6)}.whoask{flex:1 1 100%;min-height:42px}
+#miniMap{position:absolute;left:10px;top:130px;z-index:6;padding:5px;border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);touch-action:none;cursor:pointer;line-height:0;backdrop-filter:blur(6px)}
+#miniMap canvas{display:block}#miniMap i{position:absolute;margin:5px;border:2px solid var(--accent);border-radius:3px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+#vTree.mode-fam #miniMap{display:none}
+#world{will-change:transform}
+#world.farz .pc b{font-size:calc(15px*var(--nz,1))!important;line-height:1.05!important;word-break:break-word;margin-top:2px!important}
+#world.farz2 .pc .ph,#world.farz .pc .cy,#world.farz .pc .sp,#world.farz .pc em,#world.farz .pc small,#world.farz .pc .rel,#world.farz .pc .you{display:none!important}
+#world.farz .pc{justify-content:center!important;padding:6px 4px!important}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
