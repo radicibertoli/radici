@@ -16,7 +16,16 @@ jobs:
         run: |
           curl -fsS -X POST "https://sdzkhvvhtvycgtceuuhp.supabase.co/rest/v1/rpc/keepalive" \
             -H "apikey: sb_publishable_wuhewmJyROge7tC9Y61YDw_fqpKCXvQ" -H "Content-Type: application/json" -d '{}'
+      - name: Check space (e-mail alert at 80% of the free plan)
+        run: |
+          R=$(curl -fsS -X POST "https://sdzkhvvhtvycgtceuuhp.supabase.co/rest/v1/rpc/storage_report" \
+            -H "apikey: sb_publishable_wuhewmJyROge7tC9Y61YDw_fqpKCXvQ" -H "Content-Type: application/json" -d '{}')
+          echo "Space used: $R  (free plan: files 1024 MB, database 500 MB)"
+          F=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['files_mb'])")
+          D=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['db_mb'])")
+          python3 -c "import sys; f,d=float('$F'),float('$D'); sys.exit(0 if f<819 and d<400 else 1)" || { echo "::error::RADICI IS ALMOST FULL: files $F MB of 1024, database $D MB of 500. Ask Claude what to do."; exit 1; }
       - name: Record date
+        if: always()
         run: |
           date -u +%Y-%m-%dT%H:%MZ > keepalive.txt
           git config user.name "radici-keepalive"
