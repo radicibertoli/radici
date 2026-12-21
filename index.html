@@ -97,7 +97,7 @@ input,select,textarea{font-size:16px;width:100%;padding:11px 12px;border:1px sol
   <div class="wrap"><div class="panel card" id="authBox"></div></div>
 </section>
 
-<p class="devby devhome" id="devHome">Developed by Laura and Benito</p>
+<p class="devby devhome" id="devHome">Developed by Laura and Benito Bertoli</p>
 <section id="home" hidden>
   <div class="hero">
     <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="#fff" d="M100 10c-30 0-52 22-52 46-18 4-30 20-30 38 0 22 18 40 40 40h30v56h24v-56h30c22 0 40-18 40-40 0-18-12-34-30-38 0-24-22-46-52-46z"/></svg>
@@ -595,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=123"></script>
+<script src="i18n.js?v=124"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=123"></script>
+<script src="radici-data.js?v=124"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1077,7 +1077,7 @@ function focusHTML(id){const p=P[id];const bd=parseDate(p.born);const phone=Stri
   const you=p.claimedBy&&p.claimedBy===me,mine=myPerson();
   let age='';if(!p.died&&bd&&bd.y){const t=new Date();let a=t.getFullYear()-bd.y;if(bd.d&&(t.getMonth()+1<bd.m||(t.getMonth()+1===bd.m&&t.getDate()<bd.d)))a--;if(a>=0&&a<125)age=bd.d?`${a} years old`:`about ${a} years old`}
   const born=p.died?yrsShort(p):bd?(bd.d?`Born ${bd.d} ${MONTHS[bd.m-1]} ${bd.y}`:`Born in ${bd.y}`):'Birth year not added yet';
-  const meta=[];if(age)meta.push(`<span>${esc(age)}</span>`);if(p.birthPlace)meta.push(`<span>${IC.pin}From ${esc(p.birthPlace)}</span>`);if(!p.died&&p.livesIn)meta.push(`<span>${IC.home}Lives in ${esc(p.livesIn)}</span>`);
+  const meta=[];if(age)meta.push(`<span>${esc(age)}</span>`);if(p.birthPlace)meta.push(`<span data-noi18n>${IC.pin}${esc(T_('Born in'))} ${esc(p.birthPlace)}</span>`);if(!p.died&&p.livesIn)meta.push(`<span>${IC.home}Lives in ${esc(p.livesIn)}</span>`);
   let h=`<div class="focus ${p.sex==='F'?'F':''} ${p.died?'dead':''}">${you?'<span class="you">You</span>':''}
     <button class="fph" data-fact="photo" aria-label="${photoSrc(p)?'See the photo bigger':'Photo'}">${phHTML(p)}</button>
     <h2>${esc(name(p))}</h2><div class="yr">${IC.cake}${esc(born)}</div>
@@ -1388,8 +1388,8 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v123 · 21/12/2026</p>
-  <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito'))}</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v124 · 21/12/2026</p>
+  <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -2112,7 +2112,7 @@ function photoBig(ph){const s=SURL[ph.path];if(!s)return;const d=document.create
 {let sx=null,sy=0;$('#sheet').addEventListener('touchstart',e=>{if(sheetState&&sheetState.kind==='photo'&&e.target.closest('.phstage')){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else sx=null},{passive:true});
  $('#sheet').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const b=$(`.phnav.${dx>0?'l':'r'}`);if(b)b.click()}},{passive:true})}
 /* the "Photos" part of a profile */
-function profilePhotosHTML(id){if(!memReady||memMissing)return '';const p=P[id],l=photosOf(id);
+function profilePhotosHTML(id){if(!memReady||memMissing)return '';const p=P[id],l=photosOf(id);if(!l.length)return '';
   return `<div class="sec"><h3>${esc(T_('Photos'))}${l.length?` <small class="muted">${l.length}</small>`:''}</h3>${l.length?`<div class="pgrid">${l.slice(0,9).map(ph=>`<button class="pgt" data-ph="${ph.id}" aria-label="${esc(phTitle(ph))}">${mimg(ph.thumb_path,'',phTitle(ph))}</button>`).join('')}</div>${l.length>9?`<button class="btn ghost wide" data-memof="${esc(id)}">${esc(T_('See all'))} ${l.length} ${esc(T_('photos'))}</button>`:`<button class="linkbtn" data-memof="${esc(id)}">${esc(T_('Open in Memories'))}</button>`}`:`<p class="muted">${esc(T_('No photos yet.'))} <button class="linkbtn" data-memadd="${esc(id)}">${esc(T_('Add a photo of'))} ${esc(p.first||name(p))}</button></p>`}</div>`}
 
 /* ---------- language button + My account (personal colours) ---------- */
@@ -3531,12 +3531,36 @@ async function msgDelete(btn){const id=Number(btn.dataset.mdel);if(btn.dataset.s
 /* v121: XO ranking (DB 33), one small line in the chat list; tap to see the top 10 */
 let XOTOP=null,xoTopAt=0,xoTopOpen=false;
 function xoTopLoad(force){if(!chatFid)return;if(!force&&Date.now()-xoTopAt<30000)return;xoTopAt=Date.now();const f=chatFid;sb.rpc('xo_top',{fid:f}).then(r=>{if(f!==chatFid||r.error)return;XOTOP=r.data||[];xoTopPaint()},()=>{})}
-function xoTopPaint(){const pl=$('#chatList .plist');if(!pl)return;let el=$('#xoTop');if(!XOTOP||!XOTOP.length){el&&el.remove();return}
+function xoTopPaint(){const pl=$('#sheet .ncsearch');if(!pl||!xoInPick)return;let el=$('#xoTop');if(!XOTOP||!XOTOP.length){el&&el.remove();return}
   const nm=u=>u===me?T_('You'):(memberName(u)||'?').split(' ')[0];const medal=['🥇','🥈','🥉'];
   const html=`<button type="button" class="xotop-h" data-xotop>🏆 ${esc(T_('XO ranking'))} <span>${XOTOP.slice(0,3).map((r,i)=>`${medal[i]} ${esc(nm(r.user_id))} ${r.wins}`).join(' · ')}</span><i>${xoTopOpen?'▴':'▾'}</i></button>${xoTopOpen?`<ol class="xotop-l">${XOTOP.map(r=>`<li${r.user_id===me?' class="me"':''}><b>${esc(nm(r.user_id))}</b><span>${r.wins} ${esc(T_(r.wins===1?'win':'wins'))} · ${r.played} ${esc(T_(r.played===1?'game':'games'))}</span></li>`).join('')}</ol>`:''}`;
   if(!el){el=document.createElement('div');el.id='xoTop';pl.insertAdjacentElement('beforebegin',el)}if(el.innerHTML!==html)el.innerHTML=html}
 document.addEventListener('click',e=>{if(e.target.closest('[data-xotop]')){xoTopOpen=!xoTopOpen;xoTopPaint()}});
-{const _rl=renderChatList;renderChatList=function(){_rl();xoTopPaint();xoTopLoad()}}
+let xoInPick=false;{const _cs=closeSheet;closeSheet=function(){xoInPick=false;return _cs.apply(this,arguments)}}
+{const _xp=xoPick;xoPick=function(){_xp.apply(this,arguments);xoInPick=true;xoTopAt=0;xoTopOpen=true;xoTopLoad(true);xoTopPaint()}}
+/* Memories: select several photos and delete them together (asked by Bertoli) */
+let memSel=null;
+function memSelBar(){let b=$('#memSelBar');if(!memSel){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='memSelBar';document.body.appendChild(b)}
+  const k=memSel.size;b.innerHTML=`<span>${k} ${esc(T_(k===1?'photo':'photos'))}</span><button class="btn ghost sm" id="msCancel">${esc(T_('Cancel'))}</button><button class="btn sm msdel" id="msDel" ${k?'':'disabled'}>🗑️ ${esc(T_('Delete'))}</button>`}
+function memSelPaint(){document.querySelectorAll('#memGrid [data-ph]').forEach(el=>{const ph=MEM.photos.find(x=>x.id===el.dataset.ph);
+  el.classList.toggle('msel',!!memSel&&memSel.has(el.dataset.ph));el.classList.toggle('mno',!!memSel&&!canManagePh(ph))});
+  const sb=$('#memSelBtn');if(sb)sb.textContent=memSel?T_('Cancel'):T_('Select');memSelBar()}
+function memSelEnd(){memSel=null;memSelPaint()}
+{const _rm=renderMem;renderMem=function(){_rm();const hd=$('#memIn .memhd');if(hd&&MEM.photos.some(canManagePh)&&!$('#memSelBtn')){const b=document.createElement('button');b.className='btn ghost sm';b.id='memSelBtn';hd.querySelector('div').appendChild(b)}memSelPaint()}}
+{const _rg=renderMemGrid;renderMemGrid=function(){_rg();memSelPaint()}}
+$('#memIn').addEventListener('click',e=>{if(e.target.closest('#memSelBtn')){e.stopPropagation();memSel=memSel?null:new Set();memSelPaint();return}
+  if(!memSel)return;const el=e.target.closest('#memGrid [data-ph]');if(!el)return;e.stopPropagation();e.preventDefault();
+  const ph=MEM.photos.find(x=>x.id===el.dataset.ph);if(!canManagePh(ph)){toast(T_('You can only delete photos you added.'));return}
+  memSel.has(ph.id)?memSel.delete(ph.id):memSel.add(ph.id);memSelPaint()},true);
+document.addEventListener('click',async e=>{if(e.target.closest('#msCancel')){memSelEnd();return}
+  const d=e.target.closest('#msDel');if(!d||!memSel||!memSel.size)return;
+  if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent=T_('Tap again to delete for everyone');return}
+  d.disabled=true;const ids=[...memSel];let ok=0;
+  for(const id of ids){const ph=MEM.photos.find(x=>x.id===id);if(!ph||!canManagePh(ph))continue;try{await rdDeletePhoto(ph);ok++}catch(err){writeErr(err)}}
+  memSelEnd();toast(`${ok} ${T_(ok===1?'photo':'photos')} · ${T_('Photo deleted')}`);await memLoad()});
+{const _sh=show;show=function(v){if(v!=='vMem'&&memSel)memSelEnd();return _sh.apply(this,arguments)}}
+
 boot();
 }
 </script>
@@ -4412,6 +4436,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])
 .devhome{display:none;position:fixed;left:0;right:0;bottom:0;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font-size:11px;color:var(--muted);background:var(--bg);margin:0;pointer-events:none;z-index:5}
 body:has(#home:not([hidden])) #devHome{display:block}
 #home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)!important}
+#memSelBtn{margin-top:8px}
+#memGrid .msel{outline:3px solid var(--accent,#b5651d);outline-offset:-3px}
+#memGrid .msel::after{content:'✓';position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--accent,#b5651d);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;z-index:3}
+#memGrid .mno{opacity:.35}
+#memGrid .mph{position:relative}
+#memSelBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line,#ddd);border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#memSelBar span{flex:1;font-weight:600}
+#memSelBar .msdel{background:#b3261e;color:#fff;border-color:#b3261e}
 </style>
 </body>
 </html>
