@@ -592,9 +592,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=105"></script>
+<script src="i18n.js?v=106"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=105"></script>
+<script src="radici-data.js?v=106"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -604,8 +604,8 @@ let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 const TB=(s,...v)=>{let t=T_(s);v.forEach((x,i)=>{t=t.split('{'+i+'}').join('<b>'+esc(x)+'</b>')});return t};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-function parseDate(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return{d:+m[1],m:+m[2],y:+m[3]};m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return{d:+m[3],m:+m[2],y:+m[1]};m=s.match(/(\d{4})/);return m?{y:+m[1]}:null}
-function fmtDate(s){const p=parseDate(s);if(!p)return'';return p.d?`${p.d} ${MONTHS[p.m-1]} ${p.y}`:String(p.y)}
+function parseDate(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return{d:+m[1],m:+m[2],y:+m[3]};m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return{d:+m[3],m:+m[2],y:+m[1]};m=s.match(/^(\d{1,2})\/(\d{4})$/);if(m&&+m[1]>=1&&+m[1]<=12)return{m:+m[1],y:+m[2]};m=s.match(/(\d{4})/);return m?{y:+m[1]}:null}
+function fmtDate(s){const p=parseDate(s);if(!p)return'';return p.d?`${p.d} ${MONTHS[p.m-1]} ${p.y}`:p.m?`${MONTHS[p.m-1]} ${p.y}`:String(p.y)}
 function yr(s){const p=parseDate(s);return p?p.y:''}
 const name=p=>p?[p.first,p.last].filter(Boolean).join(' ')||'Unknown':'Unknown';
 const initials=p=>(((p.first||'?')[0]||'')+((p.last||'')[0]||'')).toUpperCase();
@@ -1296,7 +1296,7 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
    <label for="fSex">Shown as</label><select id="fSex"><option value="M"${p.sex==='M'?' selected':''}>Male</option><option value="F"${p.sex==='F'?' selected':''}>Female</option><option value=""${!p.sex?' selected':''}>Not set</option></select>
    <div class="g2"><div><label for="fBorn">Birthday or birth year</label><input id="fBorn" value="${esc(p.born)}" placeholder="15/04/1954 or 1954" inputmode="numeric"></div><div><label for="fBPlace">Born in</label><input id="fBPlace" value="${esc(p.birthPlace)}" list="gaz"></div></div>
    <label class="toggle"><input type="checkbox" id="fDied"${p.died?' checked':''}>Passed away — no longer with us</label>
-   <div id="deadBox"${p.died?'':' hidden'}><label for="fDeath">Date of death (if known)</label><input id="fDeath" value="${esc(p.deathDate)}" placeholder="21/09/2017 or 2017" inputmode="numeric"></div>
+   <div id="deadBox"${p.died?'':' hidden'}><label for="fDeath">Date of death (if known)</label><input id="fDeath" value="${esc(p.deathDate)}" placeholder="21/09/2017, 09/2017 or 2017" inputmode="numeric"></div>
    <div id="aliveBox"${p.died?' hidden':''}>
      <label for="fPhone">Phone number</label><input id="fPhone" type="tel" value="${esc(p.phone)}" placeholder="${p.phoneLock?esc(T_('Private number (already saved)')):'+961 3 123 456'}">
      <label for="fPhoneVis">${esc(T_('Who can see this number?'))}</label><select id="fPhoneVis">${[['nobody','Nobody'],['close','Close family (parents, children, brothers and sisters, partner, grandparents)'],['family','The whole family']].map(([k,l])=>`<option value="${k}"${(p.phoneVis||'family')===k?' selected':''}>${esc(T_(l))}</option>`).join('')}</select>
