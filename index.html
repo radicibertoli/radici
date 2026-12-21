@@ -506,7 +506,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
     <button data-v="vMem" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories<span class="badge" id="memBadge" hidden></span></button>
     <button data-v="vUs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>Family</button>
     <button data-v="vChat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
-    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 15.5s-3.5-2.1-3.5-4.4a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1c0 2.3-3.5 4.4-3.5 4.4z"/></svg>Feed<span class="badge" id="feedBadge" hidden></span><span class="badge" id="souBadge" hidden></span></button>
+    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 15.5s-3.5-2.1-3.5-4.4a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1c0 2.3-3.5 4.4-3.5 4.4z"/></svg>For you<span class="badge" id="feedBadge" hidden></span><span class="badge" id="souBadge" hidden></span></button>
     <button data-v="vProf"><span class="navface" id="navFace"></span>Profile</button>
   </nav>
 </section>
@@ -593,9 +593,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=110"></script>
+<script src="i18n.js?v=111"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=110"></script>
+<script src="radici-data.js?v=111"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1539,13 +1539,22 @@ function memberPerson(uid){return Object.values(P).find(p=>p.claimedBy===uid)||n
 function canChatWith(p){return !!(p&&!p.died&&p.claimedBy&&p.claimedBy!==me&&chatMembers.has(p.claimedBy))}
 function threadKey(m){if(m.group_id)return 'g:'+m.group_id;if(!m.recipient_id)return GROUP;return m.sender_id===me?m.recipient_id:m.sender_id}
 function lastRead(k){return +(lsGet(`rd.read.${chatFid}.${k}`)||0)}
-function markRead(k){lsSet(`rd.read.${chatFid}.${k}`,String(Date.now()))}
+/* read marks: kept on the account (table chat_reads), so a chat opened once stays read on every phone, also the installed app (asked by Bertoli) */
+const _rdSync={};
+function markRead(k){if(!chatFid||!k)return;let t=Date.now();chatMsgs.forEach(m=>{if(threadKey(m)===k){const c=Date.parse(m.created_at);if(c>t)t=c}});
+  if(t<=lastRead(k))return;lsSet(`rd.read.${chatFid}.${k}`,String(t));const fid=chatFid;clearTimeout(_rdSync[k]);
+  _rdSync[k]=setTimeout(()=>{try{sb.rpc('chat_mark_read',{fid,th:k,t:new Date(t).toISOString()}).then(()=>{},()=>{})}catch(e){}},800)}
+async function pullReads(fid){try{const {data}=await sb.from('chat_reads').select('thread,read_at').eq('family_id',fid);(data||[]).forEach(r=>{const t=Date.parse(r.read_at);if(t>+(lsGet(`rd.read.${fid}.${r.thread}`)||0))lsSet(`rd.read.${fid}.${r.thread}`,String(t))})}catch(e){}}
+/* when the app comes back on screen, fetch what was missed while it slept (the live connection often drops on phones) */
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!chatFid)return;const fid=chatFid;
+  try{const [ms]=await Promise.all([rdLoadMessages(fid),pullReads(fid)]);if(chatFid!==fid)return;const had=new Set(chatMsgs.map(m=>m.id));const fresh=ms.filter(m=>!had.has(m.id));
+    chatMsgs=ms;if(view==='vChat'&&chatOpen){fresh.filter(m=>threadKey(m)===chatOpen).forEach(m=>{try{appendMsg(m)}catch(e){}});markRead(chatOpen)}else if(view==='vChat')renderChatList();updateBadge()}catch(e){}});
 function unreadIn(k){const t=lastRead(k);return chatMsgs.filter(m=>threadKey(m)===k&&m.sender_id!==me&&Date.parse(m.created_at)>t).length}
 function updateBadge(){if(!chatFid){$('#chatBadge').hidden=true;return}const keys=new Set(chatMsgs.map(threadKey));let n=0;keys.forEach(k=>{if(!(view==='vChat'&&chatOpen===k))n+=unreadIn(k)});const b=$('#chatBadge');b.hidden=!n;b.textContent=n>99?'99+':n}
 async function refreshMembers(){try{chatMlist=await rdMembers(chatFid);chatMembers=new Map(chatMlist.map(m=>[m.user_id,m]))}catch(e){}}
 async function startChat(fid){stopChat();chatFid=fid;chatMsgs=[];chatOpen=null;
   await refreshMembers();
-  try{chatMsgs=await rdLoadMessages(fid)}catch(e){}
+  try{[chatMsgs]=await Promise.all([rdLoadMessages(fid),pullReads(fid)])}catch(e){}
   try{chatGroups=await rdGroups(fid)}catch(e){chatGroups=[]}
   if(chatFid!==fid)return;
   try{grpStop=rdLiveGroups(()=>reloadGroups(fid))}catch(e){}
@@ -1680,7 +1689,17 @@ $('#thForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('#
   catch(err){toast('Message not sent. Check your connection and try again.')}finally{btn.disabled=false;$('#thIn').focus()}});
 
 /* ---------- install as an app ---------- */
-if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  /* auto-update (asked by Bertoli): look for a new version on open, on return to the app and every 5 min; when it arrives, reload by itself at a quiet moment */
+  const hadSW=!!navigator.serviceWorker.controller;let wantReload=false;
+  const busy=()=>!!(document.querySelector('#scrim:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||(typeof view!=='undefined'&&view==='vVolo'));
+  const tryReload=()=>{if(!wantReload)return;if(document.visibilityState==='hidden'||!busy()){wantReload=false;location.reload()}};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW)return;wantReload=true;tryReload()});
+  document.addEventListener('visibilitychange',tryReload);setInterval(tryReload,15000);
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+    window.addEventListener('focus',check);setInterval(check,5*60*1000)}).catch(()=>{}))}
 
 /* ---------- Family page: birthdays (only people with a full birth date) + family in numbers ---------- */
 function confetti(cv,ms){const x=cv.getContext('2d');const r=()=>{cv.width=cv.offsetWidth*devicePixelRatio;cv.height=cv.offsetHeight*devicePixelRatio};r();
@@ -1783,7 +1802,7 @@ function noteText(n){const who=n.actor_id?uidName(n.actor_id):'',t=`“${n.title
   return {event_new:`${who} ${T_('added an event')}: ${t}`,event_updated:`${who} ${T_('changed')} ${t}`,event_cancelled:`${t} ${T_('was cancelled')}`,event_deleted:`${t} ${T_('was deleted')}`,
     rsvp:`${who} · ${T_({going:'Going',maybe:'Maybe',no:'Not going'}[n.body]||n.body)} · ${t}`,comment:`${who} ${T_('commented on')} ${t}: ${n.body}`,
     reminder:`⏰ ${T_('Reminder')}: ${t} · ${n.body===dkey(new Date())?T_('today'):T_('tomorrow')}`,
-    photo_tag:`${who} ${T_('tagged you in a photo')}${n.title?': '+t:''}`,photo_comment:`${who} ${T_('commented on your photo')}${n.title?' '+t:''}: ${n.body}`,photo_untag:`${who} ${T_('asks to remove')} ${n.body} ${T_('from a photo')}${n.title?' '+t:''}`}[n.kind]||t}
+    photo_tag:`${who} ${T_('tagged you in a photo')}${n.title?': '+t:''}`,photo_comment:`${who} ${T_('commented on your photo')}${n.title?' '+t:''}: ${n.body}`,photo_reply:`${who} ${T_('replied to your comment')}: ${n.body}`,photo_untag:`${who} ${T_('asks to remove')} ${n.body} ${T_('from a photo')}${n.title?' '+t:''}`}[n.kind]||t}
 /* ---------- calendar page ---------- */
 function catChip(c){const k=CATS[c]||CATS.other;return `<span class="cchip" style="--c:${k[2]}">${k[0]} ${esc(T_(k[1]))}</span>`}
 function itemRow(it,showDate){if(it.bday){const p=it.bday;return `<div class="evwrap"><button class="evrow" data-bd="${esc(p.id)}"><span class="evic" style="--c:${CATS.birthday[2]}">${phHTML(p)}</span><span class="evtx"><b>🎂 ${esc(name(p))}</b><small>${showDate?esc(fmtD(it.d,{weekday:'short',day:'numeric',month:'short'}))+' · ':''}${esc(T_('Turns'))} ${it.age}${esc(T_('·yrs'))}</small></span></button><button class="evdel" data-bdhide="${esc(p.id)}" aria-label="${esc(T_('Remove from calendar'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>${esc(T_('Remove?'))}</span></button></div>`}
@@ -2025,8 +2044,8 @@ function openPhoto(id,keep){const ph=phById(id);if(!ph){if(sheetState&&sheetStat
   ${phAsk?`<p class="askhint">${esc(T_('Tap the person who should be removed. We will ask the person who shared the photo.'))}</p>`:''}
   ${tg.length?`<div class="chips">${tg.map(pid=>`<button class="chip${phAsk?' ask':''}" ${phAsk?`data-askrm="${esc(pid)}"`:`data-p="${esc(pid)}"`}>${phHTML(P[pid])}${esc(name(P[pid]))}</button>`).join('')}</div>`:`<p class="muted">${esc(T_('Nobody tagged yet.'))}</p>`}
   <div class="acts phacts">${mng?`<button class="btn" data-pa="edit">${ICO.ppl}<span>${esc(T_('Tag people & edit'))}</span></button>`:''}${meTagged?`<button class="btn ghost" data-pa="untagme">${esc(T_('Remove me from this photo'))}</button>`:''}${!mng&&tg.length&&!meTagged?`<button class="btn ghost" data-pa="ask">${esc(phAsk?T_('Cancel'):T_('Ask to remove a tag'))}</button>`:''}${ph.allow_download||mng?`<button class="btn" data-pa="dl">${ICO.dl}<span>${esc(T_('Download'))}</span></button>`:''}</div>
-  <h3 class="kick">${esc(T_('Comments'))}</h3><div class="cms">${cm.map(c=>`<div class="cm">${uidPh(c.author_id)}<div><b>${esc(uidName(c.author_id))}</b> <small>${esc(new Date(c.created_at).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small><p data-noi18n>${esc(c.body)}</p></div>${c.author_id===me||isManager()?`<button class="ib sm" data-pcdel="${c.id}" aria-label="${esc(T_('Delete comment'))}">✕</button>`:''}</div>`).join('')||`<p class="muted">${esc(T_('No comments yet. Share a memory about this photo!'))}</p>`}</div>
-  <form class="cmf" id="pcForm"><input id="pcIn" maxlength="2000" placeholder="${esc(T_('Write a comment'))}" autocomplete="off" aria-label="${esc(T_('Write a comment'))}"><button class="btn pri">${esc(T_('Send'))}</button></form>
+  <h3 class="kick">${esc(T_('Comments'))}</h3><div class="cms">${threadOrder(cm).map(({c,rep})=>`<div class="cm${rep?' rep':''}">${uidPh(c.author_id)}<div><b>${esc(uidName(c.author_id))}</b> <small>${esc(new Date(c.created_at).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small><p data-noi18n>${esc(c.body)}</p><button type="button" class="creply" data-creply="${c.id}" data-cname="${esc(uidName(c.author_id))}">${esc(T_('Reply'))}</button></div>${c.author_id===me||isManager()?`<button class="ib sm" data-pcdel="${c.id}" aria-label="${esc(T_('Delete comment'))}">✕</button>`:''}</div>`).join('')||`<p class="muted">${esc(T_('No comments yet. Share a memory about this photo!'))}</p>`}</div>
+  ${replyBar()}<form class="cmf" id="pcForm"><input id="pcIn" maxlength="2000" placeholder="${esc(T_('Write a comment'))}" autocomplete="off" aria-label="${esc(T_('Write a comment'))}"><button class="btn pri">${esc(T_('Send'))}</button></form>
   ${mng?`<div class="acts" style="margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px"><button class="btn ghost danger" data-pa="del">${esc(T_('Delete photo'))}</button></div>`:''}</div></div>`;
   openSheet(h,{kind:'photo',id});$('#sheet').classList.add('wide');if(keep){$('#sheet').scrollTop=st;if(draft)$('#pcIn').value=draft}hydrate($('#sheet'))}
 function openPhEdit(id){const ph=phById(id);if(!ph)return;TE=tagsOf(id);
@@ -2055,7 +2074,7 @@ $('#sheet').addEventListener('submit',async e=>{const st=sheetState;if(!st)retur
   if(e.target.id==='muForm'){e.preventDefault();memUpload()}
   if(e.target.id==='peForm'){e.preventDefault();savePhEdit(st.id)}
   if(e.target.id==='albForm'){e.preventDefault();const t=$('#albT').value.trim();if(!t)return;try{const id=await makeAlbum(t,$('#albD').value.trim());closeSheet();memAlbum=id;show('vMem');toast(T_('Album created'));await memLoad()}catch(err){writeErr(err)}}
-  if(e.target.id==='pcForm'){e.preventDefault();const v=$('#pcIn').value.trim();if(!v)return;$('#pcIn').value='';try{await rdPhotoComment(tid,st.id,v);await memLoad()}catch(err){$('#pcIn').value=v;writeErr(err)}}});
+  if(e.target.id==='pcForm'){e.preventDefault();const v=$('#pcIn').value.trim();if(!v)return;$('#pcIn').value='';const rf=e.target.dataset.reply||null;delete e.target.dataset.reply;try{await rdPhotoComment(tid,st.id,v,rf?Number(rf):null);await memLoad()}catch(err){$('#pcIn').value=v;writeErr(err)}}});
 $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return;const t=e.target;
   if(st.kind==='profile'){const p=t.closest('[data-ph]');if(p){openPhoto(p.dataset.ph);return}const o=t.closest('[data-memof]');if(o){closeSheet();memPerson=o.dataset.memof;memAlbum='all';memQ='';show('vMem');return}const a=t.closest('[data-memadd]');if(a){openMemUp('',[a.dataset.memadd]);return}return}
   if(st.kind==='albnew'){const i=t.closest('[data-idea]');if(i){$('#albT').value=i.dataset.idea;$('#albT').focus()}return}
@@ -2369,6 +2388,8 @@ async function feedLoad(){if(!tid)return;const t=tid;try{const r=await rdFeed(t)
   feedBadge();if(view==='vFeed')renderFeed();if(view==='vProf')renderProf();const ps=sheetState&&sheetState.kind==='post'&&FD.posts.find(p=>p.id===sheetState.id);if(ps&&!document.activeElement?.matches?.('#pcIn'))openPost(ps.id,true)}
 function likesOf(id){const seen=new Set();return FD.likes.filter(l=>l.post_id===id&&!seen.has(l.user_id)&&seen.add(l.user_id))}
 function commentsOf(id){return FD.comments.filter(c=>c.post_id===id)}
+function threadOrder(list){const byId=new Map(list.map(c=>[String(c.id),c]));const root=c=>{let x=c,n=0;while(x.reply_to!=null&&byId.has(String(x.reply_to))&&n++<20)x=byId.get(String(x.reply_to));return x};const tops=list.filter(c=>root(c)===c);const out=[];tops.forEach(t=>{out.push({c:t,rep:false});list.filter(c=>c!==t&&root(c)===t).forEach(r=>out.push({c:r,rep:true}))});return out}
+function replyBar(name){return `<div class="replybar" hidden><span></span><button type="button" class="ib sm" data-replyx aria-label="${esc(T_('Cancel'))}">✕</button></div>`}
 function feedSeen(){return +(lsGet('rd.feedseen.'+tid)||0)}
 function feedBadge(){const b=$('#feedBadge');if(!b)return;if(view==='vFeed'){lsSet('rd.feedseen.'+tid,String(Date.now()));b.hidden=true;return}const t=feedSeen();const myP=new Set(FD.posts.filter(p=>p.user_id===me).map(p=>p.id));
   const n=FD.posts.filter(p=>p.user_id!==me&&Date.parse(p.created_at)>t).length+liveStories().filter(s=>s.user_id!==me&&Date.parse(s.created_at)>t).length
@@ -2385,7 +2406,7 @@ function postHTML(p){const L=likesOf(p.id),C=commentsOf(p.id),liked=L.some(l=>l.
    <form class="pcform" data-pcform="${esc(p.id)}"><input maxlength="1000" placeholder="${esc(T_('Add a comment…'))}" aria-label="${esc(T_('Add a comment…'))}"><button class="btn sm">${esc(T_('Post'))}</button></form></article>`}
 function renderFeed(){const box=$('#feedIn');if(!box)return;lsSet('rd.feedseen.'+tid,String(Date.now()));const b=$('#feedBadge');if(b)b.hidden=true;
   const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-pcform]');const kid=keep&&keep.dataset.pcform,kval=keep&&keep.querySelector('input').value;
-  box.innerHTML=`<div class="feedhead"><h2>${esc(T_('Feed'))}</h2></div>
+  box.innerHTML=`<div class="feedhead"><h2>${esc(T_('For you'))}</h2></div>
    ${storiesRow('others')}
    ${!fdReady?`<p class="muted" style="text-align:center;margin:30px 0">${esc(T_('Loading…'))}</p>`:FD.posts.some(p=>p.user_id!==me)?FD.posts.filter(p=>p.user_id!==me).map(postHTML).join(''):`<div class="panel" style="text-align:center"><p style="margin:0">${esc(T_('No posts from your family yet. Your own posts and stories are in your Profile.'))}</p></div>`}`;
   if(kid){const f=box.querySelector(`[data-pcform="${CSS.escape(kid)}"] input`);if(f){f.value=kval;f.focus()}}}
@@ -2408,8 +2429,8 @@ function renderProf(){const box=$('#profIn');if(!box)return;const uid=profUid||m
 /* ---------- one post, all comments ---------- */
 function openPost(id,keep){const p=FD.posts.find(x=>x.id===id);if(!p)return;const sc=keep?$('#sheet').scrollTop:0;const C=commentsOf(id);
   openSheet(`<div class="postfull">${postHTML(p).replace(/<form class="pcform"[\s\S]*<\/form>/,'').replace(/<button class="pmore"[\s\S]*?<\/button>/,'').replace(/(<p class="pcm">[\s\S]*?<\/p>)+/,'')}
-   <div class="pclist">${C.length?C.map(c=>`<div class="pcrow">${userFace(c.user_id,'ph')}<p><b data-prof="${esc(c.user_id)}">${esc(userName(c.user_id))}</b> ${esc(c.body)}<small>${esc(agoText(c.created_at))}</small></p>${c.user_id===me||p.user_id===me||isManager()?`<button class="ib" data-fcdel="${esc(c.id)}" aria-label="${esc(T_('Delete'))}">✕</button>`:''}</div>`).join(''):`<p class="muted">${esc(T_('No comments yet.'))}</p>`}</div>
-   <form class="pcform" data-pcform="${esc(id)}"><input id="pcIn" maxlength="1000" placeholder="${esc(T_('Add a comment…'))}"><button class="btn sm pri">${esc(T_('Post'))}</button></form></div>`,{kind:'post',id});
+   <div class="pclist">${C.length?threadOrder(C).map(({c,rep})=>`<div class="pcrow${rep?' rep':''}">${userFace(c.user_id,'ph')}<p><b data-prof="${esc(c.user_id)}">${esc(userName(c.user_id))}</b> <span data-noi18n>${esc(c.body)}</span><small>${esc(agoText(c.created_at))} · <button type="button" class="creply" data-creply="${esc(c.id)}" data-cname="${esc(userName(c.user_id))}">${esc(T_('Reply'))}</button></small></p>${c.user_id===me||p.user_id===me||isManager()?`<button class="ib" data-fcdel="${esc(c.id)}" aria-label="${esc(T_('Delete'))}">✕</button>`:''}</div>`).join(''):`<p class="muted">${esc(T_('No comments yet.'))}</p>`}</div>
+   ${replyBar()}<form class="pcform" data-pcform="${esc(id)}"><input id="pcIn" maxlength="1000" placeholder="${esc(T_('Add a comment…'))}"><button class="btn sm pri">${esc(T_('Post'))}</button></form></div>`,{kind:'post',id});
   $('#sheet').classList.add('wide');if(keep)$('#sheet').scrollTop=sc}
 
 /* ---------- new post ---------- */
@@ -2449,7 +2470,7 @@ document.addEventListener('click',async e=>{const inApp=e.target.closest('#vFeed
     try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,await rdPostUrls([p.path,p.thumb_path]));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'));popConfetti()}
     catch(x){$('#pnErr').textContent=T_('Could not share. Check your connection and try again.');$('#pnErr').hidden=false;b.disabled=false;b.textContent=T_('Share')}return}});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcform]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;
-  try{const c=await rdPostComment(f.dataset.pcform,t);if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
+  try{const c=await rdPostComment(f.dataset.pcform,t,f.dataset.reply||null);delete f.dataset.reply;if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
   catch(x){toast(T_('Could not save. Check your connection and try again.'))}finally{btn.disabled=false}});
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='pnFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
   pnFile=f;$('#pnPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#pnGo').disabled=false});
@@ -2943,7 +2964,7 @@ function souPhotoCard(ph){const tg=(typeof tagsOf==='function'?tagsOf(ph.id):[])
   const others=storiesRow('others');const row=others?others.replace('<div class="strow">','<div class="strow">'+mine):`<div class="strow">${mine}</div>`;
   const items=FD.posts.map(p=>({t:Date.parse(p.created_at),h:postHTML(p)})).sort((a,b)=>b.t-a.t);
   const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-pcform]');const kid=keep&&keep.dataset.pcform,kval=keep&&keep.querySelector('input').value;
-  box.innerHTML=`<div class="souhd"><h2>${esc(T_('Feed'))}</h2><div class="souacts"><button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button></div></div>${row}
+  box.innerHTML=`<div class="souhd"><h2>${esc(T_('For you'))}</h2><div class="souacts"><button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button></div></div>${row}
    ${!fdReady?`<p class="muted" style="text-align:center;margin:30px 0">${esc(T_('Loading…'))}</p>`:items.length?items.map(x=>x.h).join(''):`<div class="panel" style="text-align:center"><p style="margin:0">${esc(T_('No posts yet. Share the first photo with the family!'))}</p></div>`}`;
   if(kid){const f=box.querySelector(`[data-pcform="${CSS.escape(kid)}"] input`);if(f){f.value=kval;f.focus()}}
   try{hydrate(box)}catch(e){}}}
@@ -3312,7 +3333,7 @@ async function pushEnable(){
   if(r.error)throw r.error;localStorage.setItem('rd.push','1');
 }
 async function pushForget(){if(!pushOK()||localStorage.getItem('rd.push')!=='1')return;const sub=await pushSub();if(sub)await sb.rpc('push_remove',{ep:sub.endpoint});}
-async function pushOff(){try{const sub=await pushSub();if(sub){await sb.rpc('push_remove',{ep:sub.endpoint});await sub.unsubscribe()}}catch(x){}localStorage.removeItem('rd.push')}
+async function pushOff(){try{const sub=await pushSub();if(sub){await sb.rpc('push_remove',{ep:sub.endpoint});await sub.unsubscribe()}}catch(x){}localStorage.setItem('rd.push','0')}
 async function pushOpen(){
   const E=instEnv();let h=`<div style="padding:0 16px 8px"><h2 style="font-size:24px;margin:4px 0 10px">🔔 ${esc(T_('Notifications'))}</h2>`;
   const on=pushOK()&&Notification.permission==='granted'&&localStorage.getItem('rd.push')==='1'&&!!(await pushSub().catch(()=>null));
@@ -3336,15 +3357,26 @@ document.addEventListener('click',async e=>{
 function badgeClear(){try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({type:'clearBadge'})}catch(x){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')badgeClear()});
 window.pushOpen=pushOpen;window.pushForget=pushForget;window.pushEnable=pushEnable;
-const PUSH_VIEW={chat:'vChat',cal:'vCal',mem:'vMem'};
+const PUSH_VIEW={chat:'vChat',cal:'vCal',mem:'vMem',feed:'vFeed'};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open'&&PUSH_VIEW[d.view]&&me){try{closeSheet()}catch(x){}show(PUSH_VIEW[d.view])}});
 {const _os5=onSession;onSession=async function(session){const r=await _os5.apply(this,arguments);
   if(session){badgeClear();
     const q=new URLSearchParams(location.search).get('open');if(q&&PUSH_VIEW[q]){history.replaceState(null,'',location.pathname);setTimeout(()=>{try{show(PUSH_VIEW[q])}catch(x){}},600)}
     // keep this device linked to whoever is signed in now
-    if(pushOK()&&localStorage.getItem('rd.push')==='1'&&Notification.permission==='granted')setTimeout(()=>pushEnable().catch(()=>{}),3000)}
+    if(pushOK()&&Notification.permission==='granted'&&localStorage.getItem('rd.push')!=='0')setTimeout(()=>pushEnable().catch(()=>{}),3000);
+    // installed on the home screen but notifications never asked: offer them once (iPhone needs a tap to ask)
+    else if(pushOK()&&instEnv().standalone&&Notification.permission==='default'&&!localStorage.getItem('rd.pushask'))setTimeout(()=>{if(document.querySelector('#scrim:not([hidden])'))return;localStorage.setItem('rd.pushask','1');pushOpen()},4000)}
   return r}}
 {const _os6=openSheet;openSheet=function(h,o){if(o&&o.kind==='settings'&&typeof h==='string')h=h.replace('<h2 style="font-size:26px">Family settings</h2>',m=>m+`<div style="margin:8px 0 0"><button class="btn" style="width:100%" data-pushopen>🔔 ${esc(T_('Notifications on this phone'))}</button></div>`);return _os6.call(this,h,o)}}
+
+/* ---------- reply to a comment (posts and family photos), asked by Bertoli ---------- */
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-creply]'),x=e.target.closest('[data-replyx]');if(!r&&!x)return;
+  const box=(r||x).closest('#sheet')||document;const f=box.querySelector('#pcForm,[data-pcform]'),bar=box.querySelector('.replybar');if(!f)return;const inp=f.querySelector('input');
+  if(x){delete f.dataset.reply;if(bar)bar.hidden=true;if(inp&&/^@\S+ /.test(inp.value))inp.value=inp.value.replace(/^@\S+ /,'');return}
+  f.dataset.reply=r.dataset.creply;const nm=r.dataset.cname||'';
+  if(bar){bar.querySelector('span').textContent=T_('Replying to')+' '+nm;bar.hidden=false}
+  const first=(nm.split(' ')[0]||'').trim();if(inp){if(first&&!inp.value.startsWith('@'))inp.value='@'+first+' '+inp.value;inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(z){}}});
 
 boot();
 }
@@ -4070,7 +4102,15 @@ main.credit #vTree.mode-all{bottom:var(--credh,30px)}
 .instok{background:#e8f6ea;border:1px solid #9fd3a8;border-radius:12px;padding:12px}
 .fmid.split{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fmid.split .pl{grid-column:1;justify-content:flex-end;padding:0}.fmid.split .fcen{grid-column:2;display:flex;justify-content:center;min-width:0}.fmid.split .pr{grid-column:3;justify-content:flex-start;padding:0}
 @media (max-width:600px){.fmid.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fmid.split .fcen{grid-column:1/3;grid-row:1}.fmid.split .pl{grid-column:1;grid-row:2;justify-content:center}.fmid.split .pr{grid-column:2;grid-row:2;justify-content:center}.fmid.split .pl,.fmid.split .pr{align-self:start}}
-#world.moving{will-change:transform} /* only while moving: a permanent layer this big made phones lag */
+#world.moving{will-change:transform}
+.pcrow.rep,.cm.rep{margin-left:40px;position:relative}.pcrow.rep::before,.cm.rep::before{content:'';position:absolute;left:-22px;top:-6px;width:14px;height:22px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:8px}
+.creply{background:none;border:0;padding:4px 0;margin:0;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;min-height:0!important}
+.replybar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 -2px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--green2);font-size:14px;font-weight:600}.replybar[hidden]{display:none}
+/* parents' heart: on a line between the two cards, joined down to the child (asked by Bertoli) */
+.fv-row>.knot{align-self:flex-end!important;margin-bottom:68px!important;position:relative;z-index:1}
+.fv-row>.knot::before{content:'';position:absolute;top:50%;left:-17px;right:-17px;height:2px;margin-top:-1px;background:var(--line);z-index:-1}
+.fv-row>.knot::after{content:'';position:absolute;top:100%;left:50%;width:2px;margin-left:-1px;height:69px;background:var(--line);z-index:-1}
+.fv-row>.knot.ex::before,.fv-row>.knot.ex::after{background:repeating-linear-gradient(90deg,var(--line) 0 5px,transparent 5px 9px)} /* only while moving: a permanent layer this big made phones lag */
 :where(html,body,body *){touch-action:manipulation} /* no double-tap page zoom anywhere */
 #world.farz .pc b{font-size:calc(15px*var(--nz,1))!important;line-height:1.05!important;word-break:break-word;margin-top:2px!important}
 #world.farz2 .pc .ph,#world.farz .pc .cy,#world.farz .pc .sp,#world.farz .pc em,#world.farz .pc small,#world.farz .pc .rel,#world.farz .pc .you{display:none!important}

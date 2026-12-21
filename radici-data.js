@@ -283,7 +283,7 @@ async function rdUntag(photo_id, person_id) { rdNoRows(sbCheck(await sb.from('ph
 async function rdRequestUntag(photo_id, person_id) { sbCheck(await sb.rpc('request_untag', { pid: photo_id, person: person_id })); }
 async function rdAddAlbum(fid, title, description) { return sbCheck(await sb.from('albums').insert({ family_id: fid, title, description: description || '' }).select('id').single()).id; }
 async function rdDeleteAlbum(id) { rdNoRows(sbCheck(await sb.from('albums').delete().eq('id', id).select('id'))); }
-async function rdPhotoComment(fid, photo_id, body) { sbCheck(await sb.from('photo_comments').insert({ photo_id, family_id: fid, body })); }
+async function rdPhotoComment(fid, photo_id, body, reply_to) { const row = { photo_id, family_id: fid, body }; if (reply_to) row.reply_to = reply_to; sbCheck(await sb.from('photo_comments').insert(row)); }
 async function rdDeletePhotoComment(id) { rdNoRows(sbCheck(await sb.from('photo_comments').delete().eq('id', id).select('id'))); }
 async function rdReact(fid, photo_id, uid, emoji) {
   if (!emoji) { sbCheck(await sb.from('photo_reactions').delete().eq('photo_id', photo_id).eq('user_id', uid)); return; }
@@ -370,7 +370,7 @@ async function rdLike(pid, on) {
   if (on) { const r = await sb.from('post_likes').insert({ post_id: pid }); if (r.error && r.error.code !== '23505') throw r.error; }
   else sbCheck(await sb.from('post_likes').delete().eq('post_id', pid).eq('user_id', (await sb.auth.getUser()).data.user.id));
 }
-async function rdPostComment(pid, body) { return sbCheck(await sb.from('post_comments').insert({ post_id: pid, body, family_id: '' }).select().single()); }
+async function rdPostComment(pid, body, reply_to) { const row = { post_id: pid, body, family_id: '' }; if (reply_to) row.reply_to = reply_to; return sbCheck(await sb.from('post_comments').insert(row).select().single()); }
 async function rdDeletePostComment(id) { sbCheck(await sb.from('post_comments').delete().eq('id', id)); }
 async function rdPostUrls(paths) {
   const out = {};
