@@ -97,7 +97,7 @@ input,select,textarea{font-size:16px;width:100%;padding:11px 12px;border:1px sol
   <div class="wrap"><div class="panel card" id="authBox"></div></div>
 </section>
 
-<section id="home" hidden>
+<section id="home" hidden><p class="devby devhome" id="devHome">Developed by Laura and Benito</p>
   <div class="hero">
     <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="#fff" d="M100 10c-30 0-52 22-52 46-18 4-30 20-30 38 0 22 18 40 40 40h30v56h24v-56h30c22 0 40-18 40-40 0-18-12-34-30-38 0-24-22-46-52-46z"/></svg>
     <h1>Your family, all in one tree</h1>
@@ -261,7 +261,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
       <button class="btn pri" id="addPersonBtn">+ Add person</button>
     </div>
     <input id="pSearch" type="search" placeholder="Search by name or place" style="margin-bottom:10px">
-    <div class="seg" id="pFilter" style="margin-bottom:12px"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="alive">With us</button><button aria-pressed="false" data-f="dead">In memory</button><button aria-pressed="false" data-f="nophone">No phone yet</button></div>
+    <div class="seg" id="pFilter" style="margin-bottom:12px"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="alive">With us</button><button aria-pressed="false" data-f="dead">In loving memory</button><button aria-pressed="false" data-f="nophone">No phone yet</button></div>
     <div class="plist" id="pList"></div>
   </div>
 </div>
@@ -594,9 +594,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=120"></script>
+<script src="i18n.js?v=121"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=120"></script>
+<script src="radici-data.js?v=121"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -899,7 +899,7 @@ function renderTree(){window.__gd=null;
    window.__glbl=bands}
   svg.innerHTML=s;const myId=(myPerson()||{}).id;
   $('#cards').innerHTML=Object.keys(pos).map(id=>{const p=P[id];const c=['pc',p.sex==='F'?'F':'',p.died?'dead':'',hl?(hl.ids.has(id)?'hl':'dim'):''].join(' ');
-    return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>`:kidOf(id)?`<span class="sp kp">${esc(kidOf(id))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('')+(window.__glbl||'');window.__glbl='';
+    return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In loving memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>`:kidOf(id)?`<span class="sp kp">${esc(kidOf(id))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('')+(window.__glbl||'');window.__glbl='';
   $('#world').style.width=W+'px';$('#world').style.height=H+'px';
   $('#bgTree').setAttribute('width',W);$('#bgTree').setAttribute('height',H);$('#bgTree').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#bgTree').innerHTML='';
   const ttl=cfg&&!showOld?`${cfg.title} · ${cfg.since}–${new Date().getFullYear()}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family'):'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(14,Math.min(Math.max(34,Math.min(90,W/45)),W*1.3/Math.max(8,ttl.length)))+'px';$('#chartTitle').style.whiteSpace='nowrap';
@@ -952,7 +952,7 @@ $('#cards').addEventListener('click',e=>{if(moved>8){moved=0;return}const b=e.ta
 
 /* find */
 function search(q){q=norm(q);if(!q)return[];return Object.values(P).filter(p=>norm(name(p)+' '+(p.birthPlace||'')+' '+(p.livesIn||'')).includes(q)).sort((a,b)=>name(a).localeCompare(name(b)))}
-function rowHTML(p,extra=''){return `<button data-p="${esc(p.id)}">${phHTML(p)}<span style="flex:1"><b>${esc(name(p))}</b><small>${esc([years(p),p.died?'':(p.livesIn||'')].filter(Boolean).join(' · '))}</small></span>${p.died?'<span class="tag">In memory</span>':''}${extra}</button>`}
+function rowHTML(p,extra=''){return `<button data-p="${esc(p.id)}">${phHTML(p)}<span style="flex:1"><b>${esc(name(p))}</b><small>${esc([years(p),p.died?'':(p.livesIn||'')].filter(Boolean).join(' · '))}</small></span>${p.died?'<span class="tag">In loving memory</span>':''}${extra}</button>`}
 $('#findIn').addEventListener('input',e=>{const r=search(e.target.value).slice(0,12);const h=$('#findHits');h.hidden=!r.length;h.innerHTML=r.map(p=>rowHTML(p)).join('')});
 $('#findHits').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;$('#findHits').hidden=true;$('#findIn').value='';$('#findIn').blur();if(treeMode==='fam'){setFocus(b.dataset.p);return}userMoved=true;centerOn(b.dataset.p,1);flash(b.dataset.p)});
 document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('#findHits').hidden=true});
@@ -1056,10 +1056,10 @@ function spouseTxt(id,short){const p=P[id],x=spouseOf(id);if(!x)return'';const o
 /* role of a partner. u.partner = living together, not married ("conjoint/conjointe"). The invisible marks keep his/her versions apart for translation */
 function spRole(p,u,low){const f=low?t=>t.toLowerCase():t=>t;if(u&&u.divorced)return G(p,f('Former husband'),f('Former wife'),f('Former partner'));if(u&&u.partner)return G(p,f('Partner\u200c'),f('Partner\u200b'),f('Partner'));return G(p,f('Husband'),f('Wife'),f('Partner'))}
 function exLabel(u,other){return spRole(P[other],u)}
-function yrsShort(p){const b=yr(p.born),d=yr(p.deathDate);if(p.died)return(b||d)?`${b||'?'} – ${d||'?'}`:'In memory';return b?String(b):''}
+function yrsShort(p){const b=yr(p.born),d=yr(p.deathDate);if(p.died)return(b||d)?`${b||'?'} – ${d||'?'}`:'In loving memory';return b?String(b):''}
 function unionBetween(a,b){return Object.values(U).find(u=>(u.a===a&&u.b===b)||(u.a===b&&u.b===a))||null}
 function fcard(id,o={}){const p=P[id];if(!p)return'';const you=p.claimedBy&&p.claimedBy===me;const y=yrsShort(p);
-  return `<button class="fcd ${p.sex==='F'?'F':''} ${p.died?'dead':''} ${o.ex?'ex':''}" data-go="${esc(id)}" aria-label="${esc(name(p))}${o.tag?', '+esc(o.tag):''}">${o.tag?`<span class="ftag ${o.tagCls||''}">${esc(o.tag)}</span>`:''}${you?'<span class="you">You</span>':''}${phHTML(p)}<b>${esc(p.first||'Unknown')}</b><small>${esc(p.last||'')||'&nbsp;'}</small>${y?`<i>${esc(y)}</i>`:`<i class="none">${esc(T_('Year not known'))}</i>`}${p.died?`<span class="dmark">${esc(T_('In memory'))}</span>`:''}</button>`}
+  return `<button class="fcd ${p.sex==='F'?'F':''} ${p.died?'dead':''} ${o.ex?'ex':''}" data-go="${esc(id)}" aria-label="${esc(name(p))}${o.tag?', '+esc(o.tag):''}">${o.tag?`<span class="ftag ${o.tagCls||''}">${esc(o.tag)}</span>`:''}${you?'<span class="you">You</span>':''}${phHTML(p)}<b>${esc(p.first||'Unknown')}</b><small>${esc(p.last||'')||'&nbsp;'}</small>${y?`<i>${esc(y)}</i>`:`<i class="none">${esc(T_('Year not known'))}</i>`}${p.died?`<span class="dmark">${esc(T_('In loving memory'))}</span>`:''}</button>`}
 function addCard(rel,label){return isManager()?`<button class="fcd add" data-addrel="${rel}"><span class="plus">+</span>${esc(label)}</button>`:''}
 function defaultFocus(){const m=myPerson();if(m)return m.id;const s=lsGet('rd.focus.'+tid);if(s&&P[s])return s;
   let best=null,bs=-1e9;for(const p of Object.values(P)){const sc=childrenOf(p.id).length*2+parentsOf(p.id).length+unionsOf(p.id).length*2-(p.died?4:0);if(sc>bs){bs=sc;best=p.id}}return best}
@@ -1209,7 +1209,7 @@ function mapPanel(g){if(!g)return'';return `<div class="mpanel"><h3><span>${esc(
 let mapGroups=[];
 async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=groups;
   const total=groups.reduce((s,g)=>s+g.people.length,0);const countries=new Set(groups.map(g=>countryOf(g.label)||g.label));
-  $('#mStats').innerHTML=`<div class="mstat"><b>${total}</b><span>${mapMode==='live'?'relatives on the map':'birthplaces known'}</span></div><div class="mstat"><b>${countries.size}</b><span>${countries.size===1?'country':'countries'}</span></div><div class="mstat"><b>${groups.length}</b><span>${groups.length===1?'place':'places'}</span></div>`;
+  $('#mStats').innerHTML=`<div class="mstat" data-mgo="1" role="button" tabindex="0"><b>${total}</b><span>${mapMode==='live'?'relatives on the map':'birthplaces known'}</span></div><div class="mstat" data-mgo="1" role="button" tabindex="0"><b>${countries.size}</b><span>${countries.size===1?'country':'countries'}</span></div><div class="mstat" data-mgo="1" role="button" tabindex="0"><b>${groups.length}</b><span>${groups.length===1?'place':'places'}</span></div>`;
   if(mapSel!==null&&!groups[mapSel])mapSel=null;
   $('#places').innerHTML=`<div class="pchips">${groups.map((g,i)=>{const c=countryOf(g.label);return `<button class="pchip" data-pl="${i}" aria-pressed="${mapSel===i}">${c&&FLAG[c]?FLAG[c]+' ':''}${esc(g.label)}<span class="n">${g.people.length}</span></button>`}).join('')}</div>${mapPanel(groups[mapSel])}`;
   $('#mapHint').textContent=mapMode==='live'?(missing.length?`${missing.length} living ${missing.length===1?'person has':'people have'} no home town yet. Add it in their profile (“Lives in”) and they appear here.`:'Tap a glowing pin to see who lives there.'):(missing.length?`${missing.length} ${missing.length===1?'person has':'people have'} no birthplace on the map.`:'Tap a pin to see who was born there.');
@@ -1225,7 +1225,7 @@ async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=g
   if(groups.length&&!globe._aimed){globe._aimed=1;const big=groups.slice().sort((a,b)=>b.people.length-a.people.length)[0];globe.pointOfView({lat:big.lat-10,lng:big.lon,altitude:2.3},1500)}}
 function selectPlace(i,zoom){mapSel=mapSel===i&&zoom?null:i;const g=mapGroups[mapSel];
   $('#places').querySelectorAll('.pchip').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pl===mapSel)));
-  const old=$('#places .mpanel');if(old)old.remove();if(g){$('#places').insertAdjacentHTML('beforeend',mapPanel(g));$('#places .mpanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  const old=$('#places .mpanel');if(old)old.remove();if(g){$('#places').insertAdjacentHTML('beforeend',mapPanel(g));setTimeout(()=>$('#places .mpanel')?.scrollIntoView({behavior:'smooth',block:'start'}),zoom?1300:50)}
   if(globe&&g&&zoom){globe.controls().autoRotate=false;globe.pointOfView({lat:g.lat,lng:g.lon,altitude:1.1},1200)}}
 $('#mapMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mapMode=b.dataset.m;mapSel=null;$('#mapMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMap()});
 $('#places').addEventListener('click',e=>{const c=e.target.closest('[data-pl]');if(c){selectPlace(+c.dataset.pl,true);return}const b=e.target.closest('[data-go]');if(b){setFocus(b.dataset.go);show('vTree')}});
@@ -1386,7 +1386,8 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v120 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v121 · 21/12/2026</p>
+  <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1956,7 +1957,7 @@ function canManagePh(ph){return !!ph&&(ph.created_by===me||isManager())}
 function phTaken(ph){if(!ph.taken_on)return '';const d=dparse(ph.taken_on);return ph.taken_precision==='year'?String(d.getFullYear()):ph.taken_precision==='month'?fmtD(d,{month:'long',year:'numeric'}):fmtD(d,{day:'numeric',month:'long',year:'numeric'})}
 function phAdded(ph){return new Date(ph.created_at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})}
 function phTitle(ph){return ph.title||T_('Family photo')}
-function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?(d&&d.y?`${b.y} – ${d.y}`:`${T_('born')} ${b.y} · ${T_('in memory')}`):`${T_('born')} ${b.y}`):p.died?T_('in memory'):''}
+function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?(d&&d.y?`${b.y} – ${d.y}`:`${T_('born')} ${b.y} · ${T_('in loving memory')}`):`${T_('born')} ${b.y}`):p.died?T_('in loving memory'):''}
 function memFiltered(){let l=MEM.photos.slice();
   if(memAlbum!=='all')l=l.filter(p=>p.album_id===memAlbum);
   if(memPerson){const s=new Set(photosOf(memPerson).map(p=>p.id));l=l.filter(p=>s.has(p.id))}
@@ -3478,7 +3479,7 @@ function nameColor(uid){const ids=(chatMlist||[]).map(m=>m.user_id).sort();let i
 const RXE=['❤️','😂','😮','😢','👍','🙏','🔥','🥰'];let RX=new Map(),rxStop=null,rxFid=null;
 async function rxLoad(fid){try{const {data}=await sb.from('message_reactions').select('message_id,user_id,emoji').eq('family_id',fid);if(fid!==chatFid)return;RX=new Map();(data||[]).forEach(r=>{if(!RX.has(r.message_id))RX.set(r.message_id,[]);RX.get(r.message_id).push(r)});rxPaint()}catch(e){}}
 function rxStart(fid){if(rxFid===fid)return;rxEnd();rxFid=fid;rxLoad(fid);let t;const kick=()=>{clearTimeout(t);t=setTimeout(()=>rxLoad(fid),300)};
-  try{const ch=sb.channel('mrx-'+fid+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions',filter:'family_id=eq.'+fid},kick).on('postgres_changes',{event:'DELETE',schema:'public',table:'message_reactions'},kick).subscribe();rxStop=()=>sb.removeChannel(ch)}catch(e){}}
+  try{const ch=sb.channel('mrx-'+fid+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions',filter:'family_id=eq.'+fid},kick).on('postgres_changes',{event:'DELETE',schema:'public',table:'message_reactions'},kick).on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},p=>msgGone(p.old&&p.old.id)).subscribe();rxStop=()=>sb.removeChannel(ch)}catch(e){}}
 function rxEnd(){if(rxStop)rxStop();rxStop=null;rxFid=null;RX=new Map()}
 function rxPaint(){document.querySelectorAll('#thMsgs .bub[data-mid]').forEach(b=>{const id=Number(b.dataset.mid);const L=RX.get(id)||[];let el=b.querySelector(':scope > .rxs');
   if(!L.length){el&&el.remove();return}const cnt={};L.forEach(r=>cnt[r.emoji]=(cnt[r.emoji]||0)+1);const mineE=(L.find(r=>r.user_id===me)||{}).emoji;
@@ -3489,8 +3490,9 @@ async function rxSet(mid,emoji){const L=RX.get(mid)||[];const cur=L.find(r=>r.us
   try{if(off){const r=await sb.from('message_reactions').delete().eq('message_id',mid).eq('user_id',me);if(r.error)throw r.error}
     else{const r=await sb.from('message_reactions').upsert({message_id:mid,user_id:me,family_id:chatFid,emoji},{onConflict:'message_id,user_id'});if(r.error)throw r.error}}
   catch(e){toast(T_('Couldn’t save. Check your connection and try again.'));rxLoad(chatFid)}}
-function rxBar(b){document.querySelectorAll('#rxBar').forEach(x=>x.remove());if(!b||!b.classList.contains('sel'))return;const d=document.createElement('div');d.id='rxBar';d.innerHTML=RXE.map(e=>`<button type="button" data-rxpick="${e}">${e}</button>`).join('');b.prepend(d)}
+function rxBar(b){document.querySelectorAll('#rxBar').forEach(x=>x.remove());if(!b||!b.classList.contains('sel'))return;const d=document.createElement('div');d.id='rxBar';d.innerHTML=RXE.map(e=>`<button type="button" data-rxpick="${e}">${e}</button>`).join('')+(b.classList.contains('mine')?`<button type="button" class="rxdel" data-mdel="${b.dataset.mid}" aria-label="${esc(T_('Delete'))}">🗑️</button>`:'');b.prepend(d)}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-rxpick]');if(p){e.stopPropagation();const b=p.closest('.bub');rxSet(Number(b.dataset.mid),p.dataset.rxpick);b.classList.remove('sel');rxBar(null);return}
+  const md=e.target.closest('[data-mdel]');if(md){e.stopPropagation();msgDelete(md);return}
   const x=e.target.closest('[data-rxe]');if(x){e.stopPropagation();rxSet(Number(x.dataset.rxm),x.dataset.rxe);return}
   setTimeout(()=>{const b=document.querySelector('#thMsgs .bub.sel');rxBar(b);if(!b)document.querySelectorAll('#rxBar').forEach(x=>x.remove())},0)},true);
 {const _rt=renderThread;renderThread=function(){_rt();if(chatFid)rxStart(chatFid);rxPaint()}} {const _am=appendMsg;appendMsg=function(m){_am(m);rxPaint()}}
@@ -3515,6 +3517,24 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id!=='pnFile'&&id
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-filt],[data-flip]');if(!b)return;const kind=b.dataset.fk,orig=filtOrig[kind];if(!orig)return;const st=filtSt[kind];
   if(b.dataset.flip){st.flip=!st.flip;b.classList.toggle('on',st.flip)}else{st.f=b.dataset.filt;b.parentElement.querySelectorAll('[data-filt]').forEach(x=>x.classList.toggle('on',x===b))}const f=st.f;
   try{const out=f==='none'&&!st.flip?orig:await filtFile(orig,f,st.flip);if(kind==='pn')pnFile=out;else stFile=out;const img=$(kind==='pn'?'#pnPrev img':'#stPrev img');if(img)img.src=URL.createObjectURL(out)}catch(err){toast(T_('That photo could not be read. Try a JPEG or PNG.'))}});
+/* v121: map boxes on top take you to the list of places; page scrolls with one finger over the globe */
+document.addEventListener('click',e=>{if(e.target.closest('[data-mgo]')){$('#places')?.scrollIntoView({behavior:'smooth',block:'start'})}});
+/* v121: delete your own message (also photo / voice file). Tap a bubble (or press and hold) → 🗑️, tap twice */
+function msgGone(id){if(id==null)return;const i=chatMsgs.findIndex(m=>m.id===id);if(i>=0)chatMsgs.splice(i,1);const el=document.querySelector(`#thMsgs .bub[data-mid="${id}"]`);if(el)el.remove();if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()}
+async function msgDelete(btn){const id=Number(btn.dataset.mdel);if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='🗑️ '+T_('Delete?');return}
+  const m=chatMsgs.find(x=>x.id===id);try{const r=await sb.from('messages').delete().eq('id',id).eq('sender_id',me).select('id');if(r.error)throw r.error;if(!r.data||!r.data.length)throw new Error('no');
+    if(m&&m.image){try{await sb.storage.from('chat').remove([m.image])}catch(e){}}msgGone(id);toast(T_('Message deleted'))}catch(e){toast(T_('Couldn’t delete. Check your connection and try again.'))}}
+{let lp=null;document.addEventListener('touchstart',e=>{const b=e.target.closest('#thMsgs .bub');if(!b||e.target.closest('button,a,audio'))return;lp=setTimeout(()=>{document.querySelectorAll('#thMsgs .bub.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');rxBar(b);try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}},450)},{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lp),{passive:true}))}
+/* v121: XO ranking (DB 33), one small line in the chat list; tap to see the top 10 */
+let XOTOP=null,xoTopAt=0,xoTopOpen=false;
+function xoTopLoad(force){if(!chatFid)return;if(!force&&Date.now()-xoTopAt<30000)return;xoTopAt=Date.now();const f=chatFid;sb.rpc('xo_top',{fid:f}).then(r=>{if(f!==chatFid||r.error)return;XOTOP=r.data||[];xoTopPaint()},()=>{})}
+function xoTopPaint(){const pl=$('#chatList .plist');if(!pl)return;let el=$('#xoTop');if(!XOTOP||!XOTOP.length){el&&el.remove();return}
+  const nm=u=>u===me?T_('You'):(memberName(u)||'?').split(' ')[0];const medal=['🥇','🥈','🥉'];
+  const html=`<button type="button" class="xotop-h" data-xotop>🏆 ${esc(T_('XO ranking'))} <span>${XOTOP.slice(0,3).map((r,i)=>`${medal[i]} ${esc(nm(r.user_id))} ${r.wins}`).join(' · ')}</span><i>${xoTopOpen?'▴':'▾'}</i></button>${xoTopOpen?`<ol class="xotop-l">${XOTOP.map(r=>`<li${r.user_id===me?' class="me"':''}><b>${esc(nm(r.user_id))}</b><span>${r.wins} ${esc(T_(r.wins===1?'win':'wins'))} · ${r.played} ${esc(T_(r.played===1?'game':'games'))}</span></li>`).join('')}</ol>`:''}`;
+  if(!el){el=document.createElement('div');el.id='xoTop';pl.insertAdjacentElement('beforebegin',el)}if(el.innerHTML!==html)el.innerHTML=html}
+document.addEventListener('click',e=>{if(e.target.closest('[data-xotop]')){xoTopOpen=!xoTopOpen;xoTopPaint()}});
+{const _rl=renderChatList;renderChatList=function(){_rl();xoTopPaint();xoTopLoad()}}
 boot();
 }
 </script>
@@ -4371,6 +4391,23 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])
 .filts{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
 .filts button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;min-height:0!important}
 .filts button.on{background:var(--green);color:#fff;border-color:var(--green)}
+
+#mapBox,#mapBox canvas,#mapEl,#mapEl *{touch-action:pan-y!important}
+#mapBox{height:min(56vh,480px)!important}
+.mstat[data-mgo]{cursor:pointer}
+
+#rxBar .rxdel{font-size:18px!important;margin-left:4px;border-left:1px solid var(--line)!important;padding-left:8px!important;color:#c0392b}
+.bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+#xoTop{margin:4px 0 8px}
+.xotop-h{display:flex;align-items:center;gap:6px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px;font-size:14px;color:var(--ink);min-height:0!important;text-align:left}
+.xotop-h span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.xotop-h i{font-style:normal;color:var(--muted)}
+.xotop-l{margin:6px 0 0;padding:0 0 0 26px;font-size:14px}
+.xotop-l li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.xotop-l li.me b{color:var(--green)}
+.xotop-l span{color:var(--muted)}
+
+.devhome{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin:0;pointer-events:none;z-index:1}
 </style>
 </body>
 </html>
