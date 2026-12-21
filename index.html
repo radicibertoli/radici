@@ -149,6 +149,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
     <h1 id="treeTitle">Family</h1>
     <div class="langwrap"><button class="ib flagbtn" id="flagBtn" aria-label="Language" aria-haspopup="true" aria-expanded="false" data-noi18n></button><div class="langmenu" id="langMenu" hidden data-noi18n></div></div>
     <button class="ib" id="bellBtn" aria-label="Notifications" style="position:relative" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="nbadge" hidden></i></button>
+    <button class="ib" id="moreBtn" aria-label="More" aria-haspopup="true" aria-expanded="false" style="position:relative"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <button class="ib" id="acctBtn" aria-label="My account" title="My account: colours" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="11" r="1.2" fill="currentColor"/></svg></button>
     <button class="ib" id="setBtn" aria-label="Family settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
@@ -226,6 +227,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
     <button data-tn="anc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V8M6 12l6-6 6 6"/><path d="M5 3h14"/></svg><span>Ancestors</span></button>
     <button data-tn="desc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M6 12l6 6 6-6"/><path d="M5 21h14"/></svg><span>Descendants</span></button>
     <button data-tn="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span>Whole tree</span></button>
+    <button data-tn="rel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3"/></svg><span>Related?</span></button>
   </nav>
     <div class="seg" id="modeSeg" hidden role="group" aria-label="Tree view"><button data-mode="fam" aria-pressed="true" title="One family at a time" aria-label="Family view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 10v3M5 15.5V14h14v1.5"/></svg><span class="lbl">Family</span></button><button data-mode="all" aria-pressed="false" title="The whole tree" aria-label="Whole tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg><span class="lbl">Whole tree</span></button></div>
   </div>
@@ -275,7 +277,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 @media (max-width:520px){.relpick{grid-template-columns:1fr}.relpick .sw{justify-self:center;transform:rotate(90deg)}}
 </style>
 <div id="vRel" class="view" hidden style="position:absolute;inset:0">
-  <div class="wrap">
+  <div class="wrap"><div id="relNavBox"></div>
     <h2 style="font-size:28px">How are we related?</h2>
     <p class="muted" style="margin:6px 0 10px">Tap a person to change them.</p>
     <div class="rpick">
@@ -501,7 +503,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
     <button data-v="vMem" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Memories<span class="badge" id="memBadge" hidden></span></button>
     <button data-v="vUs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg>Family</button>
     <button data-v="vChat" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
-    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>Feed<span class="badge" id="feedBadge" hidden></span></button>
+    <button data-v="vFeed" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>Feed<span class="badge" id="feedBadge" hidden></span><span class="badge" id="souBadge" hidden></span></button>
     <button data-v="vProf"><span class="navface" id="navFace"></span>Profile</button>
   </nav>
 </section>
@@ -1088,7 +1090,7 @@ function lineageHTML(id,up){const p=P[id];const seen=new Set([id]);let cur=[{id,
   if(g===1&&!cur.length||h.indexOf('class="gen"')<0)h+=`<div class="panel fv-empty"><h3>${esc(T_(up?'No parents added yet':'No children added yet'))}</h3><p class="muted">${esc(T_(up?'When parents are added, their whole line will show here.':'When children are added, they will show here.'))}</p>${isManager()?`<button class="btn pri" data-addrel="${up?'parent':'child'}">+ ${esc(T_(up?'Add parent':'Add child'))}</button>`:''}</div>`;
   return h}
 function syncTreeNav(){document.querySelectorAll('#treeNav [data-tn]').forEach(b=>{const on=treeMode==='all'?b.dataset.tn==='all':b.dataset.tn===famSub;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
-$('#treeNav').addEventListener('click',e=>{const b=e.target.closest('[data-tn]');if(!b)return;const t=b.dataset.tn;
+$('#treeNav').addEventListener('click',e=>{const b=e.target.closest('[data-tn]');if(!b)return;const t=b.dataset.tn;if(t==='rel'){show('vRel');return}
   if(t==='all'){setMode('all');syncTreeNav();return}
   if(t==='family'){const m=myPerson();if(m&&(famSub==='family'||!focusId)){setFocus(m.id);syncTreeNav();return}}
   famSub=t;if(treeMode!=='fam')setMode('fam');renderFam(true);$('#fv').scrollTo({top:0});syncTreeNav()});
@@ -1706,17 +1708,14 @@ function famStats(){const L=Object.values(P);const alive=L.filter(p=>!p.died);
     ...(young?[['y'+young.d.y,T_('youngest of the family'),name(young.p)]]:[])]}
 function countUp(el){const v=el.dataset.n;if(v[0]==='y'){el.textContent=v.slice(1);return}const n=+v;if(!(n>0)){el.textContent=v;return}const t0=performance.now(),D=1100;(function f(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=Math.round(n*e).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
 function renderUs(){const box=$('#usIn');if(!box||!tree)return;if(chatFid&&Date.now()-(window.__memT||0)>30000){window.__memT=Date.now();refreshMembers().then(()=>{if(view==='vUs')renderUs()})}const u=upcoming();const today=u.filter(x=>x.days===0);const next=u.filter(x=>x.days>0).slice(0,12);
-  let h=`<h2 class="ush">${esc(T_(tree.name||''))}</h2><p class="sub">${esc(T_('Birthdays and our family in numbers'))}</p>`;
-  if(today.length)h+=today.map(x=>`<div class="bhero"><canvas></canvas>${phHTML(x.p)}<h3>${esc(T_('Happy birthday'))}, ${esc(x.p.first||name(x.p))}! 🎂</h3><p>${esc(T_('Today'))} ${esc(name(x.p))} ${esc(T_('turns'))} ${x.age}${esc(T_('·yrs'))}</p><button class="btn" data-wish2="${esc(x.p.id)}">${esc(T_('Send wishes in the family chat'))}</button></div>`).join('');
+  let h=`<h2 class="ush">${esc(T_(tree.name||''))}</h2><p class="sub">${esc(T_('Our family in numbers'))}</p>`;
   h+=`<h3 class="kick">${esc(T_('Our family in numbers'))}</h3><div class="stats">${(()=>{const L=famStats();return [...L.filter(x=>x[3]!=='name'),...L.filter(x=>x[3]==='name')]})().map((s,i)=>`<div class="stat" style="animation-delay:${i*60}ms"><div class="n" data-n="${s[0]}">0</div><div class="l">${esc(s[1])}</div>${s[2]?`<small>${esc(s[2])}</small>`:''}${s[3]==='name'?`<div class="nsearch"><input id="nameQ" type="search" placeholder="${esc(T_('Who has this name?'))}" aria-label="${esc(T_('Who has this name?'))}" autocomplete="off"><div id="nameRes"></div></div>`:''}</div>`).join('')}</div>`;
   {const gl=genList();h+=`<h3 class="kick">${esc(T_('Our generations'))}</h3><p class="sub" style="font-size:13px">${esc(T_('A generation = one step from parents to children. Counted from the oldest ancestor we know. The tree opens at 1850; tap Older on the tree to see the earliest ones.'))} ${esc(T_('Generations overlap: cousins of the same generation can be born 30 years apart, so one generation mixes several groups like Millennials and Gen Z.'))}</p><div class="glist">${gl.map(x=>`<div class="grow"><b>${esc(T_('Generation'))} ${x.g}</b><span>${x.lo?(x.lo===x.hi?x.lo:x.lo+'–'+x.hi):esc(T_('years not known'))}</span>${x.labs.length?`<span class="gcoh">${x.labs.map(([l,n])=>`<i>${esc(T_(l))} ${n}</i>`).join('')}</span>`:''}<small>${x.n} ${esc(T_(x.n===1?'person':'people'))}</small></div>`).join('')}</div>`;}
-  h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
-  h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
   box.innerHTML=h;box.querySelectorAll('.stat .n').forEach(countUp);box.querySelectorAll('.bhero canvas').forEach(c=>confetti(c,6000))}
 document.addEventListener('input',e=>{if(e.target.id!=='nameQ')return;const q=norm(e.target.value.trim());const out=$('#nameRes');if(!out)return;if(!q){out.innerHTML='';return}
   const hits=Object.values(P).filter(p=>[p.first,p.last].some(v=>String(v||'').split(/[\s-]+/).some(w=>norm(w).startsWith(q)))).sort((a,b)=>name(a).localeCompare(name(b)));
   out.innerHTML=`<p class="ncount"><b>${hits.length}</b> ${esc(T_(hits.length===1?'person':'people'))}</p><div class="nchips">${hits.map(p=>`<button class="brow2" data-p="${esc(p.id)}">${phHTML(p)}<span style="text-align:left"><b>${esc(name(p))}</b><small>${esc(yrsShort(p)||'')}</small></span></button>`).join('')}</div>`});
-document.addEventListener('click',e=>{const w=e.target.closest('[data-wish2]');if(w){sendWishes(P[w.dataset.wish2]);return}const b=e.target.closest('#usIn .brow2[data-p]');if(b){const id=b.dataset.p;show('vTree');setTimeout(()=>{if(typeof setFocus==='function'&&treeMode==='fam')setFocus(id);else centerOn(id,1)},60)}});
+document.addEventListener('click',e=>{const w=e.target.closest('[data-wish2]');if(w){sendWishes(P[w.dataset.wish2]);return}const b=e.target.closest('#usIn .brow2[data-p],#calIn .bdblk .brow2[data-p]');if(b){const id=b.dataset.p;show('vTree');setTimeout(()=>{if(typeof setFocus==='function'&&treeMode==='fam')setFocus(id);else centerOn(id,1)},60)}});
 if(typeof T_!=='function')window.T_=s=>s;
 
 /* ---------- family calendar ---------- */
@@ -2897,6 +2896,59 @@ $('#thFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 document.addEventListener('click',e=>{const b=e.target.closest('[data-chimg]');if(!b)return;const img=b.querySelector('img');if(!img||!img.src)return;
   const lb=document.createElement('div');lb.id='lb';lb.className='chlb';lb.innerHTML=`<img src="${img.src}" alt=""><button class="ib" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;lb.addEventListener('click',()=>lb.remove());document.body.appendChild(lb)});
 
+function bdayBlock(){const u=upcoming();const today=u.filter(x=>x.days===0);const next=u.filter(x=>x.days>0).slice(0,12);let h='';
+  if(today.length)h+=today.map(x=>`<div class="bhero"><canvas></canvas>${phHTML(x.p)}<h3>${esc(T_('Happy birthday'))}, ${esc(x.p.first||name(x.p))}! 🎂</h3><p>${esc(T_('Today'))} ${esc(name(x.p))} ${esc(T_('turns'))} ${x.age}${esc(T_('·yrs'))}</p><button class="btn" data-wish2="${esc(x.p.id)}">${esc(T_('Send wishes in the family chat'))}</button></div>`).join('');
+  h+=`<h3 class="kick">${esc(T_('Next birthdays'))}</h3><p class="sub" style="font-size:13px">${esc(T_('Only people whose full birth date is on their card.'))}</p>`;
+  h+=next.length?`<div class="bnext">${next.map(x=>`<button class="brow2" data-p="${esc(x.p.id)}">${phHTML(x.p)}<span style="text-align:left"><b>${esc(name(x.p))}</b><small>${esc(T_('Turns'))} ${x.age}${esc(T_('·yrs'))} · ${x.d.d} ${esc(T_(MONTHS[x.d.m-1]))}</small></span><span class="cnt">${x.days===1?esc(T_('tomorrow')):`${x.days}<small>${esc(T_('days'))}</small>`}</span></button>`).join('')}</div>`:`<p class="muted">${esc(T_('No full birth dates yet.'))}</p>`;
+  return `<section class="bdblk">${h}</section>`}
+
+/* ---------- 4-tab layout: Arbre · Souvenirs · Agenda · Discussion, the rest under "More" ---------- */
+const NAV_PARENT={vRel:'vTree',vMem:'vFeed',vPeople:'vTree'};
+function navMark(){const v=NAV_PARENT[view]||view;document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',['vMap','vUs','vProf'].includes(view))}
+{const _s=show;show=function(v){_s(v);navMark();if(v==='vRel')relNavPaint()}}
+function relNavPaint(){const box=$('#relNavBox');if(!box)return;const tn=$('#treeNav');if(!tn)return;
+  box.innerHTML=`<nav class="tnav" id="relNav" aria-label="${esc(T_('What to show'))}">${tn.innerHTML}</nav>`;box.querySelectorAll('[data-tn]').forEach(b=>b.dataset.tn==='rel'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+document.addEventListener('click',e=>{const b=e.target.closest('#relNav [data-tn]');if(!b||b.dataset.tn==='rel')return;show('vTree');const t=$('#treeNav [data-tn="'+b.dataset.tn+'"]');if(t)t.click()});
+/* Souvenirs = one feed: stories + posts + family photos (albums one tap away) */
+function souPhotoCard(ph){const tg=(typeof tagsOf==='function'?tagsOf(ph.id):[]).map(t=>P[t]).filter(Boolean);const alb=ph.album_id&&typeof albById==='function'&&albById(ph.album_id);
+  return `<article class="post mpost"><header><button class="who" data-prof="${esc(ph.created_by)}">${userFace(ph.created_by,'ph')}<span><b>${esc(userName(ph.created_by))}</b><small>${esc(agoText(ph.created_at))}${alb?` · 📁 <span data-noi18n>${esc(alb.title)}</span>`:''}${ph.visibility==='tagged'?' · 🔒':''}</small></span></button></header>
+  <button class="mpimg" data-souph="${esc(ph.id)}" aria-label="${esc(phTitle(ph))}">${mimg(ph.path||ph.thumb_path,'',phTitle(ph),ph.thumb_path)}</button>
+  <div class="mpcap"><b data-noi18n>${esc(phTitle(ph))}</b>${tg.length?`<small>${esc(T_('With'))} ${esc(tg.map(p=>p.first||name(p)).join(', '))}</small>`:''}</div></article>`}
+{const _rf=renderFeed;renderFeed=function(){_rf();const box=$('#feedIn');if(!box)return;
+  const mine=ringHTML(me,T_('Your story'),true);
+  const others=storiesRow('others');const row=others?others.replace('<div class="strow">','<div class="strow">'+mine):`<div class="strow">${mine}</div>`;
+  const items=[...FD.posts.map(p=>({t:Date.parse(p.created_at),h:postHTML(p)})),...((typeof MEM!=='undefined'&&MEM.photos)||[]).map(ph=>({t:Date.parse(ph.created_at),h:souPhotoCard(ph)}))].sort((a,b)=>b.t-a.t);
+  const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-pcform]');const kid=keep&&keep.dataset.pcform,kval=keep&&keep.querySelector('input').value;
+  box.innerHTML=`<div class="souhd"><h2>${esc(T_('Memories'))}</h2><div class="souacts"><button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button><button class="btn" data-souadd>＋ ${esc(T_('Family photos'))}</button><button class="btn ghost" data-soualb>📁 ${esc(T_('Albums'))}</button></div></div>${row}
+   ${!fdReady?`<p class="muted" style="text-align:center;margin:30px 0">${esc(T_('Loading…'))}</p>`:items.length?items.map(x=>x.h).join(''):`<div class="panel" style="text-align:center"><p style="margin:0">${esc(T_('No photos yet. Share the first one!'))}</p></div>`}`;
+  if(kid){const f=box.querySelector(`[data-pcform="${CSS.escape(kid)}"] input`);if(f){f.value=kval;f.focus()}}
+  try{hydrate(box)}catch(e){}}}
+document.addEventListener('click',e=>{if(!e.target.closest('#feedIn,#memIn'))return;
+  const ph=e.target.closest('[data-souph]');if(ph){openPhoto(ph.dataset.souph);return}
+  if(e.target.closest('[data-souadd]')){openMemUp('');return}
+  if(e.target.closest('[data-soualb]')){show('vMem');return}
+  if(e.target.closest('[data-soubk]')){show('vFeed');return}
+});
+{const _rm=renderMem;renderMem=function(){_rm();const box=$('#memIn');if(box&&!box.querySelector('[data-soubk]'))box.insertAdjacentHTML('afterbegin',`<button class="btn ghost sm soubk" data-soubk>← ${esc(T_('Memories'))}</button>`)}}
+/* Souvenirs badge = new posts + new family photos */
+function souBadgePaint(){const a=$('#feedBadge'),b=$('#memBadge'),o=$('#souBadge');if(!o)return;const n=(a&&!a.hidden?parseInt(a.textContent)||0:0)+(b&&!b.hidden?parseInt(b.textContent)||0:0);o.hidden=!n;o.textContent=n>99?'99+':n}
+{const mo=new MutationObserver(souBadgePaint);['#feedBadge','#memBadge'].forEach(q=>{const el=$(q);if(el)mo.observe(el,{attributes:true,childList:true,characterData:true,subtree:true})})}
+/* Agenda = birthdays + events */
+{const _rc=renderCal;renderCal=function(){_rc();const box=$('#calIn');if(!box)return;const hd=box.querySelector('.calhd');const html=bdayBlock();if(hd)hd.insertAdjacentHTML('afterend',html);else box.insertAdjacentHTML('afterbegin',html);box.querySelectorAll('.bdblk .bhero canvas').forEach(c=>{try{confetti(c,6000)}catch(e){}})}}
+/* "More" menu in the header */
+function moreMenu(){const old=$('#moreMenu');if(old){old.remove();$('#moreBtn').setAttribute('aria-expanded','false');return}
+  const m=document.createElement('div');m.id='moreMenu';m.className='moremenu';m.setAttribute('role','menu');
+  m.innerHTML=`<button role="menuitem" data-more="vProf"><span class="mi">${userFace(me,'ph')}</span>${esc(T_('My profile'))}</button>
+   <button role="menuitem" data-more="vMap"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>${esc(T_('Map'))}</button>
+   <button role="menuitem" data-more="vUs"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>${esc(T_('Our family in numbers'))}</button>
+   <button role="menuitem" data-more="theme"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/></svg></span>${esc(T_('My colours'))}</button>`;
+  document.body.appendChild(m);$('#moreBtn').setAttribute('aria-expanded','true');
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;m.remove();$('#moreBtn').setAttribute('aria-expanded','false');const v=b.dataset.more;
+    if(v==='theme'){$('#acctBtn').click();return}if(v==='vProf')profUid=null;show(v)})}
+$('#moreBtn').addEventListener('click',e=>{e.stopPropagation();moreMenu()});
+document.addEventListener('click',e=>{const m=$('#moreMenu');if(m&&!e.target.closest('#moreMenu,#moreBtn')){m.remove();$('#moreBtn').setAttribute('aria-expanded','false')}});
+
 boot();
 }
 </script>
@@ -3569,6 +3621,30 @@ header.top{position:relative;z-index:40}
 .bub .chimg.broken{min-height:40px}.bub.sending{opacity:.6}
 .chlb{position:fixed;inset:0;z-index:9000;background:rgb(0 0 0/.92);display:grid;place-items:center}
 .chlb img{max-width:100vw;max-height:100vh;object-fit:contain}.chlb .ib{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;background:rgb(255 255 255/.15);color:#fff}
+/* 4-tab bar */
+.nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#nav button[data-v=vRel],#nav button[data-v=vMap],#nav button[data-v=vMem],#nav button[data-v=vUs],#nav button[data-v=vProf]{display:none!important}
+#nav button{font-size:12.5px!important;white-space:nowrap;min-height:58px}#nav button svg{width:24px;height:24px}
+#feedBadge{display:none!important}
+#acctBtn{display:none!important}
+#moreBtn.on{color:var(--accent)}
+.moremenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:10px;z-index:60;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgb(0 0 0/.18);padding:6px;display:flex;flex-direction:column;animation:mmin .18s ease}
+@keyframes mmin{from{opacity:0;transform:translateY(-6px)}}
+.moremenu button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:10px 12px;border-radius:12px;font:600 15px Figtree,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+.moremenu button:hover{background:var(--green2)}
+.moremenu .mi{width:30px;height:30px;display:grid;place-items:center;flex:none;color:var(--green)}.moremenu .mi svg{width:22px;height:22px}.moremenu .mi .ph{width:30px;height:30px;font-size:12px}
+/* tree sub-menu with 5 entries */
+.tnav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media (max-width:699px){.tnav button{font-size:11px!important;letter-spacing:-.01em;line-height:1.1;min-height:54px;padding:4px 1px;text-align:center}.tnav button svg{width:20px;height:20px}.tnav button span{overflow-wrap:anywhere}}
+#relNavBox .tnav{margin:0 0 14px}
+/* Souvenirs */
+.souhd{display:flex;flex-direction:column;gap:10px;margin:4px 0 10px}.souhd h2{margin:0}
+.souacts{display:flex;flex-wrap:wrap;gap:8px}.souacts .btn{flex:1 1 auto;min-height:40px;padding:0 12px;font-size:14px}
+.mpost .mpimg{display:block;width:100%;border:0;padding:0;background:var(--green2);cursor:zoom-in}
+.mpost .mpimg img{display:block;width:100%;height:auto;max-height:70vh;object-fit:cover;min-height:180px}
+.mpost .mpcap{padding:10px 14px 14px}.mpost .mpcap b{display:block}.mpost .mpcap small{color:var(--muted)}
+.soubk{margin:0 0 10px}
+.bdblk{margin:0 0 18px}
 .mthint{text-align:center;font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </body>
