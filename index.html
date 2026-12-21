@@ -593,9 +593,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=109"></script>
+<script src="i18n.js?v=110"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=109"></script>
+<script src="radici-data.js?v=110"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -702,7 +702,7 @@ async function authSubmit(mode,email){
       const s2=await sb.auth.signInWithPassword({email:em,password:pw});if(s2.error)throw s2.error;toast(T_('Password changed'));await onSession(s2.data.session)}
   }catch(e){err.textContent=authMsg(e)}finally{if(btn)btn.disabled=false}
 }
-$('#signOutBtn').addEventListener('click',async()=>{lsSet('ft.last','');await sb.auth.signOut();onSession(null)});
+$('#signOutBtn').addEventListener('click',async()=>{lsSet('ft.last','');try{await pushForget()}catch(x){}await sb.auth.signOut();onSession(null)});
 
 async function showHome(auto){
   $('#app').hidden=true;$('#boot').hidden=true;$('#auth').hidden=true;$('#home').hidden=false;stopChat();
@@ -1436,21 +1436,21 @@ let exporting=false;
 async function exportTree(kind){if(exporting)return;exporting=true;
   try{
     toast('Making your file…');try{await document.fonts.ready}catch(e){}
-    const poster=kind==='poster',ids=Object.keys(pos);const {W:W0,H}=bounds();const fr=poster?70:0,W=W0+2*fr;const head=poster?230:120;
+    const poster=kind==='poster',ids=Object.keys(pos);const {W:W0,H}=bounds();const fr=poster?70:0,W=W0+2*fr;const head=poster?230:120;const foot=tid==='bertoli'?70:0; /* Guglielmo credit, Bertoli tree only */
     const budget=poster?(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))?16e6:60e6):14e6;
-    const s=Math.min(poster?3:2,Math.sqrt(budget/(W*(H+head+fr))));
-    const c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round((H+head+fr)*s);const x=c.getContext('2d');x.scale(s,s);
+    const s=Math.min(poster?3:2,Math.sqrt(budget/(W*(H+head+fr+foot))));
+    const c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round((H+head+fr+foot)*s);const x=c.getContext('2d');x.scale(s,s);
     const C=poster?{ink:'#2b2216',muted:'#7a6748',line:'#c9a96a',m:'#b08a3e',f:'#b08a3e',mem:'#9a917f',green:'#5a4318',green2:'#f1e4c4',card:'#fffaf0',dead:'#f4eee2',edge:'#d9c08a'}
       :{ink:'#13221b',muted:'#5a6b62',line:'#c9d3cc',m:'#2f5aa8',f:'#b23a48',mem:'#8b918d',green:'#1f4d3a',green2:'#e3ede6',card:'#fff',dead:'#f2f3f2',edge:'#c9d3cc'};
     const t=new Date(),yrsAll=ids.map(id=>yr(P[id].born)).filter(Boolean).sort((a,b)=>a-b);
-    if(poster){const g=x.createRadialGradient(W/2,(H+head)/2,100,W/2,(H+head)/2,Math.max(W,H));g.addColorStop(0,'#fbf6ea');g.addColorStop(1,'#efe3c6');x.fillStyle=g;x.fillRect(0,0,W,H+head+fr);
-      x.strokeStyle='#b08a3e';x.lineWidth=6;x.strokeRect(24,24,W-48,H+head+fr-48);x.lineWidth=1.5;x.strokeRect(38,38,W-76,H+head+fr-76);
-      [[38,38],[W-38,38],[38,H+head+fr-38],[W-38,H+head+fr-38]].forEach(([a,b])=>{x.save();x.translate(a,b);x.rotate(Math.PI/4);x.fillStyle='#b08a3e';x.fillRect(-9,-9,18,18);x.restore()});
+    if(poster){const g=x.createRadialGradient(W/2,(H+head)/2,100,W/2,(H+head)/2,Math.max(W,H));g.addColorStop(0,'#fbf6ea');g.addColorStop(1,'#efe3c6');x.fillStyle=g;x.fillRect(0,0,W,H+head+fr+foot);
+      x.strokeStyle='#b08a3e';x.lineWidth=6;x.strokeRect(24,24,W-48,H+head+fr+foot-48);x.lineWidth=1.5;x.strokeRect(38,38,W-76,H+head+fr+foot-76);
+      [[38,38],[W-38,38],[38,H+head+fr+foot-38],[W-38,H+head+fr+foot-38]].forEach(([a,b])=>{x.save();x.translate(a,b);x.rotate(Math.PI/4);x.fillStyle='#b08a3e';x.fillRect(-9,-9,18,18);x.restore()});
       x.textAlign='center';x.fillStyle=C.green;x.font='italic 600 30px Fraunces, Georgia, serif';x.fillText('Radici',W/2,104);
       x.font='700 76px Fraunces, Georgia, serif';x.fillText(T_(tree?.name||'Family tree'),W/2,176);
       x.strokeStyle='#b08a3e';x.lineWidth=2;x.beginPath();x.moveTo(W/2-260,198);x.lineTo(W/2-20,198);x.moveTo(W/2+20,198);x.lineTo(W/2+260,198);x.stroke();x.fillStyle='#b08a3e';x.font='20px serif';x.fillText('♥',W/2,205);
       x.fillStyle=C.muted;x.font='500 20px Figtree, sans-serif';x.fillText(`${ids.length} · ${yrsAll[0]||''} – ${t.getFullYear()}`,W/2,232);x.textAlign='start';x.translate(fr,0)}
-    else{x.fillStyle='#fff';x.fillRect(0,0,W,H+head);
+    else{x.fillStyle='#fff';x.fillRect(0,0,W,H+head+foot);
     x.fillStyle=C.green;x.font='700 44px Fraunces, Georgia, serif';x.fillText(tree?.name||'Family tree',40,66);
     x.fillStyle=C.muted;x.font='500 18px Figtree, sans-serif';x.fillText(`${ids.length} people · ${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()}`,40,96)}
     x.translate(0,head);x.strokeStyle=C.line;x.lineWidth=2;const FC=['#4e9a43','#d9823b','#3f7fc8','#9b5fb5','#1f9d8f','#c4554d'];links.forEach(d=>{if(typeof d==='string'){x.strokeStyle=C.line;x.stroke(new Path2D(d))}else{x.strokeStyle=FC[d.c];x.stroke(new Path2D(d.d))}});x.strokeStyle=C.line;x.setLineDash([6,6]);far.forEach(d=>x.stroke(new Path2D(d)));x.setLineDash([]);
@@ -1467,10 +1467,11 @@ async function exportTree(kind){if(exporting)return;exporting=true;
       x.fillStyle=C.muted;x.font='500 12.5px Figtree, sans-serif';x.fillText(years(p),cx,py+136);
       if(p.died){x.fillStyle=C.mem;x.font='600 11px Figtree, sans-serif';x.fillText(T_('In loving memory'),cx,py+150)}
       const st=typeof spouseTxt==='function'?spouseTxt(id,1):'';if(st){x.fillStyle=poster?'#8a6a2a':C.muted;x.font='italic 500 11px Figtree, sans-serif';x.fillText(fitText(x,(window._tt&&_tt(st))||st,CW-10),cx,py+(p.died?165:152))}x.textAlign='start'}
+    if(foot){x.textAlign='center';x.textBaseline='middle';x.fillStyle=poster?'#7a6748':C.muted;x.font='italic 500 20px Fraunces, Georgia, serif';x.fillText(T_('With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.'),W0/2,H+foot/2);x.textAlign='start';x.textBaseline='alphabetic'}
     const base=(tree?.name||'Family tree').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Family tree';let blob,fname;
     if(kind==='pdf'||poster){if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       const pdf=new window.jspdf.jsPDF({orientation:W>=H+head?'landscape':'portrait',unit:'pt',format:poster?'a2':'a3'});const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=24;
-      const HH=H+head+fr,mm=poster?0:m;if(poster){pdf.setFillColor(239,227,198);pdf.rect(0,0,pw,ph,'F')}const k=Math.min((pw-2*mm)/W,(ph-2*mm)/HH);pdf.addImage(c.toDataURL('image/jpeg',poster?0.95:0.92),'JPEG',(pw-W*k)/2,(ph-HH*k)/2,W*k,HH*k);blob=pdf.output('blob');fname=base+(poster?' poster.pdf':' tree.pdf')}
+      const HH=H+head+fr+foot,mm=poster?0:m;if(poster){pdf.setFillColor(239,227,198);pdf.rect(0,0,pw,ph,'F')}const k=Math.min((pw-2*mm)/W,(ph-2*mm)/HH);pdf.addImage(c.toDataURL('image/jpeg',poster?0.95:0.92),'JPEG',(pw-W*k)/2,(ph-HH*k)/2,W*k,HH*k);blob=pdf.output('blob');fname=base+(poster?' poster.pdf':' tree.pdf')}
     else{blob=await new Promise(ok=>c.toBlob(ok,'image/png'));fname=base+' tree.png'}
     if(!blob){toast('The tree is too big to save on this device.');return}
     await saveBlob(blob,fname);closeSheet();toast('Saved')
@@ -1777,7 +1778,7 @@ function calStart(){CAL={events:[],rsvps:[],comments:[]};calReady=false;NOTES=[]
   rdMembers(tid).then(m=>{calMembers=m;if(view==='vCal')renderCal()}).catch(()=>{});
   unsub.push(rdLiveCal(tid,calLoad));
   unsub.push(rdLiveNotes(me,n=>{if(n.family_id!==tid)return;NOTES.unshift(n);bellBadge();const t=noteText(n);popBanner({face:n.actor_id?userFace(n.actor_id,'ph'):'',title:n.photo_id?T_('Memories'):T_('Calendar'),text:t,go:()=>show(n.photo_id?'vMem':'vCal')});sysNote(t,n)}))}
-function sysNote(t,n){try{if(document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted')return;navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('Radici',{body:t,icon:'icons/icon-192.png',tag:'rd-'+n.id}))}catch(e){}}
+function sysNote(t,n){try{if(localStorage.getItem('rd.push')==='1'||document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted')return;navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('Radici',{body:t,icon:'icons/icon-192.png',tag:'rd-'+n.id}))}catch(e){}}
 function noteText(n){const who=n.actor_id?uidName(n.actor_id):'',t=`“${n.title}”`;
   return {event_new:`${who} ${T_('added an event')}: ${t}`,event_updated:`${who} ${T_('changed')} ${t}`,event_cancelled:`${t} ${T_('was cancelled')}`,event_deleted:`${t} ${T_('was deleted')}`,
     rsvp:`${who} · ${T_({going:'Going',maybe:'Maybe',no:'Not going'}[n.body]||n.body)} · ${t}`,comment:`${who} ${T_('commented on')} ${t}: ${n.body}`,
@@ -2808,9 +2809,9 @@ document.addEventListener('click',async e=>{const t=e.target;
   const pl=$('#chatList .plist');if(pl){const x=xoListHTML();if(x)pl.insertAdjacentHTML('beforebegin',x)}}}
 
 /* credit line on the Bertoli tree (asked by Bertoli) */
-function treeCredit(){const v=$('#vTree');if(!v)return;let c=$('#treeCredit');const on=tid==='bertoli'; /* only the original Bertoli family, never a copy someone else makes */
-  if(!c){c=document.createElement('p');c.id='treeCredit';c.dataset.noi18n='';c.textContent=T_('With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.');v.appendChild(c)}
-  c.hidden=!on}
+function treeCredit(){const v=$('#vTree');if(!v)return;let c=$('#treeCredit');const on=tid==='bertoli'&&!v.hidden&&v.classList.contains('mode-all'); /* only the original Bertoli family, never a copy someone else makes */
+  if(!c){c=document.createElement('p');c.id='treeCredit';c.dataset.noi18n='';c.textContent=T_('With thanks to Guglielmo aka Guillaume Bertoli for preserving and documenting our family’s history.');v.parentElement.appendChild(c);new MutationObserver(()=>treeCredit()).observe(v,{attributes:true,attributeFilter:['class','hidden']})}
+  c.hidden=!on;const m=v.parentElement;m.classList.toggle('credit',on);if(on)m.style.setProperty('--credh',c.offsetHeight+'px')}
 {const rt=renderTree;renderTree=function(){const r=rt.apply(this,arguments);try{treeCredit()}catch(e){}return r}}
 
 
@@ -2964,11 +2965,10 @@ function moreMenu(){const old=$('#moreMenu');if(old){old.remove();$('#moreBtn').
   m.innerHTML=`<button role="menuitem" data-more="vProf"><span class="mi">${userFace(me,'ph')}</span>${esc(T_('My profile'))}</button>
    <button role="menuitem" data-more="vMap"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>${esc(T_('Map'))}</button>
    <button role="menuitem" data-more="vUs"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>${esc(T_('Our family in numbers'))}</button>
-   <button role="menuitem" data-more="theme"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/></svg></span>${esc(T_('My colours'))}</button>
-   <button role="menuitem" data-more="install"><span class="mi" style="font-size:20px">📲</span>${esc(T_('Install Radici'))}</button>`;
+   <button role="menuitem" data-more="theme"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/></svg></span>${esc(T_('My colours'))}</button>`;
   document.body.appendChild(m);$('#moreBtn').setAttribute('aria-expanded','true');
   m.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;m.remove();$('#moreBtn').setAttribute('aria-expanded','false');const v=b.dataset.more;
-    if(v==='theme'){$('#acctBtn').click();return}if(v==='install'){installOpen();return}if(v==='vProf')profUid=null;show(v)})}
+    if(v==='theme'){$('#acctBtn').click();return}if(v==='vProf')profUid=null;show(v)})}
 $('#moreBtn').addEventListener('click',e=>{e.stopPropagation();moreMenu()});
 document.addEventListener('click',e=>{const m=$('#moreMenu');if(m&&!e.target.closest('#moreMenu,#moreBtn')){m.remove();$('#moreBtn').setAttribute('aria-expanded','false')}});
 
@@ -3292,6 +3292,59 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-instgo]')){const p=window.__bip;if(!p){installOpen();return}p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__bip=null;closeSheet();toast(T_('Radici is on your home screen 🎉'))}}catch(x){}return}
   if(e.target.closest('[data-instcopy]')){const u='https://radicibertoli.github.io/radici/';try{await navigator.clipboard.writeText(u);toast(T_('Link copied'))}catch(x){prompt(T_('Copy this link:'),u)}return}});
 {const _os4=openSheet;openSheet=function(h,o){if(o&&o.kind==='settings'&&typeof h==='string')h=h.replace('<h2 style="font-size:26px">Family settings</h2>',m=>m+`<div style="margin:12px 0 0"><button class="btn pri" style="width:100%" data-install>📲 ${esc(T_('Put Radici on my home screen'))}</button></div>`);return _os4.call(this,h,o)}}
+
+/* ---------- phone notifications (Web Push) + icon badge, asked by Bertoli ---------- */
+const PUSH_FN=SB_URL+'/functions/v1/push';
+function pushOK(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function pushLang(){return ((localStorage.getItem('rd.lang')||navigator.language||'fr').slice(0,2).toLowerCase())}
+function b64u8(b){const p='='.repeat((4-b.length%4)%4);const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function pushSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function pushEnable(){
+  if(!pushOK())return pushOpen();
+  let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast(T_('Notifications are blocked. You can allow them in your phone settings.'));return pushOpen()}
+  const reg=await navigator.serviceWorker.ready;
+  const {publicKey}=await fetch(PUSH_FN).then(r=>r.json());const key=b64u8(publicKey);
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){const old=sub.options&&sub.options.applicationServerKey;const same=old&&new Uint8Array(old).every((v,i)=>v===key[i]);if(!same){try{await sub.unsubscribe()}catch(x){}sub=null}}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  const j=sub.toJSON();const r=await sb.rpc('push_save',{ep:j.endpoint,k_p256dh:j.keys.p256dh,k_auth:j.keys.auth,lg:pushLang()});
+  if(r.error)throw r.error;localStorage.setItem('rd.push','1');
+}
+async function pushForget(){if(!pushOK()||localStorage.getItem('rd.push')!=='1')return;const sub=await pushSub();if(sub)await sb.rpc('push_remove',{ep:sub.endpoint});}
+async function pushOff(){try{const sub=await pushSub();if(sub){await sb.rpc('push_remove',{ep:sub.endpoint});await sub.unsubscribe()}}catch(x){}localStorage.removeItem('rd.push')}
+async function pushOpen(){
+  const E=instEnv();let h=`<div style="padding:0 16px 8px"><h2 style="font-size:24px;margin:4px 0 10px">🔔 ${esc(T_('Notifications'))}</h2>`;
+  const on=pushOK()&&Notification.permission==='granted'&&localStorage.getItem('rd.push')==='1'&&!!(await pushSub().catch(()=>null));
+  if(!pushOK()&&E.ios&&!E.standalone){h+=`<p>${esc(T_('On iPhone, notifications only work once Radici is on your home screen.'))}</p><p>${esc(T_('1. Put Radici on your home screen. 2. Open Radici from its icon. 3. Come back here and turn notifications on.'))}</p><button class="btn pri" style="width:100%" data-install>📲 ${esc(T_('Put Radici on my home screen'))}</button>`}
+  else if(!pushOK()){h+=`<p>${esc(T_('This browser can’t receive notifications. Try Chrome or Safari, or put Radici on your home screen.'))}</p>`}
+  else if(Notification.permission==='denied'){h+=`<p>${esc(T_('Notifications are blocked for Radici on this device.'))}</p><p class="muted">${esc(E.ios?T_('To allow them: Settings app → Notifications → Radici → Allow Notifications.'):T_('To allow them: tap the lock or ⓘ next to the address (or long-press the Radici icon → App info) → Notifications → Allow.'))}</p>`}
+  else if(on){h+=`<div class="instok">✅ ${esc(T_('Notifications are on for this device.'))}</div><p class="muted">${esc(T_('You get a notification for new messages, events, reminders and photos, even when Radici is closed. The icon shows a number.'))}</p><button class="btn ghost" style="width:100%;margin-top:6px" data-pushtest>${esc(T_('Send me a test'))}</button><button class="btn ghost" style="width:100%;margin-top:8px" data-pushoff>${esc(T_('Turn off on this device'))}</button>`}
+  else{h+=`<p>${esc(T_('Get a notification on this phone for new messages, family events, reminders and photos, even when Radici is closed. The Radici icon also shows a number.'))}</p><button class="btn pri" style="width:100%;min-height:56px;font-size:18px" data-pushon>🔔 ${esc(T_('Turn on notifications'))}</button>`}
+  h+=`</div>`;openSheet(h,{kind:'push'})}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pushon],[data-pushoff],[data-pushopen],[data-pushtest]');if(!b)return;
+  if(b.hasAttribute('data-pushopen')){pushOpen();return}
+  b.disabled=true;
+  try{
+    if(b.hasAttribute('data-pushon')){await pushEnable();if(localStorage.getItem('rd.push')==='1'){closeSheet();toast(T_('Notifications are on 🎉'))}}
+    else if(b.hasAttribute('data-pushoff')){await pushOff();closeSheet();toast(T_('Notifications are off on this device'))}
+    else{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Radici',{body:T_('Notifications work on this device 🎉'),icon:'icons/icon-192.png',tag:'rd-test'})}
+  }catch(x){console.log('push',x);toast(T_('That didn’t work. Check your connection and try again.'))}
+  b.disabled=false});
+// clear the icon number whenever Radici is open on screen
+function badgeClear(){try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({type:'clearBadge'})}catch(x){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')badgeClear()});
+window.pushOpen=pushOpen;window.pushForget=pushForget;window.pushEnable=pushEnable;
+const PUSH_VIEW={chat:'vChat',cal:'vCal',mem:'vMem'};
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open'&&PUSH_VIEW[d.view]&&me){try{closeSheet()}catch(x){}show(PUSH_VIEW[d.view])}});
+{const _os5=onSession;onSession=async function(session){const r=await _os5.apply(this,arguments);
+  if(session){badgeClear();
+    const q=new URLSearchParams(location.search).get('open');if(q&&PUSH_VIEW[q]){history.replaceState(null,'',location.pathname);setTimeout(()=>{try{show(PUSH_VIEW[q])}catch(x){}},600)}
+    // keep this device linked to whoever is signed in now
+    if(pushOK()&&localStorage.getItem('rd.push')==='1'&&Notification.permission==='granted')setTimeout(()=>pushEnable().catch(()=>{}),3000)}
+  return r}}
+{const _os6=openSheet;openSheet=function(h,o){if(o&&o.kind==='settings'&&typeof h==='string')h=h.replace('<h2 style="font-size:26px">Family settings</h2>',m=>m+`<div style="margin:8px 0 0"><button class="btn" style="width:100%" data-pushopen>🔔 ${esc(T_('Notifications on this phone'))}</button></div>`);return _os6.call(this,h,o)}}
 
 boot();
 }
@@ -3937,8 +3990,10 @@ header.top{position:relative;z-index:40}
 .xob button.x,.xob button.o{animation:xoPop .3s}
 .xob button.win{background:color-mix(in srgb,#f2c94c 45%,var(--card))}
 @keyframes xoPop{from{transform:scale(.4)}}
-#treeCredit{position:absolute;left:12px;bottom:12px;z-index:6;max-width:min(58%,290px);margin:0;padding:0;font-size:10.5px;line-height:1.35;font-style:italic;color:var(--ink);opacity:.8;text-shadow:0 0 3px var(--bg),0 0 6px var(--bg);pointer-events:none}
-#treeCredit[hidden],#vTree:not(.mode-all) #treeCredit{display:none}
+#treeCredit{position:absolute;left:0;right:0;bottom:0;z-index:8;margin:0;padding:6px 14px calc(6px + env(safe-area-inset-bottom,0px)*0);font-size:11px;line-height:1.35;font-style:italic;text-align:center;color:var(--muted);background:var(--bg);border-top:1px solid var(--line);pointer-events:none}
+#treeCredit[hidden]{display:none}
+main.credit #vTree.mode-all{bottom:var(--credh,30px)}
+
 .fvcredit{margin:22px auto 8px;max-width:420px;text-align:center;font-size:11px;font-style:italic;color:var(--muted);line-height:1.4}
 .edabout{margin:20px 0 0;padding:14px 14px 6px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .edabout h3{margin:0;font-size:19px}.edabout p{font-size:13.5px;margin:4px 0 6px}.edabout label{display:block;margin:10px 0 4px}.edabout textarea{width:100%;resize:vertical}
@@ -4003,7 +4058,7 @@ header.top{position:relative;z-index:40}
 #treeTip{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:12px;white-space:nowrap;z-index:7;display:none;align-items:center;gap:4px;max-width:min(92%,420px);padding:6px 6px 6px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);font:600 14px Figtree,sans-serif;color:var(--ink)}
 @media(max-width:420px){#treeTip{font-size:13px;bottom:10px}}
 #vTree.mode-all #treeTip:not([hidden]){display:flex}#treeTip .ib{min-width:36px!important;min-height:36px!important;width:36px;height:36px;font-size:20px;line-height:1}
-#vTree.mode-all #treeCredit{bottom:66px}
+
 .pwrwho{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.pwrwho .ph{width:44px;height:44px}.pwrwho b,.pwrwho small{display:block}
 .pwrwarn{background:#fff4e0;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;color:#5a3b00}
 .pwrcode{font:800 44px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;margin:16px 0;padding:14px;border-radius:16px;background:var(--card);border:2px dashed var(--accent)}
