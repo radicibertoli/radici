@@ -594,9 +594,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=119"></script>
+<script src="i18n.js?v=120"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=119"></script>
+<script src="radici-data.js?v=120"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1386,7 +1386,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v119 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v120 · 21/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1676,7 +1676,7 @@ function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDat
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
   const q=m.reply_to?chatMsgs.find(x=>x.id===m.reply_to):null;
-  return h+`<div class="bub${mine?' mine':''}" data-mid="${esc(m.id)}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.reply_to?`<button type="button" class="bq" data-jump="${esc(m.reply_to)}"><b>${esc(q?(q.sender_id===me?T_('You'):memberName(q.sender_id)||T_('Someone')):'')}</b><span data-noi18n>${esc(q?(q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,90)):T_('Message deleted'))}</span></button>`:''}<button type="button" class="breply" data-breply="${esc(m.id)}" aria-label="${esc(T_('Reply'))}">↩︎</button>${m.image?(/\.(m4a|webm|mp4|ogg|aac)$/i.test(m.image)?`<span class="chau">🎤<audio controls preload="metadata" data-chau="${esc(m.image)}"></audio></span>`:`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`):''}${m.image&&(m.body==='📷'||m.body==='🎤')?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
+  const grpc=!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'));return h+`<div class="bub${mine?' mine':''}${grpc?' gc':''}" data-mid="${esc(m.id)}"${grpc?` style="--nc:${nameColor(m.sender_id)}"`:''}>${grpc?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.reply_to?`<button type="button" class="bq" data-jump="${esc(m.reply_to)}"><b>${esc(q?(q.sender_id===me?T_('You'):memberName(q.sender_id)||T_('Someone')):'')}</b><span data-noi18n>${esc(q?(q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,90)):T_('Message deleted'))}</span></button>`:''}<button type="button" class="breply" data-breply="${esc(m.id)}" aria-label="${esc(T_('Reply'))}">↩︎</button>${m.image?(/\.(m4a|webm|mp4|ogg|aac)$/i.test(m.image)?`<span class="chau">🎤<audio controls preload="metadata" data-chau="${esc(m.image)}"></audio></span>`:`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`):''}${m.image&&(m.body==='📷'||m.body==='🎤')?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
 function renderThread(){$('#chatList').hidden=true;$('#chatThread').hidden=false;$('#thTitle').textContent=threadTitle(chatOpen);lastDay='';
   const g=grpOf(chatOpen);$('#thInfo').hidden=!g;$('#thSub').hidden=!g;if(g)$('#thSub').textContent=grpSub(g);
   const L=chatMsgs.filter(m=>threadKey(m)===chatOpen);
@@ -3471,6 +3471,50 @@ async function pullSeen(){if(!tid)return;const fid=tid;try{const {data}=await sb
   try{navBadges()}catch(e){}try{feedBadge()}catch(e){}}catch(e){}}
 {const _sh=show;show=function(v){const old=view;if(old==='vMem'||old==='vFeed')seenNow(old);_sh.apply(this,arguments);if(v==='vMem'||v==='vFeed')seenNow(v);if(tid&&_seenFid!==tid){_seenFid=tid;pullSeen()}}}
 document.addEventListener('visibilitychange',()=>{if(!tid)return;if(document.visibilityState==='hidden'){if(view==='vMem'||view==='vFeed')seenNow(view)}else pullSeen()});
+/* v120: a colour per person in group chats (same colour for everyone, from the member order) */
+const NC=['#d9480f','#1971c2','#2b8a3e','#ae3ec9','#c2255c','#0c8599','#5f3dc4','#b07d00','#e03131','#087f5b'];
+function nameColor(uid){const ids=(chatMlist||[]).map(m=>m.user_id).sort();let i=ids.indexOf(uid);if(i<0){i=0;for(const c of String(uid))i=(i*31+c.charCodeAt(0))>>>0}return NC[i%NC.length]}
+/* v120: emoji reactions on messages (DB 31). Tap a bubble → emoji bar; tap again the same emoji to remove */
+const RXE=['❤️','😂','😮','😢','👍','🙏','🔥','🥰'];let RX=new Map(),rxStop=null,rxFid=null;
+async function rxLoad(fid){try{const {data}=await sb.from('message_reactions').select('message_id,user_id,emoji').eq('family_id',fid);if(fid!==chatFid)return;RX=new Map();(data||[]).forEach(r=>{if(!RX.has(r.message_id))RX.set(r.message_id,[]);RX.get(r.message_id).push(r)});rxPaint()}catch(e){}}
+function rxStart(fid){if(rxFid===fid)return;rxEnd();rxFid=fid;rxLoad(fid);let t;const kick=()=>{clearTimeout(t);t=setTimeout(()=>rxLoad(fid),300)};
+  try{const ch=sb.channel('mrx-'+fid+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions',filter:'family_id=eq.'+fid},kick).on('postgres_changes',{event:'DELETE',schema:'public',table:'message_reactions'},kick).subscribe();rxStop=()=>sb.removeChannel(ch)}catch(e){}}
+function rxEnd(){if(rxStop)rxStop();rxStop=null;rxFid=null;RX=new Map()}
+function rxPaint(){document.querySelectorAll('#thMsgs .bub[data-mid]').forEach(b=>{const id=Number(b.dataset.mid);const L=RX.get(id)||[];let el=b.querySelector(':scope > .rxs');
+  if(!L.length){el&&el.remove();return}const cnt={};L.forEach(r=>cnt[r.emoji]=(cnt[r.emoji]||0)+1);const mineE=(L.find(r=>r.user_id===me)||{}).emoji;
+  const html=Object.entries(cnt).map(([e,n])=>`<button type="button" class="rx${e===mineE?' me':''}" data-rxe="${e}" data-rxm="${id}" title="${esc(L.filter(r=>r.emoji===e).map(r=>r.user_id===me?T_('You'):memberName(r.user_id)).join(', '))}">${e}${n>1?`<i>${n}</i>`:''}</button>`).join('');
+  if(!el){el=document.createElement('div');el.className='rxs';b.appendChild(el)}if(el.innerHTML!==html)el.innerHTML=html})}
+async function rxSet(mid,emoji){const L=RX.get(mid)||[];const cur=L.find(r=>r.user_id===me);const off=cur&&cur.emoji===emoji;
+  const keep=L.filter(r=>r.user_id!==me);if(!off)keep.push({message_id:mid,user_id:me,emoji});RX.set(mid,keep);rxPaint();
+  try{if(off){const r=await sb.from('message_reactions').delete().eq('message_id',mid).eq('user_id',me);if(r.error)throw r.error}
+    else{const r=await sb.from('message_reactions').upsert({message_id:mid,user_id:me,family_id:chatFid,emoji},{onConflict:'message_id,user_id'});if(r.error)throw r.error}}
+  catch(e){toast(T_('Couldn’t save. Check your connection and try again.'));rxLoad(chatFid)}}
+function rxBar(b){document.querySelectorAll('#rxBar').forEach(x=>x.remove());if(!b||!b.classList.contains('sel'))return;const d=document.createElement('div');d.id='rxBar';d.innerHTML=RXE.map(e=>`<button type="button" data-rxpick="${e}">${e}</button>`).join('');b.prepend(d)}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-rxpick]');if(p){e.stopPropagation();const b=p.closest('.bub');rxSet(Number(b.dataset.mid),p.dataset.rxpick);b.classList.remove('sel');rxBar(null);return}
+  const x=e.target.closest('[data-rxe]');if(x){e.stopPropagation();rxSet(Number(x.dataset.rxm),x.dataset.rxe);return}
+  setTimeout(()=>{const b=document.querySelector('#thMsgs .bub.sel');rxBar(b);if(!b)document.querySelectorAll('#rxBar').forEach(x=>x.remove())},0)},true);
+{const _rt=renderThread;renderThread=function(){_rt();if(chatFid)rxStart(chatFid);rxPaint()}} {const _am=appendMsg;appendMsg=function(m){_am(m);rxPaint()}}
+{const st=stopChat;stopChat=function(){rxEnd();st()}}
+/* v120: colour filters for posts and stories (applied to the photo itself before posting) */
+const FILT=[['none','Original'],['bw','Black & white'],['sepia','Sepia'],['warm','Warm'],['cool','Cool'],['vivid','Vivid'],['retro','Retro'],['rose','Rose']];
+let filtOrig={pn:null,st:null},filtSt={pn:{f:'none',flip:false},st:{f:'none',flip:false}};
+function filtPx(d,f){for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];const y=.299*r+.587*g+.114*b;
+  if(f==='bw'){const v=Math.min(255,Math.max(0,(y-128)*1.15+128));r=g=b=v}
+  else if(f==='sepia'){const R=.393*r+.769*g+.189*b,G=.349*r+.686*g+.168*b,B=.272*r+.534*g+.131*b;r=R;g=G;b=B}
+  else if(f==='warm'){r=r*1.08+12;g=g*1.02+4;b=b*.9}
+  else if(f==='cool'){r=r*.9;g=g*1.0+2;b=b*1.1+14}
+  else if(f==='vivid'){const s=1.45;r=y+(r-y)*s;g=y+(g-y)*s;b=y+(b-y)*s;r=(r-128)*1.08+128;g=(g-128)*1.08+128;b=(b-128)*1.08+128}
+  else if(f==='retro'){const s=.7;r=y+(r-y)*s;g=y+(g-y)*s;b=y+(b-y)*s;r=r*.92+28;g=g*.92+20;b=b*.85+18}
+  else if(f==='rose'){r=r*1.06+18;g=g*.96+4;b=b*1.0+14}
+  d[i]=r<0?0:r>255?255:r;d[i+1]=g<0?0:g>255?255:g;d[i+2]=b<0?0:b>255?255:b}}
+function filtFile(file,f,flip){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,2048/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');if(flip){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(img,0,0,c.width,c.height);x.setTransform(1,0,0,1,0,0);URL.revokeObjectURL(u);if(f!=='none'){const im=x.getImageData(0,0,c.width,c.height);filtPx(im.data,f);x.putImageData(im,0,0)}
+  c.toBlob(b=>b?ok(new File([b],'photo.jpg',{type:'image/jpeg'})):no(new Error('img')),'image/jpeg',.9)};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};img.src=u})}
+function filtChips(kind){const box=$(kind==='pn'?'#pnPrev':'#stPrev');if(!box||box.querySelector('.filts'))return;const d=document.createElement('div');d.className='filts';d.innerHTML=`<button type="button" data-flip="1" data-fk="${kind}">↔️ ${esc(T_('Flip'))}</button>`+FILT.map(([f,l])=>`<button type="button" data-filt="${f}" data-fk="${kind}" class="${f==='none'?'on':''}">${esc(T_(l))}</button>`).join('');box.appendChild(d)}
+document.addEventListener('change',e=>{const id=e.target.id;if(id!=='pnFile'&&id!=='stFile')return;const kind=id==='pnFile'?'pn':'st';const f=e.target.files&&e.target.files[0];if(!f||!/^image\//.test(f.type))return;filtOrig[kind]=f;filtSt[kind]={f:'none',flip:false};setTimeout(()=>filtChips(kind),0)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-filt],[data-flip]');if(!b)return;const kind=b.dataset.fk,orig=filtOrig[kind];if(!orig)return;const st=filtSt[kind];
+  if(b.dataset.flip){st.flip=!st.flip;b.classList.toggle('on',st.flip)}else{st.f=b.dataset.filt;b.parentElement.querySelectorAll('[data-filt]').forEach(x=>x.classList.toggle('on',x===b))}const f=st.f;
+  try{const out=f==='none'&&!st.flip?orig:await filtFile(orig,f,st.flip);if(kind==='pn')pnFile=out;else stFile=out;const img=$(kind==='pn'?'#pnPrev img':'#stPrev img');if(img)img.src=URL.createObjectURL(out)}catch(err){toast(T_('That photo could not be read. Try a JPEG or PNG.'))}});
 boot();
 }
 </script>
@@ -4312,6 +4356,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])
 @keyframes vblink{50%{opacity:.25}}
 .chau{display:flex;align-items:center;gap:6px}.chau audio{height:40px;max-width:230px}
 .chau.broken audio{display:none}
+
+.bub.gc{border-left:4px solid var(--nc)!important}
+.bub.gc .from{color:var(--nc)!important;font-weight:700}
+.bub{position:relative}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.rx{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 8px;font-size:15px;line-height:1.3;min-height:0!important;color:var(--ink);cursor:pointer}
+.rx.me{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--card))}
+.rx i{font-style:normal;font-size:12px;margin-left:3px;font-weight:700}
+#rxBar{position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 4px 16px rgba(0,0,0,.18);white-space:nowrap}
+.bub.mine #rxBar{left:auto;right:0}
+#rxBar button{border:0;background:none;font-size:24px;line-height:1;padding:4px;min-height:0!important;min-width:0!important;cursor:pointer}
+
+.filts{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
+.filts button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;min-height:0!important}
+.filts button.on{background:var(--green);color:#fff;border-color:var(--green)}
 </style>
 </body>
 </html>
