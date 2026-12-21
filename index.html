@@ -592,9 +592,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=104"></script>
+<script src="i18n.js?v=105"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=104"></script>
+<script src="radici-data.js?v=105"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1299,7 +1299,7 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
    <div id="deadBox"${p.died?'':' hidden'}><label for="fDeath">Date of death (if known)</label><input id="fDeath" value="${esc(p.deathDate)}" placeholder="21/09/2017 or 2017" inputmode="numeric"></div>
    <div id="aliveBox"${p.died?' hidden':''}>
      <label for="fPhone">Phone number</label><input id="fPhone" type="tel" value="${esc(p.phone)}" placeholder="${p.phoneLock?esc(T_('Private number (already saved)')):'+961 3 123 456'}">
-     <label for="fPhoneVis">${esc(T_('Who can see this number?'))}</label><select id="fPhoneVis">${[['nobody','Nobody'],['close','Close family (parents, children, brothers and sisters, partner, grandparents)'],['family','The whole family']].map(([k,l])=>`<option value="${k}"${(p.phoneVis||'close')===k?' selected':''}>${esc(T_(l))}</option>`).join('')}</select>
+     <label for="fPhoneVis">${esc(T_('Who can see this number?'))}</label><select id="fPhoneVis">${[['nobody','Nobody'],['close','Close family (parents, children, brothers and sisters, partner, grandparents)'],['family','The whole family']].map(([k,l])=>`<option value="${k}"${(p.phoneVis||'family')===k?' selected':''}>${esc(T_(l))}</option>`).join('')}</select>
      <p class="muted" style="margin:4px 0 0;font-size:14px">${esc(T_('Numbers of people under 18 are always hidden.'))}</p>
      <label class="toggle"><input type="checkbox" id="fYoung"${p.tooYoung?' checked':''}>Too young for a phone</label>
      <label for="fEmail">Email</label><input id="fEmail" type="email" value="${esc(p.email)}">
@@ -1341,7 +1341,7 @@ async function saveEdit(id,o){
   const v=x=>$(x)?.value.trim()??'';
   const died=$('#fDied').checked;
   const data={first:v('#fFirst'),last:v('#fLast'),sex:v('#fSex'),born:v('#fBorn'),birthPlace:v('#fBPlace'),died,deathDate:died?v('#fDeath'):''};
-  if(!died){data.phone=v('#fPhone');data.tooYoung=$('#fYoung').checked&&!data.phone&&!(id&&P[id]&&P[id].phoneLock);if(id&&P[id]&&data.phone===String(P[id].phone||'').trim())delete data.phone;else if(data.phone==='')data.phone=null;{const pv=$('#fPhoneVis')?.value;if(pv&&(!id||!P[id]||pv!==(P[id].phoneVis||'close')))data.phoneVis=pv}data.email=v('#fEmail');data.livesIn=v('#fLives');data.livesGuess=id&&P[id]&&P[id].livesIn===data.livesIn?!!P[id].livesGuess:false;if(pendingPin){data.livesLat=pendingPin.lat;data.livesLon=pendingPin.lon}else{data.livesLat=null;data.livesLon=null}}
+  if(!died){data.phone=v('#fPhone');data.tooYoung=$('#fYoung').checked&&!data.phone&&!(id&&P[id]&&P[id].phoneLock);if(id&&P[id]&&data.phone===String(P[id].phone||'').trim())delete data.phone;else if(data.phone==='')data.phone=null;{const pv=$('#fPhoneVis')?.value;if(pv&&(!id||!P[id]||pv!==(P[id].phoneVis||'family')))data.phoneVis=pv}data.email=v('#fEmail');data.livesIn=v('#fLives');data.livesGuess=id&&P[id]&&P[id].livesIn===data.livesIn?!!P[id].livesGuess:false;if(pendingPin){data.livesLat=pendingPin.lat;data.livesLon=pendingPin.lon}else{data.livesLat=null;data.livesLon=null}}
   if(pendingPhoto!==undefined)data.photo=pendingPhoto;
   if(!data.first){toast('Add a first name');return}
   const btn=$('#edForm button[type=submit]');btn.disabled=true;btn.textContent='Saving…';
@@ -2079,7 +2079,7 @@ function profilePhotosHTML(id){if(!memReady||memMissing)return '';const p=P[id],
 
 /* ---------- language button + My account (personal colours) ---------- */
 {const FL=[['en','🇬🇧','English'],['fr','🇫🇷','Français'],['ar','🇱🇧','العربية'],['it','🇮🇹','Italiano']],cur=window.RD_LANG||'en';
- $('#flagBtn').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>';
+ $('#flagBtn').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><defs><mask id="lgMask"><rect width="24" height="24" fill="#fff"/><path d="M3 12.2h9.4a2.2 2.2 0 0 1 2.2 2.2v4a2.2 2.2 0 0 1-2.2 2.2H7l-3.4 2.6v-2.6a2.2 2.2 0 0 1-2.2-2.2v-4A2.2 2.2 0 0 1 3 12.2z" fill="#000" stroke="#000" stroke-width="3.4"/></mask></defs><g mask="url(#lgMask)"><circle cx="14.5" cy="9.5" r="7.8"/><path d="M6.7 9.5h15.6M14.5 1.7c2.2 2.3 3.3 4.9 3.3 7.8s-1.1 5.5-3.3 7.8c-2.2-2.3-3.3-4.9-3.3-7.8s1.1-5.5 3.3-7.8zM8 5.6h13M8 13.4h13"/></g><path d="M3 12.2h9.4a2.2 2.2 0 0 1 2.2 2.2v4a2.2 2.2 0 0 1-2.2 2.2H7l-3.4 2.6v-2.6a2.2 2.2 0 0 1-2.2-2.2v-4A2.2 2.2 0 0 1 3 12.2z"/><path d="M4.6 15.4h6.2M4.6 17.8h4.4"/></svg>';
  $('#langMenu').innerHTML=FL.map(([k,f,n])=>`<button type="button" data-lang="${k}" class="${k===cur?'on':''}" role="menuitem"><span class="fl">${f}</span><span>${n}</span>${k===cur?'<i>✓</i>':''}</button>`).join('');
  const close=()=>{$('#langMenu').hidden=true;$('#flagBtn').setAttribute('aria-expanded','false')};
  $('#flagBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#langMenu');m.hidden=!m.hidden;$('#flagBtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden)m.querySelector('button.on,button')?.focus()});
@@ -2515,9 +2515,9 @@ $('#nav').addEventListener('click',e=>{if(e.target.closest('[data-v="vProf"]'))p
 let AVD=null,avTab='body';
 function hairList(){return AVD&&AVD.body==='girl'?AV_HAIR_GIRL:AV_HAIR_BOY}
 function openAvatarMaker(){AVD=avClean(avatarOf(me)||AV_DEF);if(!hairList().some(h=>h[0]===AVD.hair))AVD.hair=hairList()[0][0];avTab='body';openSheet(`<div class="avmk"><div class="avprev" id="avPrev"></div><div class="avside"><h2>${esc(T_('My avatar'))}</h2>
-  <div class="avtabs" role="tablist">${[['body','Body'],['hair','Hair'],['face','Face'],['extras','Extras'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
+  <div class="avtabs" role="tablist" data-noi18n>${[['body','Body'],['hair','Hair'],['face','Face'],['extras','Extras'],['top','Top'],['bottom','Bottom'],['shoes','Shoes & socks']].map(([k,l])=>`<button role="tab" data-avtab="${k}">${esc(T_(l))}</button>`).join('')}</div>
   <div id="avOpts"></div><div class="acts"><button class="btn" data-avrand>🎲 ${esc(T_('Surprise me'))}</button><button class="btn pri" data-avsave>${esc(T_('Save my avatar'))}</button></div></div></div>`,{kind:'avatar'});$('#sheet').classList.add('wide');avPaint()}
-function avChips(k,list){return `<div class="avchips">${(list||AV_OPTS[k]).map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
+function avChips(k,list){return `<div class="avchips" data-noi18n>${(list||AV_OPTS[k]).map(([v,l])=>`<button data-avk="${k}" data-avv="${v}"${AVD[k]===v?' class="on"':''}>${esc(T_(l))}</button>`).join('')}</div>`}
 function avColors(k,list){const cur=AVD[k];const custom=!list.includes(cur);return `<div class="avcols">${list.map(c=>`<button data-avk="${k}" data-avv="${c}" style="background:${c}" aria-label="${c}"${cur===c?' class="on"':''}></button>`).join('')}<label class="avother${custom?' on':''}"><input type="color" data-avc="${k}" value="${cur}">${esc(T_('Others'))}</label></div>`}
 function avYN(k){return `<div class="avchips"><button data-avk="${k}" data-avv="0"${!AVD[k]?' class="on"':''}>${esc(T_('No'))}</button><button data-avk="${k}" data-avv="1"${AVD[k]?' class="on"':''}>${esc(T_('Yes'))}</button></div>`}
 function avPaint(){$('#avPrev').innerHTML=avatarSVG(AVD);$$('[data-avtab]').forEach(b=>b.classList.toggle('on',b.dataset.avtab===avTab));const g=(t,x)=>`<h4>${esc(T_(t))}</h4>${x}`;let h='';
@@ -3004,7 +3004,8 @@ function openNear(){const me0=myPerson&&myPerson();let id=me0&&pos[me0.id]?me0.i
   const p=pos[id];T.k=k;T.x=(r.width-TW())/2-((x0+x1)/2)*k;T.y=top+ah/2-((y0+y1)/2)*k;{const my=T.y+p.y*k;if(my+CH*k>r.height-20)T.y-=my+CH*k-(r.height-20)}applyT();userMoved=true}
 /* names stay readable: when zoomed out, cards show the name bigger and hide the small details */
 let nzT=0,nzCur=0;
-function nameZoom(){if(treeMode!=='all')return;const nz=Math.min(2.4,Math.max(1,0.85/T.k));const q=Math.round(nz*5)/5;if(q===nzCur)return;nzCur=q;
+function nameZoom(){const w0=$('#world');if(w0){w0.classList.remove('farz','farz2');w0.style.removeProperty('--nz')}return; /* turned off per Bertoli: cards look the same at every zoom */
+  if(treeMode!=='all')return;const nz=Math.min(2.4,Math.max(1,0.85/T.k));const q=Math.round(nz*5)/5;if(q===nzCur)return;nzCur=q;
   const w=$('#world');w.style.setProperty('--nz',q);w.classList.toggle('farz',q>1.15);w.classList.toggle('farz2',q>2.2)}
 /* mini-map */
 const mini=document.createElement('div');mini.id='miniMap';mini.setAttribute('aria-hidden','true');mini.innerHTML='<canvas></canvas><i></i>';vp.appendChild(mini);
@@ -3203,8 +3204,12 @@ function voBee(c,x,y,ang,t){c.save();c.translate(x,y);c.rotate(ang);
 /* entry points: next to "Play XO" in Chat, and in the ⋯ menu */
 {const rl2=renderChatList;renderChatList=function(){rl2.apply(this,arguments);const h=$('#chatList .chhead');if(h&&!h.querySelector('[data-volo]')){const b=document.createElement('button');b.className='btn sm volobtn';b.dataset.volo='1';b.textContent='🐝 '+T_('Play Volo');const x=h.querySelector('[data-xo]');if(x)x.after(b);else h.appendChild(b)}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-volo]');if(!b)return;VG.from=view;show('vVolo')});
-{const _mm2=moreMenu;moreMenu=function(){_mm2.apply(this,arguments);const m=$('#moreMenu');if(m&&!m.querySelector('[data-more="vVolo"]')){const u=m.querySelector('[data-more="theme"]');const html=`<button role="menuitem" data-more="vVolo"><span class="mi" aria-hidden="true">🐝</span>${esc(T_('Play Volo'))}</button>`;if(u)u.insertAdjacentHTML('afterend',html);else m.insertAdjacentHTML('beforeend',html)}}}
-document.addEventListener('click',e=>{if(e.target.closest('#moreMenu [data-more="vVolo"]'))VG.from=view},true);
+
+/* whole tree: small note telling people they can tap a card (asked by Bertoli) */
+{const tip=document.createElement('div');tip.id='treeTip';tip.innerHTML=`<span>👆 ${esc(T_('Tap a card for more info'))}</span><button class="ib" aria-label="${esc(T_('Close'))}">×</button>`;vp.appendChild(tip);
+ tip.querySelector('button').addEventListener('click',e=>{e.stopPropagation();tip.hidden=true;localStorage.setItem('rd.treetip','0')});
+ if(localStorage.getItem('rd.treetip')==='0')tip.hidden=true;
+ ['pointerdown','click','wheel'].forEach(t=>tip.addEventListener(t,e=>e.stopPropagation()))}
 
 boot();
 }
@@ -3784,7 +3789,7 @@ header.top{position:relative;z-index:40}
   .avmk{display:block!important}
   .avmk .avprev{position:sticky;top:0;z-index:2;height:min(34vh,260px)!important;width:auto!important;margin:0 0 10px!important}
   .avmk .avprev svg{height:100%;width:auto;display:block;margin:0 auto}
-  .avtabs{display:flex!important;overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none;gap:6px}
+  .avtabs{display:flex!important;flex-wrap:wrap!important;gap:6px} /* all tabs visible (Top/Bottom were hidden off-screen on phones) */
   .avtabs::-webkit-scrollbar{display:none}
   .avtabs button{flex:0 0 auto}
   .avmk .acts{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin:0}
@@ -3883,7 +3888,7 @@ header.top{position:relative;z-index:40}
 #nav button[data-v=vRel],#nav button[data-v=vMap],#nav button[data-v=vUs],#nav button[data-v=vProf]{display:none!important}
 #nav button{font-size:12px!important;white-space:nowrap;min-height:58px}#nav button svg{width:24px;height:24px}
 #feedBadge{display:none!important}
-#nav button[data-v=vTree]{order:1}#nav button[data-v=vFeed]{order:2}#nav button[data-v=vMem]{order:3}#nav button[data-v=vCal]{order:4}#nav button[data-v=vChat]{order:5}
+#nav button[data-v=vTree]{order:1}#nav button[data-v=vMem]{order:2}#nav button[data-v=vCal]{order:3}#nav button[data-v=vFeed]{order:4}#nav button[data-v=vChat]{order:5}
 #acctBtn{display:none!important}
 #moreBtn.on{color:var(--accent)}
 .moremenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:10px;z-index:60;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgb(0 0 0/.18);padding:6px;display:flex;flex-direction:column;animation:mmin .18s ease}
@@ -3913,6 +3918,10 @@ header.top{position:relative;z-index:40}
 #miniMap{position:absolute;left:10px;top:130px;z-index:6;padding:5px;border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);touch-action:none;cursor:pointer;line-height:0;backdrop-filter:blur(6px)}
 #miniMap canvas{display:block}#miniMap i{position:absolute;margin:5px;border:2px solid var(--accent);border-radius:3px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
 #vTree.mode-fam #miniMap{display:none}
+#treeTip{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:12px;white-space:nowrap;z-index:7;display:none;align-items:center;gap:4px;max-width:min(92%,420px);padding:6px 6px 6px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);font:600 14px Figtree,sans-serif;color:var(--ink)}
+@media(max-width:420px){#treeTip{font-size:13px;bottom:10px}}
+#vTree.mode-all #treeTip:not([hidden]){display:flex}#treeTip .ib{min-width:36px!important;min-height:36px!important;width:36px;height:36px;font-size:20px;line-height:1}
+#vTree.mode-all #treeCredit{bottom:66px}
 #world.moving{will-change:transform} /* only while moving: a permanent layer this big made phones lag */
 :where(html,body,body *){touch-action:manipulation} /* no double-tap page zoom anywhere */
 #world.farz .pc b{font-size:calc(15px*var(--nz,1))!important;line-height:1.05!important;word-break:break-word;margin-top:2px!important}

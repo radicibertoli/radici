@@ -55,7 +55,7 @@ function liveTable(table, fid, cb, onErr) {
   let rows = new Map(), ready = false, dead = false, subscribedOnce = false;
   let PH = new Map(), FL = new Map();
   const withPhone = r => { if (table !== 'people') return r.data; const d = { ...r.data }; delete d.phone; const v = PH.get(r.id), f = FL.get(r.id);
-    d.phone = v && v.phone ? v.phone : ''; d.phoneVis = (v && v.visibility) || (f && f.visibility) || 'close'; d.phoneLock = !d.phone && !!(f && f.has_phone); return d; };
+    d.phone = v && v.phone ? v.phone : ''; d.phoneVis = (v && v.visibility) || (f && f.visibility) || 'family'; d.phoneLock = !d.phone && !!(f && f.has_phone); return d; };
   const loadPhones = async () => { if (table !== 'people') return; try {
     const [a, b] = await Promise.all([sb.from('person_phones').select('person_id,phone,visibility').eq('family_id', fid), sb.rpc('phone_flags', { fid })]);
     if (!a.error) PH = new Map(a.data.map(x => [x.person_id, x])); if (!b.error) FL = new Map((b.data || []).map(x => [x.person_id, x])); } catch (e) {} };
