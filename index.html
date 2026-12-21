@@ -595,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=122"></script>
+<script src="i18n.js?v=123"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=122"></script>
+<script src="radici-data.js?v=123"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1037,7 +1037,8 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 function loadEcharts(){return echartsP||(echartsP=loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts-en.min.js').then(()=>loadScript('https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js')))}
 function placeOf(p,mode){if(mode==='live'){if(p.died)return null;if(typeof p.livesLat==='number'&&typeof p.livesLon==='number')return{lat:p.livesLat,lon:p.livesLon,label:p.livesIn||'Pinned place'};const g=p.livesIn&&geo(p.livesIn);return g?{...g,label:p.livesIn}:null}
   const g=p.birthPlace&&geo(p.birthPlace);return g?{...g}:null}
-function groupsFor(mode){const m=new Map();const missing=[];for(const p of Object.values(P)){const g=placeOf(p,mode);if(!g){if(mode==='live'?!p.died:true)missing.push(p);continue}const k=g.lat.toFixed(2)+','+g.lon.toFixed(2);if(!m.has(k))m.set(k,{...g,people:[]});m.get(k).people.push(p)}return{groups:[...m.values()].sort((a,b)=>b.people.length-a.people.length),missing}}
+function groupsFor(mode){const m=new Map();const missing=[];for(const p of Object.values(P)){const g=placeOf(p,mode);if(!g){if(mode==='live'?!p.died:true)missing.push(p);continue}const c=mode==='live'?countryOf(g.label):null;const k=c?'c:'+c:g.lat.toFixed(2)+','+g.lon.toFixed(2);if(!m.has(k)){const cg=c&&geo(c);m.set(k,{...g,...(cg?{lat:cg.lat,lon:cg.lon}:{}),label:c||g.label,people:[]})}m.get(k).people.push(p)}
+  m.forEach(G=>{if(G.label&&mode==='live'){const t=[...new Set(G.people.map(p=>(p.livesIn||'').trim()))];if(t.length===1&&t[0])G.label=t[0]}});return{groups:[...m.values()].sort((a,b)=>b.people.length-a.people.length),missing}}
 const probe=document.createElement('i');probe.hidden=true;document.body.appendChild(probe);
 const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
 
@@ -1387,7 +1388,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v122 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v123 · 21/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
