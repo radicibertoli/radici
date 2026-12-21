@@ -3018,7 +3018,7 @@ mini.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
 {const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);nzCur=0;try{drawMini();nameZoom()}catch(e){}return o}}
 /* title: real years from the oldest ancestor */
 function treeYears(){const ys=Object.values(P).map(p=>yr(p.born)||yr(p.deathDate)).filter(Boolean);return ys.length?Math.min(...ys):null}
-{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=treeYears();const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
+{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=showOld?treeYears():cfg.since;const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
 
 boot();
 }
