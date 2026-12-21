@@ -97,7 +97,8 @@ input,select,textarea{font-size:16px;width:100%;padding:11px 12px;border:1px sol
   <div class="wrap"><div class="panel card" id="authBox"></div></div>
 </section>
 
-<section id="home" hidden><p class="devby devhome" id="devHome">Developed by Laura and Benito</p>
+<p class="devby devhome" id="devHome">Developed by Laura and Benito</p>
+<section id="home" hidden>
   <div class="hero">
     <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="#fff" d="M100 10c-30 0-52 22-52 46-18 4-30 20-30 38 0 22 18 40 40 40h30v56h24v-56h30c22 0 40-18 40-40 0-18-12-34-30-38 0-24-22-46-52-46z"/></svg>
     <h1>Your family, all in one tree</h1>
@@ -594,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=121"></script>
+<script src="i18n.js?v=122"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=121"></script>
+<script src="radici-data.js?v=122"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1386,7 +1387,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v121 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v122 · 21/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -2586,9 +2587,9 @@ function popConfetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches
 /* ---------- friendly "how are we related": plain sentences through real people + a mini tree ---------- */
 const RLG=['fr','ar','it'].includes(window.RD_LANG)?window.RD_LANG:'en';
 const RW={
- en:{up1:['dad','mum','parent'],up2:['grandpa','grandma','grandparent'],down1:['son','daughter','child'],down2:['grandson','granddaughter','grandchild'],sib:['brother','sister','sibling'],hsib:['half-brother','half-sister','half-sibling'],unc:['uncle','aunt','uncle or aunt'],nep:['nephew','niece','nephew or niece'],cou:['cousin','cousin','cousin'],cou2:['second cousin','second cousin','second cousin'],cou3:['third cousin','third cousin','third cousin'],sp:['husband','wife','partner'],exsp:['former husband','former wife','former partner']},
- fr:{up1:['père','mère','parent'],up2:['grand-père','grand-mère','grand-parent'],down1:['fils','fille','enfant'],down2:['petit-fils','petite-fille','petit-enfant'],sib:['frère','sœur','frère ou sœur'],hsib:['demi-frère','demi-sœur','demi-frère ou sœur'],unc:['oncle','tante','oncle ou tante'],nep:['neveu','nièce','neveu ou nièce'],cou:['cousin','cousine','cousin'],cou2:['petit-cousin','petite-cousine','petit-cousin'],cou3:['arrière-petit-cousin','arrière-petite-cousine','arrière-petit-cousin'],sp:['mari','femme','conjoint'],exsp:['ancien époux','ancienne épouse','ancien conjoint']},
- it:{up1:['papà','mamma','genitore'],up2:['nonno','nonna','nonno'],down1:['figlio','figlia','figlio'],down2:['nipote','nipote','nipote'],sib:['fratello','sorella','fratello'],hsib:['fratellastro','sorellastra','fratellastro'],unc:['zio','zia','zio'],nep:['nipote','nipote','nipote'],cou:['cugino','cugina','cugino'],cou2:['cugino di secondo grado','cugina di secondo grado','cugino di secondo grado'],cou3:['cugino di terzo grado','cugina di terzo grado','cugino di terzo grado'],sp:['marito','moglie','partner'],exsp:['ex marito','ex moglie','ex partner']}};
+ en:{up1:['dad','mum','parent'],up2:['grandpa','grandma','grandparent'],down1:['son','daughter','child'],down2:['grandson','granddaughter','grandchild'],sib:['brother','sister','sibling'],hsib:['half-brother','half-sister','half-sibling'],unc:['uncle','aunt','uncle or aunt'],nep:['nephew','niece','nephew or niece'],cou:['cousin','cousin','cousin'],cou2:['second cousin','second cousin','second cousin'],cou3:['third cousin','third cousin','third cousin'],sp:['husband','wife','partner'],ptn:['partner','partner','partner'],exsp:['former husband','former wife','former partner']},
+ fr:{up1:['père','mère','parent'],up2:['grand-père','grand-mère','grand-parent'],down1:['fils','fille','enfant'],down2:['petit-fils','petite-fille','petit-enfant'],sib:['frère','sœur','frère ou sœur'],hsib:['demi-frère','demi-sœur','demi-frère ou sœur'],unc:['oncle','tante','oncle ou tante'],nep:['neveu','nièce','neveu ou nièce'],cou:['cousin','cousine','cousin'],cou2:['petit-cousin','petite-cousine','petit-cousin'],cou3:['arrière-petit-cousin','arrière-petite-cousine','arrière-petit-cousin'],sp:['mari','femme','conjoint'],ptn:['conjoint','conjointe','conjoint'],exsp:['ancien époux','ancienne épouse','ancien conjoint']},
+ it:{up1:['papà','mamma','genitore'],up2:['nonno','nonna','nonno'],down1:['figlio','figlia','figlio'],down2:['nipote','nipote','nipote'],sib:['fratello','sorella','fratello'],hsib:['fratellastro','sorellastra','fratellastro'],unc:['zio','zia','zio'],nep:['nipote','nipote','nipote'],cou:['cugino','cugina','cugino'],cou2:['cugino di secondo grado','cugina di secondo grado','cugino di secondo grado'],cou3:['cugino di terzo grado','cugina di terzo grado','cugino di terzo grado'],sp:['marito','moglie','partner'],ptn:['compagno','compagna','partner'],exsp:['ex marito','ex moglie','ex partner']}};
 const RS={
  en:{you:'You',how:'Step by step',is:'is',was:'was',all:(b,a)=>`Here’s how ${b} is related to ${a}`,youO:'you',bro:'brothers',sis:'sisters',bs:'brother and sister',same:(o,k,w,m)=>`${o?'you both have':''}${o?'':`they both have`} the same ${w}, ${m}`,tap:'Tap a face to see them in the tree'},
  fr:{you:'Toi',how:'Étape par étape',is:'est',was:'était',all:(b,a)=>`Voici comment ${b} est lié(e) à ${a}`,youO:'toi',bro:'frères',sis:'sœurs',bs:'frère et sœur',tap:'Touche un visage pour le voir dans l’arbre'},
@@ -2601,7 +2602,7 @@ const RS2={
  fr:{meet:n=>`Voici ${n} ! 👋`,rem:n=>`Souvenons-nous de ${n} 🕊️`,story:'Voici l’histoire 👇',and:'Et ',so:h=>`Donc ${h} ! 🎉`,both:'et'},
  it:{meet:n=>`Ecco ${n}! 👋`,rem:n=>`Ricordiamo ${n} 🕊️`,story:'Ecco la storia 👇',and:'E ',so:h=>`Quindi ${h}! 🎉`,both:'e'},
  ar:{meet:n=>`تعرّف على ${n}! 👋`,rem:n=>`لنتذكّر ${n} 🕊️`,story:'إليك القصة 👇',and:'و',so:h=>`إذًا، ${h}! 🎉`,both:'و'}};
-const REMO={sp:'💍',exsp:'💔',up1:'🌳',up2:'👴',down1:'👶',down2:'🍼',sib:'👫',hsib:'👫',unc:'🤗',nep:'🧒',cou:'🤝'};
+const REMO={sp:'💍',ptn:'❤️',exsp:'💔',up1:'🌳',up2:'👴',down1:'👶',down2:'🍼',sib:'👫',hsib:'👫',unc:'🤗',nep:'🧒',cou:'🤝'};
 const sxI=s=>s==='M'?0:s==='F'?1:2;
 const rw=t=>RW[RLG][t.k][sxI(t.s)];
 const VOW=/^[aeiouhéèêàâîôûœ]/i;
@@ -2623,7 +2624,7 @@ function arW(t){const f=t.s==='F';switch(t.k){
  case'nep':return (f?'ابنة ':'ابن ')+(t.via==='F'?'أخت':'أخ');
  case'cou':return (f?'ابنة ':'ابن ')+(t.side==='m'?(t.via==='F'?'خالة':'خال'):(t.via==='F'?'عمة':'عم'));
  case'cou2':case'cou3':return f?'قريبة':'قريب';
- case'sp':return f?'زوجة':'زوج';case'exsp':return f?'طليقة':'طليق'}}
+ case'sp':return f?'زوجة':'زوج';case'ptn':return f?'شريكة':'شريك';case'exsp':return f?'طليقة':'طليق'}}
 const arC=(t,c)=>{const w=arW(t);return w==='أخ'?(c==='gen'?'أخي':'أخو'):w};
 const arY=(t,c)=>{const w=arW(t),i=w.lastIndexOf(' '),h=w.slice(0,i+1),l=w.slice(i+1);
   return h+(l==='أخ'?(c==='gen'&&!h?'أخيك':h?'أخيك':'أخوك'):l.endsWith('ة')?l.slice(0,-1)+'تك':l+'ك')};
@@ -2665,14 +2666,14 @@ const RPAT={s:'sp',p:'up1',pp:'up2',c:'down1',cc:'down2',pc:'sib',ppc:'unc',pcc:
 function relSegs(path,hops){const segs=[];let i=0;const line=hops.length>=3&&(hops.every(h=>h==='p')||hops.every(h=>h==='c'));
  while(i<hops.length){let L=Math.min(4,hops.length-i);if(line)L=1;while(L>1&&!RPAT[hops.slice(i,i+L).join('')])L--;
   const n=path.slice(i,i+L+1),Y=n[n.length-1],X=n[0];let k=RPAT[hops.slice(i,i+L).join('')];const t={k,s:P[Y].sex};
-  if(k==='sp'){const u=unionBetween(X,Y);if(u&&u.divorced)t.k='exsp'}
+  if(k==='sp'){const u=unionBetween(X,Y);if(u&&u.divorced)t.k='exsp';else if(u&&u.partner)t.k='ptn'}
   if(k==='sib'){const a=parentsOf(X),b=parentsOf(Y);if(a.length!==b.length||a.some(z=>!b.includes(z)))t.k='hsib'}
   if(k==='unc'){t.side=P[n[1]].sex==='F'?'m':'f'}
   if(k==='nep'){t.via=P[n[2]].sex}
   if(k==='cou'){t.side=P[n[1]].sex==='F'?'m':'f';t.via=P[n[3]].sex}
   segs.push({n,X,Y,t});i+=L}
  return segs}
-function relSimple(path,hops){let h=hops.join(''),end=null;if(/s$/.test(h)&&!/s/.test(h.slice(0,-1))){const a=path[path.length-2],b=path[path.length-1],u0=unionBetween(a,b);end={k:u0&&u0.divorced?'exsp':'sp',s:P[b].sex};h=h.slice(0,-1)}
+function relSimple(path,hops){let h=hops.join(''),end=null;if(/s$/.test(h)&&!/s/.test(h.slice(0,-1))){const a=path[path.length-2],b=path[path.length-1],u0=unionBetween(a,b);end={k:u0&&u0.divorced?'exsp':u0&&u0.partner?'ptn':'sp',s:P[b].sex};h=h.slice(0,-1)}
  const m=h.match(/^(p*)(c*)$/);if(!m)return null;const u=m[1].length,v=m[2].length;if(!u&&!v)return null;const S=i=>P[path[i]].sex;let ts=[];
  if(!u||!v){const k=u||v,dr=u?'up':'down';if(k>4)return null;ts=k<=2?[{k:dr+k,s:S(k)}]:k===3?[{k:dr+'2',s:S(2)},{k:dr+'1',s:S(3)}]:[{k:dr+'2',s:S(2)},{k:dr+'2',s:S(4)}]}
  else{const n=Math.min(u,v),xu=u-n,xd=v-n;if(xu>2||xd>2||n>4)return null;const core=u+n;
@@ -4407,7 +4408,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])
 .xotop-l li{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.xotop-l li.me b{color:var(--green)}
 .xotop-l span{color:var(--muted)}
 
-.devhome{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin:0;pointer-events:none;z-index:1}
+.devhome{display:none;position:fixed;left:0;right:0;bottom:0;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font-size:11px;color:var(--muted);background:var(--bg);margin:0;pointer-events:none;z-index:5}
+body:has(#home:not([hidden])) #devHome{display:block}
+#home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)!important}
 </style>
 </body>
 </html>
