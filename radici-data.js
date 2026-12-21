@@ -51,6 +51,8 @@ async function fetchAll(table, fid) {
   }
   return out;
 }
+const LIVE = new Map();
+const liveRefresh = (table, fid) => { const f = LIVE.get(table + ':' + fid); return f ? f() : Promise.resolve(); };
 function liveTable(table, fid, cb, onErr) {
   let rows = new Map(), ready = false, dead = false, subscribedOnce = false;
   let PH = new Map(), FL = new Map();
@@ -73,8 +75,9 @@ function liveTable(table, fid, cb, onErr) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'person_phones', filter: `family_id=eq.${fid}` }, async () => { await loadPhones(); if (ready) emit(); }).subscribe() : null;
   const vis = () => { if (document.visibilityState === 'visible' && ready) load(); };
   document.addEventListener('visibilitychange', vis);
+  LIVE.set(table + ':' + fid, load);
   load();
-  return () => { dead = true; document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); if (ch2) sb.removeChannel(ch2); };
+  return () => { dead = true; if (LIVE.get(table + ':' + fid) === load) LIVE.delete(table + ':' + fid); document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); if (ch2) sb.removeChannel(ch2); };
 }
 
 /* ---------- the same small API the app already used ---------- */
@@ -95,9 +98,9 @@ const db = {
     };
     return {
       async get() { const d = sbCheck(await sb.from(table).select('id,data').eq('family_id', fid).eq('id', id).maybeSingle()); return { id, exists: !!d, data: () => d && d.data }; },
-      async set(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.from(table).upsert({ family_id: fid, id, data: x })); },
-      async update(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.rpc('patch_doc', { tbl: table, fid, did: id, patch: x })); },
-      async delete() { const r = sbCheck(await sb.from(table).delete().eq('family_id', fid).eq('id', id).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } }
+      async set(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.from(table).upsert({ family_id: fid, id, data: x })); await liveRefresh(table, fid); },
+      async update(x) { x = await prepPhoto(fid, id, x); sbCheck(await sb.rpc('patch_doc', { tbl: table, fid, did: id, patch: x })); await liveRefresh(table, fid); },
+      async delete() { const r = sbCheck(await sb.from(table).delete().eq('family_id', fid).eq('id', id).select('id')); if (!r.length) { const e = new Error('not allowed'); e.code = 'permission'; throw e; } await liveRefresh(table, fid); }
     };
   },
   collection(path) {

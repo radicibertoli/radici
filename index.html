@@ -215,7 +215,7 @@ body.nlb .nav{padding-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 </style>
 <div id="vTree" class="view mode-fam" tabindex="0" aria-label="Family tree">
   <div id="fv"><button class="bday" id="bdayBtn" hidden></button><div class="fvin" id="fvIn"></div></div>
-  <div id="world"><svg id="bgTree" aria-hidden="true"></svg><div id="chartTitle"></div><svg id="lines"></svg><div id="cards"></div></div>
+  <div id="world"><svg id="bgTree" aria-hidden="true"></svg><div id="chartTitle" data-noi18n></div><svg id="lines"></svg><div id="cards"></div></div>
   <div class="tbar">
   <div class="tb1">
     <div class="find">
@@ -595,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=124"></script>
+<script src="i18n.js?v=125"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=124"></script>
+<script src="radici-data.js?v=125"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -742,9 +742,11 @@ async function openTree(id){
 $('#homeBtn').addEventListener('click',()=>{unsub.forEach(f=>f());unsub=[];stopChat();lsSet('ft.last','');showHome(false)});
 
 function isManager(){return tree&&(tree.ownerId===me||(tree.helpers||[]).includes(me))}
-function isMinor(p){if(!p||p.died)return false;if(p.tooYoung)return true;const y=yr(p.born);return !!y&&y>new Date().getFullYear()-18}
+function underAge(p,n){if(!p||p.died)return false;if(p.tooYoung)return true;const m=String(p.born||'').match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/);if(m){const t=new Date(),d=new Date(+m[3]+n,+m[2]-1,+m[1]);return d>t}const y=+yr(p.born);return !!y&&y>=new Date().getFullYear()-n}
+function under15(p){return underAge(p,15)}
+function isMinor(p){return under15(p)||(underAge(p,18)&&!p.claimedBy)}
 function isMyKid(p){const mp=myPerson();return !!(mp&&p&&Array.isArray(p.parents)&&p.parents.includes(mp.id)&&isMinor(p))}
-function canEditP(p){return isManager()||(tree&&tree.selfEdit&&p&&p.claimedBy===me)||isMyKid(p)}
+function canEditP(p){return isManager()||(tree&&tree.selfEdit&&p&&p.claimedBy===me&&!under15(p))||isMyKid(p)}
 const myPerson=()=>Object.values(P).find(p=>p.claimedBy===me);
 
 /* ---------- graph ---------- */
@@ -903,7 +905,7 @@ function renderTree(){window.__gd=null;
     return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In loving memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>`:kidOf(id)?`<span class="sp kp">${esc(kidOf(id))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('')+(window.__glbl||'');window.__glbl='';
   $('#world').style.width=W+'px';$('#world').style.height=H+'px';
   $('#bgTree').setAttribute('width',W);$('#bgTree').setAttribute('height',H);$('#bgTree').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#bgTree').innerHTML='';
-  const ttl=cfg&&!showOld?`${cfg.title} · ${cfg.since}–${new Date().getFullYear()}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family'):'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(14,Math.min(Math.max(34,Math.min(90,W/45)),W*1.3/Math.max(8,ttl.length)))+'px';$('#chartTitle').style.whiteSpace='nowrap';
+  const _ys=Object.values(P).map(p=>+yr(p.born)).filter(Boolean),_yr=_ys.length?` · ${Math.min(..._ys)}–${Math.max(..._ys)}`:'';const ttl=cfg?`${T_(cfg.title)}${_yr}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family')+_yr:'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(14,Math.min(Math.max(34,Math.min(90,W/45)),W*1.3/Math.max(8,ttl.length)))+'px';$('#chartTitle').style.whiteSpace='nowrap';
   $('#oldBtn').hidden=!cfg;$('#oldBtn').setAttribute('aria-pressed',String(showOld));$('#oldBtn').title=showOld?'Start the tree at '+(cfg?cfg.since:''):'Show older generations';
   if(!Object.keys(pos).length)$('#cards').innerHTML=`<div style="position:absolute;left:40px;top:90px;width:280px" class="panel"><h3>No one here yet</h3><p class="muted">Start with yourself, then add parents, partners and children.</p>${isManager()?'<button class="btn pri" data-add="1">+ Add the first person</button>':''}</div>`;
 }
@@ -1310,13 +1312,13 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
    <div id="aliveBox"${p.died?' hidden':''}>
      <label for="fPhone">Phone number</label><input id="fPhone" type="tel" value="${esc(p.phone)}" placeholder="${p.phoneLock?esc(T_('Private number (already saved)')):'+961 3 123 456'}">
      <label for="fPhoneVis">${esc(T_('Who can see this number?'))}</label><select id="fPhoneVis">${[['nobody','Nobody'],['close','Close family (parents, children, brothers and sisters, partner, grandparents)'],['family','The whole family']].map(([k,l])=>`<option value="${k}"${(p.phoneVis||'family')===k?' selected':''}>${esc(T_(l))}</option>`).join('')}</select>
-     <p class="muted" style="margin:4px 0 0;font-size:14px">${esc(T_('Numbers of people under 18 are always hidden.'))}</p>
+     <p class="muted" style="margin:4px 0 0;font-size:14px">${esc(T_('Under 15, the parents choose who can see the number. From 15, everyone chooses for themselves.'))}</p>
      <label class="toggle"><input type="checkbox" id="fYoung"${p.tooYoung?' checked':''}>Too young for a phone</label>
      <label for="fEmail">Email</label><input id="fEmail" type="email" value="${esc(p.email)}">
      <label for="fLives">Lives in (city)</label><div class="row"><input id="fLives" value="${esc(p.livesIn)}" list="gaz" style="flex:1 1 200px" placeholder="Start typing a city"><button type="button" class="btn" id="pinBtn" style="flex:none">Pin on map</button></div>
      <p class="muted" id="pinTxt" style="font-size:13px;margin:6px 0 0">${pendingPin?'Pinned on the map.':'Pick a city from the list, or pin the exact spot on the map.'}</p>
    </div>
-   ${otherParents.length?`<label for="fOther">Other parent</label><select id="fOther">${otherParents.map(x=>`<option value="${esc(x.other)}">${esc(name(P[x.other]))}</option>`).join('')}<option value="">Not in the tree / unknown</option></select>`:''}
+   ${otherParents.length?`<label for="fOther">Other parent</label><select id="fOther">${otherParents.map(x=>`<option value="${esc(x.other)}">${esc(name(P[x.other]))}</option>`).join('')}<option value="">${esc(T_(P[o.to]&&P[o.to].sex==='M'?'Unknown mother (not in the tree)':P[o.to]&&P[o.to].sex==='F'?'Unknown father (not in the tree)':'Not in the tree / unknown'))}</option></select>`:''}
    ${o.rel==='partner'?`<div class="g2"><div><label for="fMDate">Wedding date</label><input id="fMDate" placeholder="22/08/1920" inputmode="numeric"></div><div><label for="fMPlace">Wedding place</label><input id="fMPlace"></div></div><label class="toggle"><input type="checkbox" id="fMDiv">They are divorced or separated</label><label class="toggle"><input type="checkbox" id="fMPart">${esc(T_('They live together but are not married'))}</label>`:''}
    ${sp.length?sp.map((x,i)=>`<div class="g2"><div><label for="fUD${i}">Wedding date with ${esc(P[x.other].first)}</label><input id="fUD${i}" data-u="${esc(x.u.id)}" data-f="date" value="${esc(x.u.date)}" inputmode="numeric"></div><div><label for="fUP${i}">Place</label><input id="fUP${i}" data-u="${esc(x.u.id)}" data-f="place" value="${esc(x.u.place)}"></div></div><label class="toggle"><input type="checkbox" data-div="${esc(x.u.id)}"${x.u.divorced?' checked':''}>Divorced or separated from ${esc(P[x.other].first||name(P[x.other]))}</label><label class="toggle"><input type="checkbox" data-upart="${esc(x.u.id)}"${x.u.partner?' checked':''}>${esc(T_('Partners, not married:'))} <span data-noi18n>${esc(P[x.other].first||name(P[x.other]))}</span></label>`).join(''):''}
    <div class="acts" style="margin:20px 0 0"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-close>Cancel</button></div>
@@ -1388,7 +1390,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v124 · 21/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v125 · 21/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -1958,7 +1960,7 @@ function photosOf(person){const s=new Set(MEM.tags.filter(t=>t.person_id===perso
 function canManagePh(ph){return !!ph&&(ph.created_by===me||isManager())}
 function phTaken(ph){if(!ph.taken_on)return '';const d=dparse(ph.taken_on);return ph.taken_precision==='year'?String(d.getFullYear()):ph.taken_precision==='month'?fmtD(d,{month:'long',year:'numeric'}):fmtD(d,{day:'numeric',month:'long',year:'numeric'})}
 function phAdded(ph){return new Date(ph.created_at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})}
-function phTitle(ph){return ph.title||T_('Family photo')}
+function phTitle(ph){return ph.title||''}
 function personYears(p){const b=parseDate(p.born),d=parseDate(p.deathDate);return b&&b.y?(p.died?(d&&d.y?`${b.y} – ${d.y}`:`${T_('born')} ${b.y} · ${T_('in loving memory')}`):`${T_('born')} ${b.y}`):p.died?T_('in loving memory'):''}
 function memFiltered(){let l=MEM.photos.slice();
   if(memAlbum!=='all')l=l.filter(p=>p.album_id===memAlbum);
@@ -3071,7 +3073,7 @@ mini.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
 {const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);nzCur=0;try{drawMini();nameZoom()}catch(e){}return o}}
 /* title: real years from the oldest ancestor */
 function treeYears(){const ys=Object.values(P).map(p=>yr(p.born)||yr(p.deathDate)).filter(Boolean);return ys.length?Math.min(...ys):null}
-{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=cfg.since;const t=$('#chartTitle');if(y0)t.textContent=`${cfg.title} · ${y0}–${new Date().getFullYear()}`}return o}}
+{const _rt=renderTree;renderTree=function(){const o=_rt.apply(this,arguments);const cfg=CHART[tid];if(cfg){const y0=cfg.since;const t=$('#chartTitle');void t}return o}}
 
 /* ---------- "Big text" switch (v100): in the ⋯ menu and in Family settings ---------- */
 function bigOn(){return document.documentElement.classList.contains('bigtext')}
@@ -4444,6 +4446,7 @@ body:has(#home:not([hidden])) #devHome{display:block}
 #memSelBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line,#ddd);border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #memSelBar span{flex:1;font-weight:600}
 #memSelBar .msdel{background:#b3261e;color:#fff;border-color:#b3261e}
+#miniMap{display:none!important}
 </style>
 </body>
 </html>
