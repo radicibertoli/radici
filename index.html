@@ -358,7 +358,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
     <div class="th-head"><button class="ib" id="thBack" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><span style="flex:1;min-width:0"><h3 id="thTitle"></h3><small id="thSub" class="muted" hidden></small></span><button class="ib" id="thInfo" hidden aria-label="Group info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.6-.2 4.6 1.3 5 4.8"/></svg></button></div>
     <div class="msgs" id="thMsgs" aria-live="polite"></div>
     <div id="thReply" hidden><div><b></b><span data-noi18n></span></div><button type="button" class="ib sm" id="thReplyX" aria-label="Cancel">✕</button></div>
-    <form class="composer" id="thForm"><label class="ib thcam" aria-label="Send a photo" title="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><input type="file" accept="image/*" id="thFile" hidden></label><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
+    <form class="composer" id="thForm"><label class="ib thcam" aria-label="Send a photo" title="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><input type="file" accept="image/*" id="thFile" hidden></label><button type="button" class="ib thmic" id="thMic" aria-label="Voice message" title="Voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
   </div>
 </div>
 
@@ -1379,13 +1379,14 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
   const members=mlist.map(m=>m.user_id).filter(x=>x!==tree.ownerId);const nm=id=>memberName(id,mlist)||'Someone';
   let h=`<div style="padding:0 16px"><h2 style="font-size:26px">Family settings</h2>
     <div class="sec" style="margin:14px 0 0"><h3>Invite relatives</h3><p style="margin:4px 0 8px">${TB('Send them this family code. They open Radici, create an account, tap {0} and type it in.',T_('Join with a code'))}</p>
-    <div class="row" style="align-items:center;margin-bottom:12px"><span style="font:700 28px/1 Fraunces,serif;letter-spacing:.08em">${esc(tree.code||'')}</span><button class="btn" data-copy="${esc(tree.code||'')}">Copy code</button></div></div>
+    <div class="row" style="align-items:center;margin-bottom:12px"><span style="font:700 28px/1 Fraunces,serif;letter-spacing:.08em">${esc(tree.code||'')}</span><button class="btn" data-copy="${esc(tree.code||'')}">Copy code</button></div>
+    <div class="qrwrap"><div id="qrBox" data-code="${esc(tree.code||'')}" aria-label="QR code"></div><p class="muted" style="margin:6px 0 0;font-size:14px">${esc(T_('Show this QR code: they scan it with their phone camera, and the sign-up opens with the family code already filled in.'))}</p></div></div>
     ${own?`<div class="sec" style="margin:14px 0 0"><h3>Name</h3><div class="row" style="margin:6px 0 12px"><input id="sName" value="${esc(tree.name)}" style="flex:1 1 200px"><button class="btn" id="sNameSave">Rename</button></div></div>
     <label class="toggle"><input type="checkbox" id="sSelf"${tree.selfEdit?' checked':''}>Let relatives fill in their own profile (they tap “This is me”)</label>
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v65 · 19/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v117 · 21/12/2026</p>
   </div>`;
   openSheet(h,{kind:'settings'});
   $('#sNameSave')?.addEventListener('click',async()=>{const n=$('#sName').value.trim();if(n)try{await db.doc('trees/'+tid).update({name:n});toast('Renamed')}catch(e){writeErr(e)}});
@@ -1675,7 +1676,7 @@ function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDat
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
   const q=m.reply_to?chatMsgs.find(x=>x.id===m.reply_to):null;
-  return h+`<div class="bub${mine?' mine':''}" data-mid="${esc(m.id)}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.reply_to?`<button type="button" class="bq" data-jump="${esc(m.reply_to)}"><b>${esc(q?(q.sender_id===me?T_('You'):memberName(q.sender_id)||T_('Someone')):'')}</b><span data-noi18n>${esc(q?(q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,90)):T_('Message deleted'))}</span></button>`:''}<button type="button" class="breply" data-breply="${esc(m.id)}" aria-label="${esc(T_('Reply'))}">↩︎</button>${m.image?`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`:''}${m.image&&m.body==='📷'?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
+  return h+`<div class="bub${mine?' mine':''}" data-mid="${esc(m.id)}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.reply_to?`<button type="button" class="bq" data-jump="${esc(m.reply_to)}"><b>${esc(q?(q.sender_id===me?T_('You'):memberName(q.sender_id)||T_('Someone')):'')}</b><span data-noi18n>${esc(q?(q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,90)):T_('Message deleted'))}</span></button>`:''}<button type="button" class="breply" data-breply="${esc(m.id)}" aria-label="${esc(T_('Reply'))}">↩︎</button>${m.image?(/\.(m4a|webm|mp4|ogg|aac)$/i.test(m.image)?`<span class="chau">🎤<audio controls preload="metadata" data-chau="${esc(m.image)}"></audio></span>`:`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`):''}${m.image&&(m.body==='📷'||m.body==='🎤')?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
 function renderThread(){$('#chatList').hidden=true;$('#chatThread').hidden=false;$('#thTitle').textContent=threadTitle(chatOpen);lastDay='';
   const g=grpOf(chatOpen);$('#thInfo').hidden=!g;$('#thSub').hidden=!g;if(g)$('#thSub').textContent=grpSub(g);
   const L=chatMsgs.filter(m=>threadKey(m)===chatOpen);
@@ -1857,7 +1858,7 @@ function openEvent(id,date,keep){const ev=evById(id);if(!ev){if(!keep)toast(T_('
   const dateTxt=fmtD(od,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(ev.end_date&&ev.end_date!==ev.start_date?' → '+fmtD(addD(od,Math.round((dparse(ev.end_date)-dparse(ev.start_date))/864e5)),{day:'numeric',month:'long'}):'');
   const ppl=(l,lab)=>l.length?`<div class="att"><small>${esc(T_(lab))} · ${l.length}</small><div>${l.map(x=>`<span class="attp">${uidPh(x.user_id)}<em>${esc(uidName(x.user_id))}</em></span>`).join('')}</div></div>`:'';
   let h=`<div class="evd">${ev.cover_url?`<img class="evcover" src="${esc(ev.cover_url)}" alt="">`:`<div class="evcover none" style="--c:${k[2]}">${k[0]}</div>`}
-  <div style="padding:0 16px">${ev.cancelled?`<p class="cxban">${esc(T_('This event was cancelled'))}</p>`:''}${catChip(ev.category)}<h2 class="evt" data-noi18n>${esc(ev.title)}</h2>${canManageEv(ev)?`<div class="evtop"><button class="btn ghost sm" data-ea="edit">✎ ${esc(T_('Edit'))}</button><button class="btn ghost sm danger" data-ea="delete">${esc(T_('Delete event'))}</button></div>`:''}
+  <div style="padding:0 16px">${ev.cancelled?`<p class="cxban">${esc(T_('This event was cancelled'))}</p>`:''}${catChip(ev.category)}${ev.visibility==='private'?`<span class="evvis">🔒 ${esc(T_('Only me'))}</span>`:ev.visibility==='chosen'?`<span class="evvis">👥 ${esc(T_('Only the people chosen'))}${ev.created_by===me?' · '+esc((ev.guests||[]).map(u=>memberName(u)).filter(Boolean).join(', ')):''}</span>`:''}<h2 class="evt" data-noi18n>${esc(ev.title)}</h2>${canManageEv(ev)?`<div class="evtop"><button class="btn ghost sm" data-ea="edit">✎ ${esc(T_('Edit'))}</button><button class="btn ghost sm danger" data-ea="delete">${esc(T_('Delete event'))}</button></div>`:''}
   <div class="evmeta"><p><span>${esc(T_('Date'))}</span>${esc(dateTxt)}</p><p><span>${esc(T_('Time'))}</span>${ev.start_time?esc(tm(ev.start_time)+(ev.end_time?' – '+tm(ev.end_time):'')):esc(T_('All day'))}</p>${ev.repeat!=='none'?`<p><span>${esc(T_('Repeats'))}</span>${esc(T_(REPS[ev.repeat]))}</p>`:''}${ev.location?`<p><span>${esc(T_('Place'))}</span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location)}" target="_blank" rel="noopener">${esc(ev.location)}</a></p>`:''}<p><span>${esc(T_('Created by'))}</span>${esc(uidName(ev.created_by))}</p></div>
   ${ev.description?`<p class="evdesc" data-noi18n>${esc(ev.description)}</p>`:''}
   ${ev.cancelled?'':`<h3 class="kick">${esc(T_('Are you coming?'))}</h3><div class="rsvp">${[['going','✓ ','Going'],['maybe','? ','Maybe'],['no','✕ ','Not going']].map(([s,i,l])=>`<button data-rs="${s}" class="${r.mine===s?'on '+s:''}">${i}${esc(T_(l))}<small>${r[s].length}</small></button>`).join('')}</div>`}
@@ -1880,7 +1881,8 @@ $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return
     if(ea.dataset.ea==='cancel'||ea.dataset.ea==='restore'){try{await rdSaveEvent(tid,st.id,{cancelled:ea.dataset.ea==='cancel'});toast(T_(ea.dataset.ea==='cancel'?'Event cancelled. The family was told.':'Event restored'));await calLoad()}catch(err){writeErr(err)}return}
     if(ea.dataset.ea==='delete'){if(ea.dataset.sure!=='1'){ea.dataset.sure='1';document.querySelectorAll('[data-ea=delete]').forEach(x=>{x.dataset.sure='1';x.textContent=T_('Tap again to delete for everyone')});return}
       try{await rdDeleteEvent(st.id);closeSheet();toast(T_('Event deleted'));await calLoad()}catch(err){writeErr(err)}}return}
-  if(st.kind==='evedit'){const c=e.target.closest('[data-cat]');if(c){$('#evCat').value=c.dataset.cat;document.querySelectorAll('#evCats [data-cat]').forEach(b=>b.classList.toggle('on',b===c));return}
+  if(st.kind==='evedit'){const c=e.target.closest('[data-cat]');if(c){$('#evCat').value=c.dataset.cat;document.querySelectorAll('#evCats [data-cat]').forEach(b=>b.classList.toggle('on',b===c));evVisSync();return}
+    const vb=e.target.closest('[data-vis]');if(vb){$('#evVis').value=vb.dataset.vis;evVisSync();return}
     if(e.target.closest('#evCoverRm')){$('#evCoverV').value='';$('#evCoverP').innerHTML='';return}
     if(e.target.closest('#evAllDay')){const on=$('#evAllDay').checked;$('#evTimes').hidden=on}return}
   if(st.kind==='notes'){const n=e.target.closest('[data-note]');if(n){const x=NOTES.find(y=>y.id==n.dataset.note);if(x&&x.photo_id){if(phById(x.photo_id)){show('vMem');openPhoto(x.photo_id)}else toast(T_('This photo was deleted.'));return}if(x&&x.event_id&&evById(x.event_id)){if(view!=='vCal')show('vCal');openEvent(x.event_id,x.kind==='reminder'?x.body:null)}else toast(T_('This event was deleted.'));return}
@@ -1901,16 +1903,20 @@ function openEvEdit(id,day){const ev=id?evById(id):null;if(id&&!canManageEv(ev))
   <label for="evDesc">${esc(T_('Description'))}</label><textarea id="evDesc" rows="3" maxlength="4000">${esc(v.description)}</textarea>
   <label>${esc(T_('Cover photo (optional)'))}</label><input type="hidden" id="evCoverV" value="${esc(v.cover_url)}"><div class="coverp" id="evCoverP">${v.cover_url?`<img src="${esc(v.cover_url)}" alt=""><button type="button" class="ib sm" id="evCoverRm" aria-label="Remove photo">✕</button>`:''}</div>
   <label class="btn ghost" style="display:inline-flex;margin-top:6px">${esc(T_('Choose photo'))}<input id="evCoverIn" type="file" accept="image/*" hidden></label>
+  ${evVisHTML(ev)}
   <p class="err" id="evErr" role="alert"></p><button class="btn pri" style="width:100%;margin-top:10px" id="evSave">${esc(T_(ev?'Save changes':'Create event'))}</button>
-  <p class="muted" style="font-size:13px;text-align:center">${esc(T_(ev?'Everyone in the family will be told about the change.':'Everyone in the family will be told about it.'))}</p></form></div>`,{kind:'evedit',id});}
+  <p class="muted" id="evNote" style="font-size:13px;text-align:center">${esc(evVisNote(ev?ev.visibility||'family':'',!!ev))}</p></form></div>`,{kind:'evedit',id});}
 let evSaving=false;
 async function saveEv(){if(evSaving)return;const st=sheetState;const g=s=>$(s).value.trim();const allDay=$('#evAllDay').checked;
   const d={title:g('#evTitle'),category:g('#evCat')||'other',start_date:g('#evDate'),end_date:g('#evEnd')||null,start_time:allDay?null:(g('#evT1')||null),end_time:allDay?null:(g('#evT2')||null),location:g('#evLoc'),repeat:g('#evRep'),description:$('#evDesc').value.trim(),cover_url:$('#evCoverV').value};
   if(!d.title||!d.start_date){$('#evErr').textContent=T_('Add a title and a date.');return}
+  d.visibility=d.category==='birthday'?'family':$('#evVis').value;d.guests=d.visibility==='chosen'?[...document.querySelectorAll('#evGuests input:checked')].map(x=>x.value):[];
+  if(!d.visibility){$('#evErr').textContent=T_('Choose who can see this event.');return}
+  if(d.visibility==='chosen'&&!d.guests.length){$('#evErr').textContent=T_('Pick at least one person.');return}
   if(d.end_date&&d.end_date<d.start_date){$('#evErr').textContent=T_('The end date is before the start date.');return}
   if(d.end_date===d.start_date)d.end_date=null;
   evSaving=true;$('#evSave').disabled=true;$('#evSave').textContent=T_('Saving…');
-  try{const id=await rdSaveEvent(tid,st.id,d);await calLoad();calSel=d.start_date;const dd=dparse(d.start_date);calCur=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate());if(view!=='vCal')show('vCal');else renderCal();openEvent(id,d.start_date);toast(T_(st.id?'Saved':'Event created. The family was told.'))}
+  try{const id=await rdSaveEvent(tid,st.id,d);await calLoad();calSel=d.start_date;const dd=dparse(d.start_date);calCur=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate());if(view!=='vCal')show('vCal');else renderCal();openEvent(id,d.start_date);toast(T_(st.id?'Saved':d.visibility==='private'?'Event created. Only you can see it.':d.visibility==='chosen'?'Event created. The people you chose were told.':'Event created. The family was told.'))}
   catch(err){$('#evErr').textContent=T_('Couldn’t save. Check your connection and try again.');$('#evSave').disabled=false;$('#evSave').textContent=T_(st.id?'Save changes':'Create event')}
   finally{evSaving=false}}
 /* ---------- notifications ---------- */
@@ -2475,7 +2481,7 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcf
   try{const c=await rdPostComment(f.dataset.pcform,t,f.dataset.reply||null);delete f.dataset.reply;if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
   catch(x){toast(T_('Could not save. Check your connection and try again.'))}finally{btn.disabled=false}});
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='pnFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
-  pnFile=f;$('#pnPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#pnGo').disabled=false});
+  pnFile=f;$('#pnPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv"><small class="muted pvhint">🔍 ${esc(T_('Tap the photo to see it big'))}</small>`;$('#pnGo').disabled=false});
 const ABOUT_F=[['w','💼','What I do','Studies, job, school, what keeps you busy…'],['l','❤️','What I love','Hobbies, sports, music, food, places…'],['m','✍️','More about me','Anything you want the family to know about you.']];
 function aboutOf(uid){const a=(PROF[uid]||{}).about;if(!a)return{};try{const o=JSON.parse(a);return o&&typeof o==='object'?o:{m:String(a)}}catch(e){return{m:String(a)}}}
 function aboutCard(p){if(!p||!p.claimedBy||p.died)return '';const uid=p.claimedBy,mine=uid===me,a=aboutOf(uid);const rows=ABOUT_F.filter(f=>a[f[0]]).map(f=>`<div class="abrow"><span class="abic" aria-hidden="true">${f[1]}</span><div><b>${esc(T_(f[2]))}</b><p>${esc(a[f[0]])}</p></div></div>`).join('');
@@ -2500,7 +2506,7 @@ function openStoryAdd(){stFile=null;openSheet(`<div style="padding:0 16px 16px">
   <div id="stPrev"></div><input id="stCap" maxlength="200" placeholder="${esc(T_('Add a caption (optional)'))}" style="width:100%;margin-top:12px">
   <p class="err" id="stErr" hidden></p><button class="btn pri" id="stGo" style="width:100%;margin-top:14px" disabled>${esc(T_('Share to my story'))}</button></div>`,{kind:'storyadd'})}
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='stFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
-  stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv">`;$('#stGo').disabled=false});
+  stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv"><small class="muted pvhint">🔍 ${esc(T_('Tap the photo to see it big'))}</small>`;$('#stGo').disabled=false});
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('#stGo');if(!b||!stFile)return;b.disabled=true;const err=$('#stErr');err.hidden=true;b.textContent=T_('Sharing…');
   try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,await rdStoryUrls([s.path]));closeSheet();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();navFacePaint();toast(T_('Added to your story'))}
   catch(x){err.textContent=T_('Could not share. Check your connection and try again.');err.hidden=false;b.disabled=false;b.textContent=T_('Share to my story')}});
@@ -3401,6 +3407,60 @@ document.addEventListener('click',e=>{
 function syncBarColor(){try{const m=document.querySelector('meta[name=theme-color]');if(!m||document.documentElement.dataset.look==='gold')return;const c=getComputedStyle(document.querySelector('.top')||document.body).backgroundColor;if(c&&m.content!==c)m.content=c}catch(e){}}
 new MutationObserver(()=>requestAnimationFrame(syncBarColor)).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme','data-look']});
 setTimeout(syncBarColor,300);
+/* v118: who can see an event (DB 28) */
+function evVisNote(v,edit){if(v==='private')return T_('Only you will see this event.');if(v==='chosen')return T_(edit?'Only the people you chose will be told about the change.':'Only the people you choose will see it and be told.');if(v==='family')return T_(edit?'Everyone in the family will be told about the change.':'Everyone in the family will be told about it.');return T_('Choose who can see this event.')}
+function evVisHTML(ev){const v=ev?(ev.visibility||'family'):'';const sel=new Set(ev&&ev.guests||[]);const others=(chatMlist||[]).filter(m=>m.user_id!==me);
+  return `<label style="display:block;margin-top:16px">${esc(T_('Who can see this event?'))}</label><input type="hidden" id="evVis" value="${v}"><div class="cats evvisb" id="evVisB">${[['private','🔒','Only me'],['chosen','👥','People I choose'],['family','🌳','The whole family']].map(([k,i,l])=>`<button type="button" data-vis="${k}" class="${v===k?'on':''}">${i} ${esc(T_(l))}</button>`).join('')}</div>
+  <p class="muted" id="evBdayVis" style="font-size:13px" hidden>🎂 ${esc(T_('Birthdays are always shared with the whole family.'))}</p>
+  <div id="evGuests" class="picklist"${v==='chosen'?'':' hidden'}>${others.length?memberRows(others,'check',sel):`<p class="muted">${esc(T_('Nobody else is on Radici yet.'))}</p>`}</div>`}
+function evVisSync(){const b=$('#evCat')&&$('#evCat').value==='birthday';if(b)$('#evVis').value='family';const v=$('#evVis').value;
+  document.querySelectorAll('#evVisB [data-vis]').forEach(x=>{x.classList.toggle('on',x.dataset.vis===v);x.disabled=b&&x.dataset.vis!=='family'});
+  $('#evBdayVis').hidden=!b;$('#evGuests').hidden=v!=='chosen';const n=$('#evNote');if(n)n.textContent=evVisNote(v,!!sheetState.id)}
+/* v118: tap a chosen photo to see it big before posting */
+function bigPreview(srcs,i){let n=i||0;const d=document.createElement('div');d.id='pvBig';d.setAttribute('role','dialog');
+  const draw=()=>{d.innerHTML=`<button class="pvx" aria-label="${esc(T_('Close'))}">✕</button><img src="${esc(srcs[n])}" alt="">${srcs.length>1?`<button class="pvn pvl" aria-label="‹">‹</button><button class="pvn pvr" aria-label="›">›</button><span class="pvc">${n+1} / ${srcs.length}</span>`:''}`};draw();
+  d.addEventListener('click',e=>{if(e.target.closest('.pvl')){n=(n+srcs.length-1)%srcs.length;draw();return}if(e.target.closest('.pvr')){n=(n+1)%srcs.length;draw();return}if(e.target.tagName!=='IMG')d.remove()});
+  let sx=null;d.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',e=>{if(sx==null||srcs.length<2)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){n=(n+(dx<0?1:srcs.length-1))%srcs.length;draw()}});
+  document.body.appendChild(d)}
+document.addEventListener('click',e=>{const im=e.target.closest('#pnPrev img,#stPrev img,#muPre .pv img,#evCoverP img');if(!im)return;e.preventDefault();e.stopPropagation();const box=im.closest('#pnPrev,#stPrev,#muPre,#evCoverP');const imgs=[...box.querySelectorAll('img')];bigPreview(imgs.map(x=>x.src),imgs.indexOf(im))},true);
+/* v118: a message in a group we don't know yet (just created) → load groups so the chat shows it */
+{const _onm=onNewMsg;onNewMsg=function(m){_onm(m);if(m.group_id&&!chatGroups.some(g=>g.id===m.group_id)){const f=chatFid;reloadGroups(f).then(()=>{if(chatFid!==f)return;if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()})}}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&chatFid){const f=chatFid;reloadGroups(f).then(()=>{if(chatFid!==f)return;if(view==='vChat'&&!chatOpen)renderChatList();updateBadge()})}});
+/* v118: QR code next to the family code; ?join=CODE opens sign-up with the code filled in */
+const JOIN_URL='https://radicibertoli.github.io/radici/?join=';
+function drawQR(){const b=$('#qrBox');if(!b||b.dataset.done||!b.dataset.code)return;b.dataset.done='1';
+  const go=()=>{try{const q=qrcode(0,'M');q.addData(JOIN_URL+encodeURIComponent(b.dataset.code));q.make();b.innerHTML=q.createSvgTag({cellSize:6,margin:3,scalable:true})}catch(e){b.textContent=''}};
+  if(window.qrcode)go();else{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=go;sc.onerror=()=>{b.dataset.done=''};document.head.appendChild(sc)}}
+new MutationObserver(()=>{if($('#qrBox')&&!$('#qrBox').dataset.done)drawQR()}).observe(document.getElementById('sheet'),{childList:true,subtree:true});
+{const _sa=showAuth;showAuth=function(mode,email){let j=null;try{j=new URLSearchParams(location.search).get('join')}catch(e){}
+  if(j&&mode==='in'&&!window.__joinUsed){window.__joinUsed=1;mode='up'}_sa(mode,email);if(j&&$('#aFam')&&!$('#aFam').value)$('#aFam').value=j.toUpperCase().slice(0,12)}}
+/* v118: voice messages in chat (stored like chat photos, private bucket "chat") */
+let vRec=null;
+function vMime(){if(!window.MediaRecorder)return null;for(const t of ['audio/mp4','audio/webm;codecs=opus','audio/webm'])if(MediaRecorder.isTypeSupported(t))return t;return ''}
+function vBar(on){let b=$('#vBar');if(!on){b&&b.remove();return}if(!b){b=document.createElement('div');b.id='vBar';b.innerHTML=`<span class="vdot"></span><b id="vTime">0:00</b><span style="flex:1">${esc(T_('Recording…'))}</span><button type="button" class="btn ghost sm" id="vCancel">${esc(T_('Cancel'))}</button><button type="button" class="btn pri sm" id="vSend">${esc(T_('Send'))}</button>`;$('#thForm').before(b)}}
+async function vStart(){if(vRec)return;const mt=vMime();if(mt===null||!navigator.mediaDevices){toast(T_('Voice messages don’t work on this phone.'));return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(T_('Allow the microphone to send a voice message.'));return}
+  const r=new MediaRecorder(st,mt?{mimeType:mt}:undefined),parts=[];r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  vRec={r,st,parts,k:chatOpen,t0:Date.now(),send:false,iv:setInterval(()=>{const s=Math.floor((Date.now()-vRec.t0)/1000);const t=$('#vTime');if(t)t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=180)vStop(true)},500)};
+  r.onstop=()=>{const v=vRec;vRec=null;clearInterval(v.iv);v.st.getTracks().forEach(t=>t.stop());vBar(false);if(v.send&&v.parts.length)vUpload(new Blob(v.parts,{type:r.mimeType||mt||'audio/mp4'}),v.k,Date.now()-v.t0)};
+  r.start();vBar(true)}
+function vStop(send){if(!vRec)return;vRec.send=send;try{vRec.r.stop()}catch(e){}}
+async function vUpload(blob,k,ms){if(ms<800){toast(T_('Too short. Tap the microphone, talk, then tap Send.'));return}if(!chatFid||!k)return;const box=$('#thMsgs');
+  const tmp=document.createElement('div');tmp.className='bub mine sending';tmp.innerHTML=`🎤 <small>${esc(T_('Sending…'))}</small>`;box&&box.appendChild(tmp);
+  try{const ext=/webm/.test(blob.type)?'webm':'m4a';const path=`${chatFid}/${me}/${crypto.randomUUID()}.${ext}`;
+    sbCheck(await sb.storage.from('chat').upload(path,blob,{contentType:blob.type.split(';')[0]||'audio/mp4'}));CHURL[path]=URL.createObjectURL(blob);
+    const gk=k.startsWith('g:')?k.slice(2):null;const m=await rdSend(chatFid,me,k===GROUP||gk?null:k,'🎤',gk,path);tmp.remove();
+    if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);if(chatOpen===k)appendMsg(m)}markRead(k)}
+  catch(x){tmp.remove();toast(T_('Voice message not sent. Check your connection and try again.'))}}
+document.addEventListener('click',e=>{if(e.target.closest('#thMic')){vRec?vStop(true):vStart();return}if(e.target.closest('#vCancel')){vStop(false);return}if(e.target.closest('#vSend')){vStop(true)}});
+function auHydrate(){document.querySelectorAll('#thMsgs audio[data-chau]:not([src])').forEach(async a=>{const p=a.dataset.chau;try{if(!CHURL[p])CHURL[p]=await rdChatUrl(p);a.src=CHURL[p]}catch(e){a.closest('.chau')?.classList.add('broken')}})}
+{const _rt=renderThread;renderThread=function(){_rt();auHydrate();if(vRec&&vRec.k!==chatOpen)vStop(false)}} {const _am=appendMsg;appendMsg=function(m){_am(m);auHydrate()}}
+/* v118: delete my account (Family settings) */
+async function delAccount(btn){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent=T_('Tap again: delete my account for good');return}
+  btn.disabled=true;try{const r=await sb.rpc('delete_my_account');if(r.error)throw r.error;try{await pushForget()}catch(e){}await sb.auth.signOut();toast(T_('Your account was deleted.'));location.reload()}
+  catch(e){btn.disabled=false;delete btn.dataset.sure;btn.textContent=T_('Delete my account');toast(/OWNER/.test(String(e.message))?T_('You own a family: give it to someone else before deleting your account.'):T_('Couldn’t delete. Check your connection and try again.'))}}
+document.addEventListener('click',e=>{const b=e.target.closest('#delAcct');if(b)delAccount(b)});
+{const _os9=openSheet;openSheet=function(h,o){const r=_os9.apply(this,arguments);if(o&&o.kind==='settings'){const box=$('#sheet');if(box&&!box.querySelector('#delAcct')){const d=document.createElement('div');d.className='sec delacct';d.style.cssText='margin:28px 16px 20px;padding-top:14px;border-top:1px solid var(--line)';d.innerHTML=`<h3>${esc(T_('Delete my account'))}</h3><p class="muted" style="margin:4px 0 10px">${esc(T_('Your login, messages, posts and photos you added are deleted. Your card stays in the family tree.'))}</p><button class="btn ghost danger" id="delAcct" style="width:100%">${esc(T_('Delete my account'))}</button>`;(box.querySelector('h2')?.parentElement||box).appendChild(d)}}return r}}
 boot();
 }
 </script>
@@ -4216,6 +4276,32 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])
 .top .ib svg{stroke-width:2.3}
 .wrap.mem{padding-top:8px!important}
 .view>.wrap:first-child{padding-top:10px}
+
+.evvisb button:disabled{opacity:.4}
+.evvisb button.on{background:var(--green)!important;color:#fff!important;border-color:var(--green)!important}
+.evvis{display:inline-block;margin-left:6px;font-size:13px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--green) 10%,transparent);color:var(--green);font-weight:600}
+#evGuests{max-height:260px;overflow:auto;margin-top:6px}
+
+#pvBig{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 50px) 8px calc(env(safe-area-inset-bottom,0px) + 40px)}
+#pvBig img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+#pvBig .pvx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
+#pvBig .pvn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:60px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:30px;border-radius:10px}
+#pvBig .pvl{left:6px}#pvBig .pvr{right:6px}
+#pvBig .pvc{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);color:#fff;font-size:15px;background:rgba(255,255,255,.15);border:0;padding:4px 12px;border-radius:999px;width:auto;height:auto}
+#pvBig{background:#000!important}
+#pnPrev img,#stPrev img,#muPre .pv img,#evCoverP img{cursor:zoom-in}
+
+.pvhint{display:block;text-align:center;margin-top:6px}
+.qrwrap{display:flex;flex-direction:column;align-items:center;margin:0 0 12px;text-align:center}
+#qrBox{width:220px;height:220px;background:#fff;border-radius:14px;padding:6px;box-sizing:border-box}
+#qrBox svg{width:100%;height:100%;display:block}
+
+.thmic{flex:none}
+#vBar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-top:1px solid var(--line)}
+#vBar .vdot{width:12px;height:12px;border-radius:50%;background:#d33;animation:vblink 1s infinite}
+@keyframes vblink{50%{opacity:.25}}
+.chau{display:flex;align-items:center;gap:6px}.chau audio{height:40px;max-width:230px}
+.chau.broken audio{display:none}
 </style>
 </body>
 </html>
