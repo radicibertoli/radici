@@ -53,9 +53,15 @@ async function fetchAll(table, fid) {
 }
 function liveTable(table, fid, cb, onErr) {
   let rows = new Map(), ready = false, dead = false, subscribedOnce = false;
-  const emit = () => { if (!dead) cb({ docs: [...rows.values()].map(r => ({ id: r.id, data: () => r.data })), empty: rows.size === 0 }); };
+  let PH = new Map(), FL = new Map();
+  const withPhone = r => { if (table !== 'people') return r.data; const d = { ...r.data }; delete d.phone; const v = PH.get(r.id), f = FL.get(r.id);
+    d.phone = v && v.phone ? v.phone : ''; d.phoneVis = (v && v.visibility) || (f && f.visibility) || 'close'; d.phoneLock = !d.phone && !!(f && f.has_phone); return d; };
+  const loadPhones = async () => { if (table !== 'people') return; try {
+    const [a, b] = await Promise.all([sb.from('person_phones').select('person_id,phone,visibility').eq('family_id', fid), sb.rpc('phone_flags', { fid })]);
+    if (!a.error) PH = new Map(a.data.map(x => [x.person_id, x])); if (!b.error) FL = new Map((b.data || []).map(x => [x.person_id, x])); } catch (e) {} };
+  const emit = () => { if (!dead) cb({ docs: [...rows.values()].map(r => ({ id: r.id, data: () => withPhone(r) })), empty: rows.size === 0 }); };
   const load = async () => {
-    try { const all = await fetchAll(table, fid); if (dead) return; rows = new Map(all.map(r => [r.id, r])); ready = true; emit(); }
+    try { const [all] = await Promise.all([fetchAll(table, fid), loadPhones()]); if (dead) return; rows = new Map(all.map(r => [r.id, r])); ready = true; emit(); }
     catch (e) { onErr && onErr(e); }
   };
   const ch = sb.channel(`${table}-${fid}-${Math.random().toString(36).slice(2)}`)
@@ -63,10 +69,12 @@ function liveTable(table, fid, cb, onErr) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter: `family_id=eq.${fid}` }, p => { rows.set(p.new.id, { id: p.new.id, data: p.new.data }); if (ready) emit(); })
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, p => { if (p.old && p.old.family_id === fid) { rows.delete(p.old.id); if (ready) emit(); } })
     .subscribe(status => { if (status === 'SUBSCRIBED') { if (subscribedOnce) load(); subscribedOnce = true; } });
+  const ch2 = table === 'people' ? sb.channel(`ph-${fid}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'person_phones', filter: `family_id=eq.${fid}` }, async () => { await loadPhones(); if (ready) emit(); }).subscribe() : null;
   const vis = () => { if (document.visibilityState === 'visible' && ready) load(); };
   document.addEventListener('visibilitychange', vis);
   load();
-  return () => { dead = true; document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); };
+  return () => { dead = true; document.removeEventListener('visibilitychange', vis); sb.removeChannel(ch); if (ch2) sb.removeChannel(ch2); };
 }
 
 /* ---------- the same small API the app already used ---------- */

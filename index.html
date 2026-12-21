@@ -658,6 +658,8 @@ function showAuth(mode,email){
     <div class="g2"><div><label for="aFirst">First name</label><input id="aFirst" autocomplete="given-name" required maxlength="40"></div><div><label for="aLast">Last name</label><input id="aLast" autocomplete="family-name" required maxlength="40"></div></div>
     <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required value="${em}">
     <label for="aPass">Choose a password</label><input id="aPass" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
+    <label for="aFam">Family code</label><input id="aFam" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B7Q4KM" style="text-transform:uppercase;letter-spacing:.08em">
+    <p class="muted" style="margin:4px 0 0">Radici is by invitation only: ask a relative who is already on Radici for your family code.</p>
     <button class="btn pri" type="submit">Create account</button><p class="err" id="aErr" role="alert"></p></form>
     <button class="switch" data-a="in">Already have an account? Sign in</button>`;
   if(mode==='verify')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Check your email</h2><p class="muted" style="margin:0 0 12px">${TB('We sent a 6-digit code to {0}. Type it here.',em)}</p><form id="aForm">
@@ -675,6 +677,7 @@ function showAuth(mode,email){
   setTimeout(()=>box.querySelector('input')?.focus(),50);
 }
 function authMsg(e){const m=String(e&&e.message||e||'');
+  if(/RADICI_NEED_CODE|Database error saving new user/i.test(m))return T_('This family code is not valid. Ask a relative who is already on Radici for the right code.');
   if(/invalid login/i.test(m))return 'Wrong email or password.';
   if(/already registered|already exists/i.test(m))return 'There is already an account with this email. Sign in instead.';
   if(/expired|invalid.*(otp|token)/i.test(m))return 'That code is wrong or has expired. Try again.';
@@ -686,8 +689,8 @@ async function authSubmit(mode,email){
   const v=x=>($(x)?.value||'').trim();
   try{
     if(mode==='in'){const r=await sb.auth.signInWithPassword({email:v('#aEmail'),password:$('#aPass').value});if(r.error)throw r.error;await onSession(r.data.session)}
-    if(mode==='up'){const em=v('#aEmail');const r=await sb.auth.signUp({email:em,password:$('#aPass').value,options:{data:{display_name:(v('#aFirst')+' '+v('#aLast')).trim(),first_name:v('#aFirst'),last_name:v('#aLast')}}});if(r.error)throw r.error;
-      if(r.data.session)await onSession(r.data.session);else showAuth('verify',em)}
+    if(mode==='up'){const em=v('#aEmail');const r=await sb.auth.signUp({email:em,password:$('#aPass').value,options:{data:{display_name:(v('#aFirst')+' '+v('#aLast')).trim(),first_name:v('#aFirst'),last_name:v('#aLast'),family_code:v('#aFam').toUpperCase()}}});if(r.error)throw r.error;
+      if(r.data.session){try{await rdJoinFamily(v('#aFam').toUpperCase())}catch(x){}await onSession(r.data.session)}else showAuth('verify',em)}
     if(mode==='verify'){const r=await sb.auth.verifyOtp({email,token:v('#aCode'),type:'signup'});if(r.error)throw r.error;await onSession(r.data.session)}
     if(mode==='forgot'){const em=v('#aEmail');const r=await sb.auth.resetPasswordForEmail(em);if(r.error)throw r.error;showAuth('reset',em)}
     if(mode==='reset'){const r=await sb.auth.verifyOtp({email,token:v('#aCode'),type:'recovery'});if(r.error)throw r.error;
@@ -1068,7 +1071,7 @@ function focusHTML(id){const p=P[id];const bd=parseDate(p.born);const phone=Stri
     ${meta.length?`<div class="meta">${meta.join('')}</div>`:''}
     ${p.died?'<div class="memo2">In loving memory</div>':''}`;
   if(!p.died){h+=`<div class="phbox">${phone?`<div class="num">${esc(phone)}</div><div class="btns"><a class="btn" href="tel:+${esc(digits)}">${IC.call}Call</a>${canChatWith(p)?`<button class="btn pri" data-fact="msg">${IC.msg}Message</button>`:''}<button class="btn" data-copy="${esc(phone)}">${IC.copy}Copy</button></div>`
-      :`<div>${p.tooYoung?YOUNG_TXT:'<span class="muted">Phone number to be added</span>'}</div>${canChatWith(p)?`<div class="btns"><button class="btn pri" data-fact="msg">${IC.msg}Message</button></div>`:''}`}
+      :`<div>${p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:'<span class="muted">Phone number to be added</span>'}</div>${canChatWith(p)?`<div class="btns"><button class="btn pri" data-fact="msg">${IC.msg}Message</button></div>`:''}`}
       ${!canChatWith(p)&&!you&&!p.tooYoung?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${p.claimedBy?'':'Not on Radici yet. Invite them so you can message here.'}</p>`:''}</div>`}
   h+=`<div class="more"><button class="btn ghost" data-fact="profile">Full profile</button>${isManager()?'<button class="btn ghost" data-fact="addrel">+ Add a relative</button>':''}${canEditP(p)?'<button class="btn ghost" data-fact="edit">Edit</button>':''}${mine&&mine.id!==id?'<button class="btn ghost" data-fact="rel">How are we related?</button>':''}${!p.claimedBy&&!mine&&!p.died&&tree&&tree.selfEdit?'<button class="btn ghost" data-fact="claim">This is me</button>':''}</div></div>`;
   return h}
@@ -1221,7 +1224,7 @@ $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim'||e.target.clos
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
 function refreshSheet(){if(pendingOpen&&P[pendingOpen]){const x=pendingOpen;pendingOpen=null;openProfile(x);return}if(sheetState&&sheetState.kind==='profile'){if(P[sheetState.id])openProfile(sheetState.id,true);else closeSheet()}}
 
-const YOUNG_TXT='<span class="young">🧸 Too little for a phone · call Mom or Dad!</span>',TBA='<span class="muted">To be added</span>';
+const YOUNG_TXT='<span class="young">🧸 Too little for a phone · call Mom or Dad!</span>',TBA='<span class="muted">To be added</span>',LOCK_TXT='<span class="muted">🔒 Private number</span>';
 function chipList(ids,extra){return `<div class="chips">${ids.map(id=>`<button class="chip" data-p="${esc(id)}">${phHTML(P[id])}${esc(name(P[id]))}${extra?esc(extra(id)):''}</button>`).join('')}</div>`}
 function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('#sheet').scrollTop;
   const bd=parseDate(p.born);const today=new Date();
@@ -1234,7 +1237,7 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
   else{h+=`<div class="sec"><h3>Contact &amp; birthday</h3>
     <div class="kv"><span class="k">Birthday</span><span class="v">${bd&&bd.d?esc(`${bd.d} ${MONTHS[bd.m-1]}`)+`<span class="muted" style="font-weight:500"> · born ${esc(bd.y)}${esc(ageTxt)}</span>`:born?esc(born)+'<span class="muted" style="font-weight:500"> · day not added yet</span>':'<span class="muted">Not added yet</span>'}</span></div>
     ${p.birthPlace?`<div class="kv"><span class="k">Born in</span><span class="v">${esc(p.birthPlace)}</span></div>`:''}
-    <div class="kv"><span class="k">Phone</span><span class="v">${phone?esc(phone):p.tooYoung?YOUNG_TXT:TBA}</span>${phone&&p.claimedBy!==me?`<span class="act"><a class="btn" href="tel:${esc(digits?'+'+digits.replace(/^00/,''):phone)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-act="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits.replace(/^00/,''))}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button></span>`:''}</div>
+    <div class="kv"><span class="k">Phone</span><span class="v">${phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA}</span>${phone&&p.claimedBy!==me?`<span class="act"><a class="btn" href="tel:${esc(digits?'+'+digits.replace(/^00/,''):phone)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-act="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits.replace(/^00/,''))}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button></span>`:''}</div>
     <div class="kv"><span class="k">Email</span><span class="v">${email?esc(email):'<span class="muted">Not added yet</span>'}</span>${email?`<span class="act"><a class="btn" href="mailto:${esc(email)}">Email</a><button class="btn" data-copy="${esc(email)}">Copy</button></span>`:''}</div>
     <div class="kv"><span class="k">Lives in</span><span class="v">${p.livesIn?esc(p.livesIn):TBA}</span></div></div>`}
   h+=`<div class="sec"><h3>Family</h3>
@@ -1289,7 +1292,9 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
    <label class="toggle"><input type="checkbox" id="fDied"${p.died?' checked':''}>Passed away — no longer with us</label>
    <div id="deadBox"${p.died?'':' hidden'}><label for="fDeath">Date of death (if known)</label><input id="fDeath" value="${esc(p.deathDate)}" placeholder="21/09/2017 or 2017" inputmode="numeric"></div>
    <div id="aliveBox"${p.died?' hidden':''}>
-     <label for="fPhone">Phone number</label><input id="fPhone" type="tel" value="${esc(p.phone)}" placeholder="+961 3 123 456">
+     <label for="fPhone">Phone number</label><input id="fPhone" type="tel" value="${esc(p.phone)}" placeholder="${p.phoneLock?esc(T_('Private number (already saved)')):'+961 3 123 456'}">
+     <label for="fPhoneVis">${esc(T_('Who can see this number?'))}</label><select id="fPhoneVis">${[['nobody','Nobody'],['close','Close family (parents, children, brothers and sisters, partner, grandparents)'],['family','The whole family']].map(([k,l])=>`<option value="${k}"${(p.phoneVis||'close')===k?' selected':''}>${esc(T_(l))}</option>`).join('')}</select>
+     <p class="muted" style="margin:4px 0 0;font-size:14px">${esc(T_('Numbers of people under 18 are always hidden.'))}</p>
      <label class="toggle"><input type="checkbox" id="fYoung"${p.tooYoung?' checked':''}>Too young for a phone</label>
      <label for="fEmail">Email</label><input id="fEmail" type="email" value="${esc(p.email)}">
      <label for="fLives">Lives in (city)</label><div class="row"><input id="fLives" value="${esc(p.livesIn)}" list="gaz" style="flex:1 1 200px" placeholder="Start typing a city"><button type="button" class="btn" id="pinBtn" style="flex:none">Pin on map</button></div>
@@ -1330,7 +1335,7 @@ async function saveEdit(id,o){
   const v=x=>$(x)?.value.trim()??'';
   const died=$('#fDied').checked;
   const data={first:v('#fFirst'),last:v('#fLast'),sex:v('#fSex'),born:v('#fBorn'),birthPlace:v('#fBPlace'),died,deathDate:died?v('#fDeath'):''};
-  if(!died){data.phone=v('#fPhone');data.tooYoung=$('#fYoung').checked&&!data.phone;data.email=v('#fEmail');data.livesIn=v('#fLives');data.livesGuess=id&&P[id]&&P[id].livesIn===data.livesIn?!!P[id].livesGuess:false;if(pendingPin){data.livesLat=pendingPin.lat;data.livesLon=pendingPin.lon}else{data.livesLat=null;data.livesLon=null}}
+  if(!died){data.phone=v('#fPhone');data.tooYoung=$('#fYoung').checked&&!data.phone&&!(id&&P[id]&&P[id].phoneLock);if(id&&P[id]&&data.phone===String(P[id].phone||'').trim())delete data.phone;else if(data.phone==='')data.phone=null;{const pv=$('#fPhoneVis')?.value;if(pv&&(!id||!P[id]||pv!==(P[id].phoneVis||'close')))data.phoneVis=pv}data.email=v('#fEmail');data.livesIn=v('#fLives');data.livesGuess=id&&P[id]&&P[id].livesIn===data.livesIn?!!P[id].livesGuess:false;if(pendingPin){data.livesLat=pendingPin.lat;data.livesLon=pendingPin.lon}else{data.livesLat=null;data.livesLon=null}}
   if(pendingPhoto!==undefined)data.photo=pendingPhoto;
   if(!data.first){toast('Add a first name');return}
   const btn=$('#edForm button[type=submit]');btn.disabled=true;btn.textContent='Saving…';
@@ -1471,7 +1476,7 @@ function backHTML(p){const bd=parseDate(p.born),t=new Date();let age='';if(!p.di
   if(p.died){h+=row('Born',esc([fmtDate(p.born),p.birthPlace].filter(Boolean).join(' · ')||'Not known'))+row('Passed away',esc(fmtDate(p.deathDate)||'Date unknown'))}
   else{h+=row('Birthday',bd&&bd.d?esc(`${bd.d} ${MONTHS[bd.m-1]} ${bd.y}`)+(age?`<span class="muted" style="font-weight:500"> · ${esc(age)}</span>`:''):bd?esc('Born in '+bd.y):none)
     +(p.birthPlace?row('Born in',esc(p.birthPlace)):'')
-    +row('Phone',phone?esc(phone):p.tooYoung?YOUNG_TXT:TBA,phone&&p.claimedBy!==me?`<a class="btn" href="tel:+${esc(digits)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-fc="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits)}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button>`:'')
+    +row('Phone',phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA,phone&&p.claimedBy!==me?`<a class="btn" href="tel:+${esc(digits)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-fc="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits)}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button>`:'')
     +row('Email',email?esc(email):none,email?`<a class="btn" href="mailto:${esc(email)}">Email</a><button class="btn" data-copy="${esc(email)}">Copy</button>`:'')
     +row('Lives in',p.livesIn?esc(p.livesIn):TBA)}
   h+=aboutCard(p);
