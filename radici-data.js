@@ -122,9 +122,10 @@ async function rdLoadMessages(fid, limit = 500) {
   const rows = sbCheck(await sb.from('messages').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(limit));
   return rows.reverse();
 }
-async function rdSend(fid, me, to, body, gid, image) {
+async function rdSend(fid, me, to, body, gid, image, replyTo) {
   const row = { family_id: fid, sender_id: me, recipient_id: gid ? null : (to || null), group_id: gid || null, body };
   if (image) row.image = image;
+  if (replyTo) row.reply_to = replyTo;
   return sbCheck(await sb.from('messages').insert(row).select().single());
 }
 /* chat photos: private bucket "chat", <family>/<sender>/<uuid>.jpg */

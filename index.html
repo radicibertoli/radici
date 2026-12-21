@@ -357,6 +357,7 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
   <div id="chatThread" hidden>
     <div class="th-head"><button class="ib" id="thBack" aria-label="Back to chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><span style="flex:1;min-width:0"><h3 id="thTitle"></h3><small id="thSub" class="muted" hidden></small></span><button class="ib" id="thInfo" hidden aria-label="Group info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.6-.2 4.6 1.3 5 4.8"/></svg></button></div>
     <div class="msgs" id="thMsgs" aria-live="polite"></div>
+    <div id="thReply" hidden><div><b></b><span data-noi18n></span></div><button type="button" class="ib sm" id="thReplyX" aria-label="Cancel">✕</button></div>
     <form class="composer" id="thForm"><label class="ib thcam" aria-label="Send a photo" title="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><input type="file" accept="image/*" id="thFile" hidden></label><textarea id="thIn" rows="1" placeholder="Write a message" aria-label="Message" maxlength="4000"></textarea><button class="btn pri" type="submit">Send</button></form>
   </div>
 </div>
@@ -593,9 +594,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=112"></script>
+<script src="i18n.js?v=113"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=112"></script>
+<script src="radici-data.js?v=113"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1673,7 +1674,8 @@ function fmtTime(t){const d=new Date(t);return d.toLocaleTimeString(LOC(), {hour
 function fmtDay(t){const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return T_('Today');if(d.toDateString()===y.toDateString())return T_('Yesterday');return d.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})}
 let lastDay='';
 function msgHTML(m){const mine=m.sender_id===me;const day=fmtDay(m.created_at);let h='';if(day!==lastDay){h+=`<div class="daysep">${esc(day)}</div>`;lastDay=day}
-  return h+`<div class="bub${mine?' mine':''}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.image?`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`:''}${m.image&&m.body==='📷'?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
+  const q=m.reply_to?chatMsgs.find(x=>x.id===m.reply_to):null;
+  return h+`<div class="bub${mine?' mine':''}" data-mid="${esc(m.id)}">${!mine&&(chatOpen===GROUP||chatOpen.startsWith('g:'))?`<b class="from">${esc(memberName(m.sender_id)||'Relative')}</b>`:''}${m.reply_to?`<button type="button" class="bq" data-jump="${esc(m.reply_to)}"><b>${esc(q?(q.sender_id===me?T_('You'):memberName(q.sender_id)||T_('Someone')):'')}</b><span data-noi18n>${esc(q?(q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,90)):T_('Message deleted'))}</span></button>`:''}<button type="button" class="breply" data-breply="${esc(m.id)}" aria-label="${esc(T_('Reply'))}">↩︎</button>${m.image?`<button type="button" class="chimg" data-chimg="${esc(m.image)}" aria-label="${esc(T_('Open photo'))}"><img data-chsrc="${esc(m.image)}" alt=""></button>`:''}${m.image&&m.body==='📷'?'':esc(m.body)}<small>${esc(fmtTime(m.created_at))}</small></div>`}
 function renderThread(){$('#chatList').hidden=true;$('#chatThread').hidden=false;$('#thTitle').textContent=threadTitle(chatOpen);lastDay='';
   const g=grpOf(chatOpen);$('#thInfo').hidden=!g;$('#thSub').hidden=!g;if(g)$('#thSub').textContent=grpSub(g);
   const L=chatMsgs.filter(m=>threadKey(m)===chatOpen);
@@ -1685,7 +1687,7 @@ $('#thInfo').addEventListener('click',()=>{const g=grpOf(chatOpen);if(g)openGrou
 $('#thIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
 $('#thIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();$('#thForm').requestSubmit()}});
 $('#thForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('#thIn').value.trim();if(!t||!chatFid||!chatOpen)return;const btn=$('#thForm button');btn.disabled=true;
-  try{const gk=chatOpen.startsWith('g:')?chatOpen.slice(2):null;const m=await rdSend(chatFid,me,chatOpen===GROUP||gk?null:chatOpen,t,gk);$('#thIn').value='';$('#thIn').style.height='';if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);appendMsg(m)}markRead(chatOpen)}
+  try{const gk=chatOpen.startsWith('g:')?chatOpen.slice(2):null;const rt=chatReplyTo;const m=await rdSend(chatFid,me,chatOpen===GROUP||gk?null:chatOpen,t,gk,null,rt);chatReply(null);$('#thIn').value='';$('#thIn').style.height='';if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);appendMsg(m)}markRead(chatOpen)}
   catch(err){toast('Message not sent. Check your connection and try again.')}finally{btn.disabled=false;$('#thIn').focus()}});
 
 /* ---------- install as an app ---------- */
@@ -3378,6 +3380,23 @@ document.addEventListener('click',e=>{
   if(bar){bar.querySelector('span').textContent=T_('Replying to')+' '+nm;bar.hidden=false}
   const first=(nm.split(' ')[0]||'').trim();if(inp){if(first&&!inp.value.startsWith('@'))inp.value='@'+first+' '+inp.value;inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(z){}}});
 
+/* ---------- reply to a message in chats (asked by Bertoli): tap ↩︎ on a bubble or swipe it right ---------- */
+let chatReplyTo=null;
+function chatReply(id){const bar=$('#thReply');chatReplyTo=id||null;if(!bar)return;if(!id){bar.hidden=true;return}
+  const q=chatMsgs.find(x=>x.id===id);if(!q){chatReplyTo=null;bar.hidden=true;return}
+  bar.querySelector('b').textContent=T_('Replying to')+' '+(q.sender_id===me?T_('yourself'):memberName(q.sender_id)||T_('Someone'));
+  bar.querySelector('span').textContent=q.image&&q.body==='📷'?'📷 '+T_('Photo'):String(q.body).slice(0,120);bar.hidden=false;const bx=$('#thMsgs');if(bx)bx.scrollTop=bx.scrollHeight;$('#thIn').focus()}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-breply]');if(r){chatReply(Number(r.dataset.breply));return}
+  if(e.target.closest('#thReplyX')){chatReply(null);return}
+  const bb=e.target.closest('#thMsgs .bub');if(bb&&!e.target.closest('button,a,img')){const was=bb.classList.contains('sel');document.querySelectorAll('#thMsgs .bub.sel').forEach(x=>x.classList.remove('sel'));if(!was)bb.classList.add('sel')}
+  const j=e.target.closest('[data-jump]');if(j){const el=document.querySelector(`#thMsgs [data-mid="${CSS.escape(j.dataset.jump)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400)}}});
+{let sx=0,sy=0,el=null;const box=()=>$('#thMsgs');
+  document.addEventListener('touchstart',e=>{const b=e.target.closest('#thMsgs .bub');if(!b){el=null;return}el=b;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!el)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dy)>30){el.style.transform='';el=null;return}if(dx>0)el.style.transform=`translateX(${Math.min(dx,70)}px)`},{passive:true});
+  document.addEventListener('touchend',e=>{if(!el)return;const dx=(e.changedTouches[0]||{}).clientX-sx;el.style.transform='';if(dx>60)chatReply(Number(el.dataset.mid));el=null},{passive:true})}
+{const _rt=renderThread;renderThread=function(){if(chatReplyTo&&!chatMsgs.some(m=>m.id===chatReplyTo&&threadKey(m)===chatOpen))chatReply(null);return _rt.apply(this,arguments)}}
+
 boot();
 }
 </script>
@@ -4103,6 +4122,16 @@ main.credit #vTree.mode-all{bottom:var(--credh,30px)}
 .fmid.split{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fmid.split .pl{grid-column:1;justify-content:flex-end;padding:0}.fmid.split .fcen{grid-column:2;display:flex;justify-content:center;min-width:0}.fmid.split .pr{grid-column:3;justify-content:flex-start;padding:0}
 @media (max-width:600px){.fmid.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fmid.split .fcen{grid-column:1/3;grid-row:1}.fmid.split .pl{grid-column:1;grid-row:2;justify-content:center}.fmid.split .pr{grid-column:2;grid-row:2;justify-content:center}.fmid.split .pl,.fmid.split .pr{align-self:start}}
 #world.moving{will-change:transform}
+.bub{position:relative;transition:transform .15s}
+.bub .bq{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--accent,var(--green));background:rgb(0 0 0/.06);border-radius:8px;padding:5px 8px;margin:0 0 5px;font:inherit;font-size:13px;line-height:1.3;color:inherit;cursor:pointer;min-height:0!important}
+.bub.mine .bq{background:rgb(255 255 255/.18);border-left-color:currentColor}
+.bub .bq b{display:block;font-size:12px}.bub .bq span{display:block;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bub .breply{position:absolute;top:50%;margin-top:-15px;width:30px;height:30px;min-height:0!important;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:15px;line-height:1;padding:0;cursor:pointer;opacity:.85}
+.bub:not(.mine) .breply{right:-38px}.bub.mine .breply{left:-38px}
+.bub .breply{display:none}.bub.sel .breply{display:block}@media(hover:hover){.bub:hover .breply{display:block}}
+.bub.flash{outline:3px solid var(--accent,#c97);outline-offset:2px}
+#thReply{display:flex;align-items:center;gap:8px;margin:0 10px;padding:6px 6px 6px 12px;border-left:3px solid var(--accent,var(--green));background:var(--green2);border-radius:10px 10px 0 0}
+#thReply[hidden]{display:none}#thReply>div{flex:1;min-width:0}#thReply b{display:block;font-size:13px}#thReply span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcrow.rep,.cm.rep{margin-left:40px;position:relative}.pcrow.rep::before,.cm.rep::before{content:'';position:absolute;left:-22px;top:-6px;width:14px;height:22px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:8px}
 .creply{background:none;border:0;padding:4px 0;margin:0;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;min-height:0!important}
 .replybar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 -2px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--green2);font-size:14px;font-weight:600}.replybar[hidden]{display:none}
