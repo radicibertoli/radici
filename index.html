@@ -592,9 +592,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=106"></script>
+<script src="i18n.js?v=107"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=106"></script>
+<script src="radici-data.js?v=107"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -666,12 +666,13 @@ function showAuth(mode,email){
   if(mode==='verify')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Check your email</h2><p class="muted" style="margin:0 0 12px">${TB('We sent a 6-digit code to {0}. Type it here.',em)}</p><form id="aForm">
     <input id="aCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required aria-label="Code from the email">
     <button class="btn pri" type="submit">Confirm</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
-  if(mode==='forgot')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Forgot your password?</h2><p class="muted" style="margin:0 0 12px">We'll email you a 6-digit code. You type it here, then choose a new password.</p><form id="aForm">
+  if(mode==='forgot')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Forgot your password?</h2><p class="muted" style="margin:0 0 12px">${esc(T_('No e-mail needed: the family admins and your close relatives on Radici will see your request in the app. Call one of them: they check it is really you and give you a 6-digit code.'))}</p><form id="aForm">
     <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required value="${em}">
-    <button class="btn pri" type="submit">Send me a code</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
-  if(mode==='reset')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Choose a new password</h2><p class="muted" style="margin:0 0 12px">${TB('Type the code we emailed to {0}.',em)}</p><form id="aForm">
-    <label for="aCode">Code from the email</label><input id="aCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
-    <label for="aPass">New password</label><input id="aPass" type="password" autocomplete="new-password" required minlength="8">
+    <button class="btn pri" type="submit">${esc(T_('Ask my family for a code'))}</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="reset">${esc(T_('I already have a code'))}</button><br><button class="switch" data-a="in">Back to sign in</button>`;
+  if(mode==='reset')box.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Choose a new password</h2><p class="muted" style="margin:0 0 12px">${esc(T_('Ask a family admin or a close relative to open Radici: they will see your request and get a 6-digit code to give you.'))}</p><form id="aForm">
+    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required value="${em}">
+    <label for="aCode">${esc(T_('6-digit code from your relative'))}</label><input id="aCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    <label for="aPass">New password</label><input id="aPass" type="password" autocomplete="new-password" required minlength="6">
     <button class="btn pri" type="submit">Save new password</button><p class="err" id="aErr" role="alert"></p></form><button class="switch" data-a="in">Back to sign in</button>`;
   box.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>showAuth(b.dataset.a,$('#aEmail')?.value||email)));
   $('#aForm').addEventListener('submit',e=>{e.preventDefault();authSubmit(mode,email)});
@@ -693,9 +694,11 @@ async function authSubmit(mode,email){
     if(mode==='up'){const em=v('#aEmail');const r=await sb.auth.signUp({email:em,password:$('#aPass').value,options:{data:{display_name:(v('#aFirst')+' '+v('#aLast')).trim(),first_name:v('#aFirst'),last_name:v('#aLast'),family_code:v('#aFam').toUpperCase()}}});if(r.error)throw r.error;
       if(r.data.session){try{await rdJoinFamily(v('#aFam').toUpperCase())}catch(x){}await onSession(r.data.session)}else showAuth('verify',em)}
     if(mode==='verify'){const r=await sb.auth.verifyOtp({email,token:v('#aCode'),type:'signup'});if(r.error)throw r.error;await onSession(r.data.session)}
-    if(mode==='forgot'){const em=v('#aEmail');const r=await sb.auth.resetPasswordForEmail(em);if(r.error)throw r.error;showAuth('reset',em)}
-    if(mode==='reset'){const r=await sb.auth.verifyOtp({email,token:v('#aCode'),type:'recovery'});if(r.error)throw r.error;
-      const u=await sb.auth.updateUser({password:$('#aPass').value});if(u.error)throw u.error;toast('Password changed');await onSession(r.data.session)}
+    if(mode==='forgot'){const em=v('#aEmail');const r=await sb.rpc('pw_reset_request',{p_email:em});if(r.error)throw r.error;showAuth('reset',em);toast(T_('Request sent to your family'))}
+    if(mode==='reset'){const em=v('#aEmail'),pw=$('#aPass').value;const r=await sb.rpc('pw_reset_finish',{p_email:em,p_code:v('#aCode'),p_password:pw});if(r.error)throw r.error;
+      if(r.data==='short'){err.textContent=T_('The password needs at least 6 characters.');return}
+      if(r.data!=='ok'){err.textContent=T_('That code is wrong or too old. Ask your relative for a new one.');return}
+      const s2=await sb.auth.signInWithPassword({email:em,password:pw});if(s2.error)throw s2.error;toast(T_('Password changed'));await onSession(s2.data.session)}
   }catch(e){err.textContent=authMsg(e)}finally{if(btn)btn.disabled=false}
 }
 $('#signOutBtn').addEventListener('click',async()=>{lsSet('ft.last','');await sb.auth.signOut();onSession(null)});
@@ -818,7 +821,7 @@ function computeLayout(){
 }
 let hl=null; // {ids:Set, path:[]}
 /* ---------- whole tree drawn like the family chart ---------- */
-const CHART={bertoli:{start:['p37','p38'],title:'Bertoli & Freiwah family',since:1850,pos:{"p65":[4.91,2],"p132":[18.81,0],"p75":[5.91,3],"p48":[4.21,1],"p59":[6.91,1],"p139":[10.74,1],"p138":[11.74,1],"p141":[15.08,1],"p140":[16.07,1],"p143":[19.65,1],"p136":[28.8,1],"p137":[29.81,1],"p134":[35.9,1],"p135":[36.9,1],"p142":[20.65,1],"p60":[7.9,1],"p61":[0.91,2],"p62":[1.91,2],"p63":[2.91,2],"p64":[3.91,2],"p66":[5.9,2],"p67":[6.91,2],"p68":[7.91,2],"p159":[8.91,2],"p158":[9.9,2],"p160":[10.91,2],"p162":[11.9,2],"p161":[12.91,2],"p163":[13.9,2],"p164":[14.9,2],"p165":[15.9,2],"p166":[16.9,2],"p167":[17.9,2],"p168":[18.9,2],"p170":[19.9,2],"p169":[20.9,2],"p172":[21.9,2],"p171":[22.9,2],"p145":[23.9,2],"p144":[24.9,2],"p149":[25.9,2],"p148":[26.9,2],"p151":[28.9,2],"p150":[29.9,2],"p152":[31.9,2],"p146":[32.9,2],"p147":[33.9,2],"p153":[34.9,2],"p154":[35.9,2],"p155":[36.9,2],"p156":[37.9,2],"p157":[38.9,2],"p71":[0.91,3],"p72":[1.9,3],"p73":[2.92,3],"p74":[3.9,3],"p76":[4.91,3],"p69":[6.91,3],"p174":[7.9,3],"p173":[8.91,3],"p176":[9.9,3],"p175":[10.91,3],"p178":[11.9,3],"p177":[12.91,3],"p179":[13.91,3],"p180":[14.9,3],"p181":[15.91,3],"p182":[16.9,3],"p183":[17.9,3],"p184":[18.91,3],"p185":[19.9,3],"p186":[20.9,3],"p187":[21.9,3],"p188":[22.9,3],"p189":[23.9,3],"p190":[24.9,3],"p191":[25.9,3],"p192":[26.9,3],"p193":[27.9,3],"p194":[28.9,3],"p195":[29.9,3],"p196":[30.9,3],"p197":[31.9,3],"p70":[32.9,3],"p199":[33.9,3],"p198":[34.9,3],"p200":[35.9,3],"p201":[36.9,3],"p203":[37.9,3],"p202":[38.89,3],"p91":[0.92,4],"p92":[1.91,4],"p93":[2.92,4],"p94":[3.91,4],"p96":[5.91,4],"p98":[6.91,4],"p83":[12.41,4],"p84":[11.41,4],"p77":[13.41,4],"p78":[14.41,4],"p80":[15.41,4],"p79":[16.41,4],"p82":[17.41,4],"p81":[18.4,4],"p86":[19.41,4],"p87":[20.4,4],"p88":[21.41,4],"p89":[22.4,4],"p90":[23.41,4],"p205":[32.9,4],"p204":[33.9,4],"p206":[34.91,4],"p207":[35.9,4],"p209":[36.9,4],"p208":[38.4,4],"p85":[10.42,4],"p95":[4.92,4],"p124":[2.93,5],"p116":[4.93,5],"p114":[5.93,5],"p115":[6.92,5],"p112":[7.93,5],"p113":[8.92,5],"p99":[9.91,5],"p100":[9.92,5],"p101":[10.92,5],"p103":[11.92,5],"p104":[12.92,5],"p105":[13.91,5],"p107":[14.92,5],"p109":[15.91,5],"p110":[16.92,5],"p111":[17.91,5],"p117":[18.91,5],"p118":[19.9,5],"p119":[20.91,5],"p121":[21.9,5],"p122":[22.9,5],"p123":[23.9,5],"p210":[33.4,5],"p211":[35.41,5],"p212":[37.15,5],"p213":[38.14,5],"p37":[2.71,0],"p38":[3.7,0],"p47":[3.2,1],"p133":[19.81,0],"p127":[3.94,5]}}};
+const CHART={bertoli:{start:['p37','p38'],title:'Bertoli & Freiwah family',since:1850,pos:{"p65":[4.91,2],"p132":[18.81,0],"p75":[5.91,3],"p48":[4.21,1],"p59":[6.91,1],"p139":[10.74,1],"p138":[11.74,1],"p141":[15.08,1],"p140":[16.07,1],"p143":[19.65,1],"p136":[28.8,1],"p137":[29.81,1],"p134":[35.9,1],"p135":[36.9,1],"p142":[20.65,1],"p60":[7.9,1],"p61":[0.91,2],"p62":[1.91,2],"p63":[2.91,2],"p64":[3.91,2],"p66":[5.9,2],"p67":[6.91,2],"p68":[7.91,2],"p159":[8.91,2],"p158":[9.9,2],"p160":[10.91,2],"p162":[11.9,2],"p161":[12.91,2],"p163":[13.9,2],"p164":[14.9,2],"p165":[15.9,2],"p166":[16.9,2],"p167":[17.9,2],"p168":[18.9,2],"p170":[19.9,2],"p169":[20.9,2],"p172":[21.9,2],"p171":[22.9,2],"p145":[23.9,2],"p144":[24.9,2],"p149":[25.9,2],"p148":[26.9,2],"p151":[28.9,2],"p150":[29.9,2],"p152":[31.9,2],"p146":[32.9,2],"p147":[33.9,2],"p153":[34.9,2],"p154":[35.9,2],"p155":[36.9,2],"p156":[37.9,2],"p157":[38.9,2],"p71":[0.91,3],"p72":[1.9,3],"p73":[2.92,3],"p74":[3.9,3],"p76":[4.91,3],"p69":[6.91,3],"p174":[7.9,3],"p173":[8.91,3],"p176":[9.9,3],"p175":[10.91,3],"p178":[11.9,3],"p177":[12.91,3],"p179":[13.91,3],"p180":[14.9,3],"p181":[15.91,3],"p182":[16.9,3],"p183":[17.9,3],"p184":[18.91,3],"p185":[19.9,3],"p186":[20.9,3],"p187":[21.9,3],"p188":[22.9,3],"p189":[23.9,3],"p190":[24.9,3],"p191":[25.9,3],"p192":[26.9,3],"p193":[27.9,3],"p194":[28.9,3],"p195":[29.9,3],"p196":[30.9,3],"p197":[31.9,3],"p70":[32.9,3],"p199":[33.9,3],"p198":[34.9,3],"p200":[35.9,3],"p201":[36.9,3],"p203":[37.9,3],"p202":[38.89,3],"p91":[0.92,4],"p92":[1.91,4],"p93":[2.92,4],"p94":[3.91,4],"p96":[5.91,4],"p98":[6.91,4],"p83":[12.41,4],"p84":[11.41,4],"p77":[14.41,4],"p78":[13.41,4],"p215":[14.42,4],"p80":[15.41,4],"p79":[16.41,4],"p82":[17.41,4],"p81":[18.4,4],"p86":[19.41,4],"p87":[20.4,4],"p88":[21.41,4],"p89":[22.4,4],"p90":[23.41,4],"p205":[32.9,4],"p204":[33.9,4],"p206":[34.91,4],"p207":[35.9,4],"p209":[36.9,4],"p208":[38.4,4],"p85":[10.42,4],"p95":[4.92,4],"p124":[2.93,5],"p116":[4.93,5],"p114":[5.93,5],"p115":[6.92,5],"p112":[7.93,5],"p113":[8.92,5],"p99":[9.91,5],"p100":[9.92,5],"p101":[10.92,5],"p103":[11.92,5],"p104":[12.92,5],"p105":[13.91,5],"p107":[14.92,5],"p109":[15.91,5],"p110":[16.92,5],"p111":[17.91,5],"p117":[18.91,5],"p118":[19.9,5],"p119":[20.91,5],"p121":[21.9,5],"p122":[22.9,5],"p123":[23.9,5],"p210":[33.4,5],"p211":[35.41,5],"p212":[37.15,5],"p213":[38.14,5],"p37":[2.71,0],"p38":[3.7,0],"p47":[3.2,1],"p133":[19.81,0],"p127":[3.94,5]}}};
 /* ---------- fixed layout copied from the 2018 chart, new people slotted in next to their family ---------- */
 function chartLayout(cfg){
   pos={};links=[];far=[];hearts=[];const XU=CW+GX+2,Y0=110;
@@ -3211,6 +3214,47 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-volo]');if
  if(localStorage.getItem('rd.treetip')==='0')tip.hidden=true;
  ['pointerdown','click','wheel'].forEach(t=>tip.addEventListener(t,e=>e.stopPropagation()))}
 
+/* ===== password help (database/21-family-password-reset.sql) =====
+   Admins and close relatives see "X forgot their password", check it's really them, and get a code to pass on. */
+const PWR={seen:new Set(),list:[]};
+async function pwrPoll(){if(!me||document.visibilityState!=='visible')return;let r;try{r=await sb.rpc('pw_reset_list');if(r.error)return}catch(e){return}PWR.list=r.data||[];
+  const nw=PWR.list.filter(x=>!PWR.seen.has(x.id));nw.forEach(x=>PWR.seen.add(x.id));
+  if(nw.length){const x=nw[0];if(!$('#scrim').hidden)popBanner({face:userFace(x.user_id,'ph'),title:'🔑 '+T_('Password help'),text:TB('{0} forgot their password.',x.name).replace(/<[^>]+>/g,''),go:()=>pwrOpen(x.id)});else pwrOpen(x.id)}}
+function pwrOpen(id){const x=PWR.list.find(r=>r.id===id);if(!x)return;
+  openSheet(`<div style="padding:0 16px 18px"><h2 style="font-size:24px">🔑 ${esc(T_('Password help'))}</h2>
+   <div class="pwrwho">${userFace(x.user_id,'ph')}<span><b data-noi18n>${esc(x.name)}</b><small data-noi18n>${esc(x.email_hint||'')}</small></span></div>
+   <p>${TB('{0} forgot their password and asked the family for help.',x.name)}</p>
+   <p class="pwrwarn">⚠️ ${esc(T_('Only approve if you are sure it is really them: call them or ask in person first.'))}</p>
+   <button class="btn pri" style="width:100%" data-pwrok="${esc(x.id)}">${esc(T_('It is really them: show the code'))}</button>
+   <button class="btn ghost" style="width:100%;margin-top:8px" data-pwrno="${esc(x.id)}">${esc(T_('It is not them'))}</button><p class="err" id="pwrErr" hidden></p></div>`,{kind:'pwr'})}
+document.addEventListener('click',async e=>{const ok=e.target.closest('[data-pwrok]'),no=e.target.closest('[data-pwrno]');if(!ok&&!no)return;const b=ok||no;b.disabled=true;
+  const x=PWR.list.find(r=>r.id===(ok?ok.dataset.pwrok:no.dataset.pwrno));
+  try{if(no){const r=await sb.rpc('pw_reset_refuse',{rid:no.dataset.pwrno});if(r.error)throw r.error;PWR.list=PWR.list.filter(r=>r.id!==no.dataset.pwrno);closeSheet();toast(T_('Request refused'));return}
+    const r=await sb.rpc('pw_reset_approve',{rid:ok.dataset.pwrok});if(r.error)throw r.error;PWR.list=PWR.list.filter(q=>q.id!==ok.dataset.pwrok);
+    openSheet(`<div style="padding:0 16px 18px;text-align:center"><h2 style="font-size:24px">🔑 ${esc(T_('Give this code'))}</h2>
+     <p>${TB('Give this code to {0} (by phone or in person). They type it on the "Forgot your password?" screen with a new password. It works once, for 1 hour.',x?x.name:'')}</p>
+     <div class="pwrcode" data-noi18n>${esc(String(r.data).replace(/(\d{3})(\d{3})/,'$1 $2'))}</div>
+     <button class="btn pri" style="width:100%" data-close>${esc(T_('Done'))}</button></div>`,{kind:'pwrcode'})}
+  catch(err){b.disabled=false;const p=$('#pwrErr');if(p){p.hidden=false;p.textContent=/GONE/.test(err.message||'')?T_('This request is too old or was already answered.'):T_('Could not save. Check your connection and try again.')}}});
+setInterval(pwrPoll,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(pwrPoll,1500)});
+{const _os2=onSession;onSession=async function(){const r=await _os2.apply(this,arguments);setTimeout(pwrPoll,2500);return r}}
+
+/* change my password (Family settings) */
+function pwChangeOpen(){openSheet(`<div style="padding:0 16px 18px"><h2 style="font-size:24px">🔒 ${esc(T_('Change my password'))}</h2><form id="pwcForm">
+  <label for="pwcOld">${esc(T_('Current password'))}</label><input id="pwcOld" type="password" autocomplete="current-password" required>
+  <label for="pwcNew">${esc(T_('New password'))}</label><input id="pwcNew" type="password" autocomplete="new-password" minlength="6" required>
+  <label for="pwcNew2">${esc(T_('New password again'))}</label><input id="pwcNew2" type="password" autocomplete="new-password" minlength="6" required>
+  <button class="btn pri" type="submit" style="width:100%;margin-top:14px">${esc(T_('Save new password'))}</button><p class="err" id="pwcErr" hidden></p>
+  <p class="muted" style="margin-top:12px">${esc(T_('Forgot your current one? Sign out, then tap "Forgot your password?": your family can help you.'))}</p></form></div>`,{kind:'pwchange'});
+  $('#pwcForm').addEventListener('submit',async e=>{e.preventDefault();const er=$('#pwcErr'),bt=$('#pwcForm button[type=submit]');er.hidden=true;const o=$('#pwcOld').value,n=$('#pwcNew').value;
+    const fail=t=>{er.hidden=false;er.textContent=t;bt.disabled=false};
+    if(n.length<6)return fail(T_('The password needs at least 6 characters.'));if(n!==$('#pwcNew2').value)return fail(T_('The two new passwords are not the same.'));
+    bt.disabled=true;try{const c=await sb.auth.signInWithPassword({email:meUser.email,password:o});if(c.error)return fail(T_('Your current password is not right.'));
+      const u=await sb.auth.updateUser({password:n});if(u.error)return fail(/same|different/i.test(u.error.message)?T_('Choose a password you have not used before.'):T_('Could not save. Check your connection and try again.'));
+      closeSheet();toast(T_('Password changed'))}catch(x){fail(T_('Could not save. Check your connection and try again.'))}})}
+{const _os3=openSheet;openSheet=function(h,o){if(o&&o.kind==='settings'&&typeof h==='string')h=h.replace('<h2 style="font-size:26px">Family settings</h2>',m=>m+`<div style="margin:12px 0 0"><button class="btn" style="width:100%" data-pwchange>🔒 ${esc(T_('Change my password'))}</button></div>`);return _os3.call(this,h,o)}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-pwchange]'))pwChangeOpen()});
+
 boot();
 }
 </script>
@@ -3922,6 +3966,9 @@ header.top{position:relative;z-index:40}
 @media(max-width:420px){#treeTip{font-size:13px;bottom:10px}}
 #vTree.mode-all #treeTip:not([hidden]){display:flex}#treeTip .ib{min-width:36px!important;min-height:36px!important;width:36px;height:36px;font-size:20px;line-height:1}
 #vTree.mode-all #treeCredit{bottom:66px}
+.pwrwho{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.pwrwho .ph{width:44px;height:44px}.pwrwho b,.pwrwho small{display:block}
+.pwrwarn{background:#fff4e0;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;color:#5a3b00}
+.pwrcode{font:800 44px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;margin:16px 0;padding:14px;border-radius:16px;background:var(--card);border:2px dashed var(--accent)}
 #world.moving{will-change:transform} /* only while moving: a permanent layer this big made phones lag */
 :where(html,body,body *){touch-action:manipulation} /* no double-tap page zoom anywhere */
 #world.farz .pc b{font-size:calc(15px*var(--nz,1))!important;line-height:1.05!important;word-break:break-word;margin-top:2px!important}
