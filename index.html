@@ -595,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=128"></script>
+<script src="i18n.js?v=129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=128"></script>
+<script src="radici-data.js?v=129"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1390,7 +1390,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v128 · 22/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v129 · 22/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -2374,12 +2374,34 @@ function userFace(uid,cls='ph'){const av=avatarOf(uid);if(av)return `<span class
 function agoText(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));if(m<1)return T_('just now');if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=new Date(t);return d.toLocaleDateString(LOC(),d.getFullYear()!==new Date().getFullYear()?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'})}
 
 /* ---------- stories: photos the family can watch for 24 hours ---------- */
+/* private photo links live 1 hour: renew them after 50 min, on return to the app, and whenever a photo fails to load */
+const LINKX={};
+const linkOld=p=>!(LINKX[p]>Date.now());
+function linkGot(r){const x=Date.now()+50*60e3;for(const p in r)LINKX[p]=x;return r}
+const fpAttr=(p,kind)=>{const u=(kind==='st'?stUrls:fdUrls)[p];return `data-fp="${esc(p)}" data-fk="${kind}"${u?` src="${esc(u)}"`:''}`};
+const fpWait={st:null,fd:null};
+function fpRenew(p,kind){if(!fpWait[kind]){const b={set:new Set()};b.done=new Promise(ok=>setTimeout(async()=>{fpWait[kind]=null;
+    try{const r=linkGot(await (kind==='st'?rdStoryUrls:rdPostUrls)([...b.set]));Object.assign(kind==='st'?stUrls:fdUrls,r)}catch(e){}ok()},60));fpWait[kind]=b}
+  fpWait[kind].set.add(p);return fpWait[kind].done}
+async function fpFix(img){const n=+(img.dataset.tries||0);if(n>=4){if(img.onfail)img.onfail();return}img.dataset.tries=n+1;
+  if(n)await new Promise(ok=>setTimeout(ok,1200*n));if(!img.isConnected)return;
+  const p=img.dataset.fp,k=img.dataset.fk;await fpRenew(p,k);if(!img.isConnected)return;
+  const u=(k==='st'?stUrls:fdUrls)[p];if(u&&!linkOld(p))img.src=u;else fpFix(img)}
+document.addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG')return;
+  if(i.dataset.fp)fpFix(i);
+  else if(i.dataset.mp){const n=+(i.dataset.tries||0);if(n>=3)return;i.dataset.tries=n+1;setTimeout(()=>{if(!i.isConnected)return;delete SURL[i.dataset.mp];hydrate(i.parentNode)},1000*n)}},true);
+let backAt=0;
+function backLoad(){if(!tid||document.visibilityState!=='visible'||Date.now()-backAt<1500)return;backAt=Date.now();feedTry=0;storiesLoad();feedLoad();
+  const m=$('#memIn');if(m&&view==='vMem'&&m.querySelector('img[data-mp]:not([src])'))hydrate(m)}
+document.addEventListener('visibilitychange',backLoad);addEventListener('pageshow',backLoad);addEventListener('online',()=>{backAt=0;backLoad()});
+let feedTry=0,feedTm=0;
+function feedAgain(){if(feedTry>=5||feedTm)return;feedTm=setTimeout(()=>{feedTm=0;if(tid&&document.visibilityState==='visible'){storiesLoad();feedLoad()}},1500*++feedTry)}
 let ST={rows:[],seen:[]},stUrls={};
 function storiesStart(){ST={rows:[],seen:[]};stUrls={};storiesLoad();feedStart();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
 async function storiesLoad(){if(!tid)return;const t=tid;try{const r=await rdStories(t);if(t!==tid)return;ST=r;
     const now=Date.now();const old=ST.rows.filter(s=>s.user_id===me&&Date.parse(s.expires_at)<now);
     for(const s of old){try{await rdDeleteStory(s)}catch(e){}}if(old.length)ST.rows=ST.rows.filter(s=>!old.includes(s));
-    const need=ST.rows.map(s=>s.path).filter(p=>!stUrls[p]);if(need.length)Object.assign(stUrls,await rdStoryUrls(need))}catch(e){}
+    const need=ST.rows.map(s=>s.path).filter(p=>!stUrls[p]||linkOld(p));if(need.length)Object.assign(stUrls,linkGot(await rdStoryUrls(need)))}catch(e){if(t===tid)feedAgain()}
   navFacePaint();feedBadge();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed()}
 function liveStories(){const now=Date.now();return ST.rows.filter(s=>Date.parse(s.expires_at)>now)}
 function storiesBy(uid){return liveStories().filter(s=>s.user_id===uid)}
@@ -2397,7 +2419,7 @@ function storiesRow(mode){const users=storyUsers().filter(u=>u!==me);if(mode==='
 let FD={posts:[],likes:[],comments:[]},fdUrls={},fdReady=false,profUid=null,profPrev='vTree';
 function feedStart(){FD={posts:[],likes:[],comments:[]};fdUrls={};fdReady=false;feedLoad();try{unsub.push(rdLiveFeed(tid,()=>feedLoad()))}catch(e){}}
 async function feedLoad(){if(!tid)return;const t=tid;try{const r=await rdFeed(t);if(t!==tid)return;FD=r;fdReady=true;
-  const need=[];FD.posts.forEach(p=>{if(!fdUrls[p.thumb_path])need.push(p.thumb_path);if(!fdUrls[p.path])need.push(p.path)});if(need.length)Object.assign(fdUrls,await rdPostUrls(need))}catch(e){fdReady=true}
+  const need=[];FD.posts.forEach(p=>{if(!fdUrls[p.thumb_path]||linkOld(p.thumb_path))need.push(p.thumb_path);if(!fdUrls[p.path]||linkOld(p.path))need.push(p.path)});if(need.length)Object.assign(fdUrls,linkGot(await rdPostUrls(need)));feedTry=0}catch(e){if(t===tid)feedAgain()}
   feedBadge();if(view==='vFeed')renderFeed();if(view==='vProf')renderProf();const ps=sheetState&&sheetState.kind==='post'&&FD.posts.find(p=>p.id===sheetState.id);if(ps&&!document.activeElement?.matches?.('#pcIn'))openPost(ps.id,true)}
 function likesOf(id){const seen=new Set();return FD.likes.filter(l=>l.post_id===id&&!seen.has(l.user_id)&&seen.add(l.user_id))}
 function commentsOf(id){return FD.comments.filter(c=>c.post_id===id)}
@@ -2410,7 +2432,7 @@ function feedBadge(){const b=$('#feedBadge');if(!b)return;if(view==='vFeed'){lsS
   b.hidden=!n;b.textContent=n>99?'99+':n}
 function postHTML(p){const L=likesOf(p.id),C=commentsOf(p.id),liked=L.some(l=>l.user_id===me);const canDel=p.user_id===me||isManager();
   return `<article class="post" data-post="${esc(p.id)}"><header><button class="who" data-prof="${esc(p.user_id)}">${userFace(p.user_id,'ph')}<span><b>${esc(userName(p.user_id))}</b><small>${esc(agoText(p.created_at))}</small></span></button>${canDel?`<button class="ib pmenu" data-pdel="${esc(p.id)}" aria-label="${esc(T_('Delete'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:''}</header>
-   <div class="pimg" data-dbl="${esc(p.id)}" style="aspect-ratio:${p.width&&p.height?Math.max(.8,Math.min(1.9,p.width/p.height)):1}"><img src="${esc(fdUrls[p.path]||fdUrls[p.thumb_path]||'')}" alt="" loading="lazy"><i class="bigheart" aria-hidden="true">❤</i></div>
+   <div class="pimg" data-dbl="${esc(p.id)}" style="aspect-ratio:${p.width&&p.height?Math.max(.8,Math.min(1.9,p.width/p.height)):1}"><img ${fpAttr(p.path,'fd')} alt="" loading="lazy"><i class="bigheart" aria-hidden="true">❤</i></div>
    <div class="pacts"><button class="lk${liked?' on':''}" data-like="${esc(p.id)}" aria-pressed="${liked}" aria-label="${esc(T_('Like'))}"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.3C1.5 8.4 3.7 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg></button><button data-popen="${esc(p.id)}" aria-label="${esc(T_('Comments'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></button></div>
    ${L.length?`<p class="plikes"><b>${L.length===1?esc(T_('1 like')):L.length+' '+esc(T_('likes'))}</b>${L.length<=3?' · '+L.map(l=>esc((memberPerson(l.user_id)?.first)||userName(l.user_id))).join(', '):''}</p>`:''}
    ${p.caption?`<p class="pcap"><b data-prof="${esc(p.user_id)}">${esc((memberPerson(p.user_id)?.first)||userName(p.user_id))}</b> ${esc(p.caption)}</p>`:''}
@@ -2436,7 +2458,7 @@ function renderProf(){const box=$('#profIn');if(!box)return;const uid=profUid||m
     <div class="acts">${mine?`<button class="btn pri" data-postnew>＋ ${esc(T_('Post'))}</button><button class="btn" data-staddon>＋ ${esc(T_('Story'))}</button><button class="btn" data-avedit>${esc(av?T_('Edit my avatar'):T_('Create my avatar'))}</button><button class="btn" data-bioedit>${esc(T_('Edit my bio'))}</button>`
       :`${ss.length?`<button class="btn pri" data-stu="${esc(uid)}">▶ ${esc(T_('Watch story'))}</button>`:''}<button class="btn" data-msg="${esc(uid)}">${esc(T_('Message'))}</button>${per?`<button class="btn" data-card="${esc(per.id)}">${esc(T_('Card in the tree'))}</button>`:''}`}</div></div></section>`;
   if(mine)h+=`<section><h3>${esc(T_('My story'))}</h3>${storiesRow('mine')}</section>`;
-  h+=`<section><h3>${esc(T_('Posts'))}</h3>${posts.length?`<div class="pgrid">${posts.map(p=>`<button data-popen="${esc(p.id)}"><img src="${esc(fdUrls[p.thumb_path]||'')}" alt="" loading="lazy">${commentsOf(p.id).length||likesOf(p.id).length?`<small>❤ ${likesOf(p.id).length} · 💬 ${commentsOf(p.id).length}</small>`:''}</button>`).join('')}</div>`:`<p class="muted">${esc(mine?T_('You have not posted anything yet.'):T_('No posts yet.'))}</p>`}</section>`;
+  h+=`<section><h3>${esc(T_('Posts'))}</h3>${posts.length?`<div class="pgrid">${posts.map(p=>`<button data-popen="${esc(p.id)}"><img ${fpAttr(p.thumb_path,'fd')} alt="" loading="lazy">${commentsOf(p.id).length||likesOf(p.id).length?`<small>❤ ${likesOf(p.id).length} · 💬 ${commentsOf(p.id).length}</small>`:''}</button>`).join('')}</div>`:`<p class="muted">${esc(mine?T_('You have not posted anything yet.'):T_('No posts yet.'))}</p>`}</section>`;
   box.innerHTML=h}
 
 /* ---------- one post, all comments ---------- */
@@ -2480,7 +2502,7 @@ document.addEventListener('click',async e=>{const inApp=e.target.closest('#vFeed
   const cdl=e.target.closest('[data-fcdel]');if(cdl){if(cdl.dataset.sure!=='1'){cdl.dataset.sure='1';cdl.textContent=T_('Tap again');return}try{await rdDeletePostComment(cdl.dataset.fcdel);FD.comments=FD.comments.filter(c=>c.id!==cdl.dataset.fcdel);openPost(sheetState.id,true);if(view==='vFeed')renderFeed()}catch(x){toast(T_('Could not delete. Check your connection and try again.'))}return}
   const su=e.target.closest('[data-stu]');if(su){const u=su.dataset.stu;if(su.dataset.mine&&!storiesBy(me).length){openStoryAdd();return}if(!storiesBy(u).length)return;const order=u===me?[me]:storyUsers();openStoryViewer(order.includes(u)?order:[u],Math.max(0,order.indexOf(u)));return}
   if(e.target.closest('#pnGo')&&pnFile){const b=$('#pnGo');b.disabled=true;b.textContent=T_('Sharing…');$('#pnErr').hidden=true;
-    try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,await rdPostUrls([p.path,p.thumb_path]));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'));popConfetti()}
+    try{const full=await resizeImg(pnFile,2048,.86),th=await resizeImg(pnFile,640,.8);const p=await rdAddPost(tid,me,full,th,($('#pnCap').value||'').trim());Object.assign(fdUrls,linkGot(await rdPostUrls([p.path,p.thumb_path])));FD.posts.unshift(p);closeSheet();if(view!=='vFeed')show('vFeed');else renderFeed();toast(T_('Posted'));popConfetti()}
     catch(x){$('#pnErr').textContent=T_('Could not share. Check your connection and try again.');$('#pnErr').hidden=false;b.disabled=false;b.textContent=T_('Share')}return}});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pcform]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;
   try{const c=await rdPostComment(f.dataset.pcform,t,f.dataset.reply||null);delete f.dataset.reply;if(!FD.comments.some(x=>x.id===c.id))FD.comments.push(c);inp.value='';if(sheetState&&sheetState.kind==='post')openPost(f.dataset.pcform,true);else rerenderPost(f.dataset.pcform)}
@@ -2513,7 +2535,7 @@ function openStoryAdd(){stFile=null;openSheet(`<div style="padding:0 16px 16px">
 $('#sheet').addEventListener('change',e=>{if(e.target.id!=='stFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast(T_('Please choose a photo.'));return}
   stFile=f;$('#stPrev').innerHTML=`<img src="${URL.createObjectURL(f)}" alt="" class="stpv"><small class="muted pvhint">🔍 ${esc(T_('Tap the photo to see it big'))}</small>`;$('#stGo').disabled=false});
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('#stGo');if(!b||!stFile)return;b.disabled=true;const err=$('#stErr');err.hidden=true;b.textContent=T_('Sharing…');
-  try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,await rdStoryUrls([s.path]));closeSheet();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();navFacePaint();toast(T_('Added to your story'))}
+  try{const {blob}=await resizeImg(stFile,1440,.85);const s=await rdAddStory(tid,me,blob,($('#stCap').value||'').trim());ST.rows.push(s);Object.assign(stUrls,linkGot(await rdStoryUrls([s.path])));closeSheet();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();navFacePaint();toast(T_('Added to your story'))}
   catch(x){err.textContent=T_('Could not share. Check your connection and try again.');err.hidden=false;b.disabled=false;b.textContent=T_('Share to my story')}});
 
 /* ---------- story viewer (tap right = next, tap left = back, hold = pause) ---------- */
@@ -2526,12 +2548,14 @@ function svShow(){if(!SV)return;let {u,L}=svCur();while(!L.length&&SV.ui<SV.user
   SV.si=Math.min(SV.si,L.length-1);const s=L[SV.si];const own=u===me;const n=ST.seen.filter(v=>v.story_id===s.id&&v.user_id!==me);
   SV.el.innerHTML=`<div class="svbars">${L.map((x,i)=>`<i><b style="width:${i<SV.si?100:0}%"></b></i>`).join('')}</div>
    <div class="svtop">${userFace(u,'ph')}<span><b>${esc(userName(u))}</b><small>${esc(agoText(s.created_at))}</small></span><span style="flex:1"></span>${own?`<button class="svbtn" data-svdel aria-label="${esc(T_('Delete'))}">🗑</button>`:''}<button class="svbtn" data-svclose aria-label="${esc(T_('Close'))}">✕</button></div>
-   <img class="svimg" src="${esc(stUrls[s.path]||'')}" alt="">${s.caption?`<p class="svcap">${esc(s.caption)}</p>`:''}
+   <i class="svload" aria-hidden="true"></i><img class="svimg" ${linkOld(s.path)?`data-fp="${esc(s.path)}" data-fk="st"`:fpAttr(s.path,'st')} alt="">${s.caption?`<p class="svcap">${esc(s.caption)}</p>`:''}
    ${own?`<button class="svseen" data-svseen>👁 ${esc(T_('Seen by'))} ${n.length}</button>`:''}
    <div class="svtap svl" data-svprev></div><div class="svtap svr" data-svnext></div>`;
   if(!seenByMe(s)){ST.seen.push({story_id:s.id,user_id:me,viewed_at:new Date().toISOString()});rdViewStory(s.id).catch(()=>{})}
   const img=SV.el.querySelector('.svimg');SV.paused=false;cancelAnimationFrame(SV.raf);
-  const start=()=>{if(!SV)return;SV.t0=performance.now();SV.acc=0;svTick()};if(img.complete&&img.naturalWidth)start();else{img.onload=start;img.onerror=start}}
+  const start=()=>{if(!SV||!img.isConnected)return;SV.el.querySelector('.svload')?.remove();cancelAnimationFrame(SV.raf);SV.t0=performance.now();SV.acc=0;svTick()};
+  if(img.complete&&img.naturalWidth)start();else{img.onload=start;img.onfail=start;if(!img.getAttribute('src'))fpFix(img)}
+  const nx=L[SV.si+1]||(SV.users[SV.ui+1]&&storiesBy(SV.users[SV.ui+1])[0]);if(nx&&stUrls[nx.path]&&!linkOld(nx.path))new Image().src=stUrls[nx.path]}
 function svTick(){if(!SV)return;SV.raf=requestAnimationFrame(t=>{if(!SV)return;if(!SV.paused){const p=Math.min(1,(SV.acc+(t-SV.t0))/SV.dur);const bar=SV.el.querySelectorAll('.svbars b')[SV.si];if(bar)bar.style.width=(p*100)+'%';if(p>=1){svNext();return}}svTick()})}
 function svNext(){if(!SV)return;const {L}=svCur();if(SV.si<L.length-1)SV.si++;else if(SV.ui<SV.users.length-1){SV.ui++;SV.si=0}else{closeStoryViewer();return}svShow()}
 function svPrev(){if(!SV)return;if(SV.si>0)SV.si--;else if(SV.ui>0){SV.ui--;SV.si=Math.max(0,storiesBy(SV.users[SV.ui]).length-1)}svShow()}
@@ -2938,7 +2962,7 @@ $('#homeBtn').addEventListener('click',e=>{if(navBack())e.stopImmediatePropagati
 /* Photos in chat (private: only the people in that chat can open them) */
 const CHURL={};
 function chHydrate(){document.querySelectorAll('#thMsgs img[data-chsrc]:not([src])').forEach(async img=>{const p=img.dataset.chsrc;
-  try{if(!CHURL[p])CHURL[p]=await rdChatUrl(p);const box=$('#thMsgs');const near=box&&box.scrollHeight-box.scrollTop-box.clientHeight<200;img.onload=()=>{if(near&&box)box.scrollTop=box.scrollHeight};img.src=CHURL[p]}catch(e){img.closest('.chimg')?.classList.add('broken')}})}
+  try{if(!CHURL[p]||linkOld('chat:'+p)){CHURL[p]=await rdChatUrl(p);linkGot({['chat:'+p]:1})};const box=$('#thMsgs');const near=box&&box.scrollHeight-box.scrollTop-box.clientHeight<200;img.onload=()=>{if(near&&box)box.scrollTop=box.scrollHeight};img.src=CHURL[p]}catch(e){img.closest('.chimg')?.classList.add('broken')}})}
 {const _rt=renderThread;renderThread=function(){_rt();chHydrate()}}
 {const _am=appendMsg;appendMsg=function(m){_am(m);chHydrate()}}
 function chShrink(file,max=1600){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.85))};img.onerror=no;img.src=url})}
@@ -3464,7 +3488,7 @@ async function vUpload(blob,k,ms){if(ms<800){toast(T_('Too short. Tap the microp
     if(!chatMsgs.some(x=>x.id===m.id)){chatMsgs.push(m);if(chatOpen===k)appendMsg(m)}markRead(k)}
   catch(x){tmp.remove();toast(T_('Voice message not sent. Check your connection and try again.'))}}
 document.addEventListener('click',e=>{if(e.target.closest('#thMic')){vRec?vStop(true):vStart();return}if(e.target.closest('#vCancel')){vStop(false);return}if(e.target.closest('#vSend')){vStop(true)}});
-function auHydrate(){document.querySelectorAll('#thMsgs audio[data-chau]:not([src])').forEach(async a=>{const p=a.dataset.chau;try{if(!CHURL[p])CHURL[p]=await rdChatUrl(p);a.src=CHURL[p]}catch(e){a.closest('.chau')?.classList.add('broken')}})}
+function auHydrate(){document.querySelectorAll('#thMsgs audio[data-chau]:not([src])').forEach(async a=>{const p=a.dataset.chau;try{if(!CHURL[p]||linkOld('chat:'+p)){CHURL[p]=await rdChatUrl(p);linkGot({['chat:'+p]:1})};a.src=CHURL[p]}catch(e){a.closest('.chau')?.classList.add('broken')}})}
 {const _rt=renderThread;renderThread=function(){_rt();auHydrate();if(vRec&&vRec.k!==chatOpen)vStop(false)}} {const _am=appendMsg;appendMsg=function(m){_am(m);auHydrate()}}
 /* v118: delete my account (Family settings) */
 async function delAccount(btn){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent=T_('Tap again: delete my account for good');return}
@@ -4073,7 +4097,7 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 .post header{display:flex;align-items:center;padding:10px 10px 10px 12px}.post .who{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);text-align:left;flex:1;min-width:0}
 .post .who .ph{width:40px;height:40px;border-radius:50%;object-fit:cover;font-size:15px}.post .who small{display:block;color:var(--muted);font-size:12px}
 .pmenu.sure{color:#b3261e}
-.pimg{position:relative;background:#111;display:block;width:100%;overflow:hidden;cursor:pointer;user-select:none}.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pimg{position:relative;background:var(--line);display:block;width:100%;overflow:hidden;cursor:pointer;user-select:none}.pimg img{width:100%;height:100%;object-fit:cover;display:block}
 .bigheart{position:absolute;left:50%;top:50%;font-style:normal;font-size:96px;color:#fff;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;text-shadow:0 4px 20px rgb(0 0 0/.35)}
 .bigheart.pop{animation:bh .8s ease-out}@keyframes bh{15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}35%{transform:translate(-50%,-50%) scale(.95);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bigheart.pop{animation:none}}
@@ -4118,7 +4142,8 @@ span.ph{background:linear-gradient(150deg,color-mix(in srgb,var(--m) 22%,var(--c
 .stpick{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:16px;padding:18px;cursor:pointer;font-weight:600}.stpick input{position:absolute;opacity:0;width:1px;height:1px}
 .stpv{display:block;max-width:100%;max-height:46vh;margin:12px auto 0;border-radius:14px}
 #storyV{position:fixed;inset:0;z-index:300;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
-.svimg{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.svload{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid rgb(255 255 255/.25);border-top-color:#fff;animation:svspin .9s linear infinite}@keyframes svspin{to{transform:rotate(360deg)}}
+.svimg{position:relative;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
 .svbars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:3}.svbars i{flex:1;height:3px;background:rgb(255 255 255/.35);border-radius:2px;overflow:hidden}.svbars b{display:block;height:100%;background:#fff;width:0}
 .svtop{position:absolute;top:20px;left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 3px rgb(0 0 0/.6)}.svtop .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff}.svtop span small{display:block;opacity:.8;font-size:12px}
 .svbtn{background:rgb(0 0 0/.35);border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:17px;cursor:pointer}
