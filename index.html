@@ -596,9 +596,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=130"></script>
+<script src="i18n.js?v=131"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=130"></script>
+<script src="radici-data.js?v=131"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1059,7 +1059,8 @@ const IC={
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>'
 };
 let treeMode=lsGet('rd.mode')==='all'?'all':'fam',focusId=null,focusHist=[];
-function spouseOf(id){const L=unionsOf(id);const x=L.find(o=>!o.u.divorced)||L[0];return x?{other:x.other,u:x.u}:null}
+/* someone remarried after losing their partner: name the partner who is still here */
+function spouseOf(id){const L=unionsOf(id);const x=(!P[id].died&&L.find(o=>!o.u.divorced&&!P[o.other].died))||L.find(o=>!o.u.divorced)||L[0];return x?{other:x.other,u:x.u}:null}
 function spouseTxt(id,short){const p=P[id],x=spouseOf(id);if(!x)return'';const o=P[x.other];const role=spRole(p,x.u);return role+' of '+(short?(o.first||name(o)):name(o))}
 /* role of a partner. u.partner = living together, not married ("conjoint/conjointe"). The invisible marks keep his/her versions apart for translation */
 function spRole(p,u,low){const f=low?t=>t.toLowerCase():t=>t;if(u&&u.divorced)return G(p,f('Former husband'),f('Former wife'),f('Former partner'));if(u&&u.partner)return G(p,f('Partner\u200c'),f('Partner\u200b'),f('Partner'));return G(p,f('Husband'),f('Wife'),f('Partner'))}
@@ -1308,7 +1309,7 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
   const sp=id?unionsOf(id):[];
   let h=`<form class="ed" id="edForm"><h2>${esc(relTxt)}</h2>
    <div class="photoedit"><span id="edPh">${phHTML(p)}</span><div class="row"><label class="btn" style="margin:0;color:var(--ink)">Choose photo<input type="file" accept="image/*" id="edFile" hidden></label>${photoSrc(p)?'<button type="button" class="btn ghost" id="edNoPh">Remove</button>':''}</div></div>
-   <div class="g2"><div><label for="fFirst">First name</label><input id="fFirst" value="${esc(p.first)}" required></div><div><label for="fLast">Last name</label><input id="fLast" value="${esc(p.last||(o.rel==='child'||o.rel==='sibling'?P[o.to].last:''))}"></div></div>
+   <div class="g2"><div><label for="fFirst">First name</label><input id="fFirst" value="${esc(p.first)}"></div><div><label for="fLast">Last name</label><input id="fLast" value="${esc(p.last||(o.rel==='child'||o.rel==='sibling'?P[o.to].last:''))}"></div></div>
    <label for="fSex">Shown as</label><select id="fSex"><option value="M"${p.sex==='M'?' selected':''}>Male</option><option value="F"${p.sex==='F'?' selected':''}>Female</option><option value=""${!p.sex?' selected':''}>Not set</option></select>
    <div class="g2"><div><label for="fBorn">Birthday or birth year</label><input id="fBorn" value="${esc(p.born)}" placeholder="15/04/1954 or 1954" inputmode="numeric"></div><div><label for="fBPlace">Born in</label><input id="fBPlace" value="${esc(p.birthPlace)}" list="gaz"></div></div>
    <label class="toggle"><input type="checkbox" id="fDied"${p.died?' checked':''}>Passed away — no longer with us</label>
@@ -1354,12 +1355,13 @@ function confirmDel(id){const p=P[id];const box=document.createElement('div');bo
   box.querySelector('#dNo').onclick=()=>s.remove();
   box.querySelector('#dYes').onclick=async()=>{s.remove();try{for(const u of unionsOf(id))await db.doc(`trees/${tid}/unions/${u.u.id}`).delete();for(const c of childrenOf(id)){await db.doc(`trees/${tid}/people/${c}`).update({parents:(P[c].parents||[]).filter(x=>x!==id)})}await db.doc(`trees/${tid}/people/${id}`).delete();closeSheet();toast('Removed')}catch(err){writeErr(err)}}}
 async function saveEdit(id,o){
+  document.activeElement?.blur(); /* Enter key: let the date field turn 20/08 back into 2008 before reading it */
   const v=x=>$(x)?.value.trim()??'';
   const died=$('#fDied').checked;
   const data={first:v('#fFirst'),last:v('#fLast'),sex:v('#fSex'),born:v('#fBorn'),birthPlace:v('#fBPlace'),died,deathDate:died?v('#fDeath'):''};
   if(!died){data.phone=v('#fPhone');data.tooYoung=$('#fYoung').checked&&!data.phone&&!(id&&P[id]&&P[id].phoneLock);if(id&&P[id]&&data.phone===String(P[id].phone||'').trim())delete data.phone;else if(data.phone==='')data.phone=null;{const pv=$('#fPhoneVis')?.value;if(pv&&(!id||!P[id]||pv!==(P[id].phoneVis||'family')))data.phoneVis=pv}data.email=v('#fEmail');data.livesIn=v('#fLives');data.livesGuess=id&&P[id]&&P[id].livesIn===data.livesIn?!!P[id].livesGuess:false;if(pendingPin){data.livesLat=pendingPin.lat;data.livesLon=pendingPin.lon}else{data.livesLat=null;data.livesLon=null}}
   if(pendingPhoto!==undefined)data.photo=pendingPhoto;
-  if(!data.first){toast('Add a first name');return}
+  if(!data.first&&!data.last){toast('Add a first name or a last name');return}
   const btn=$('#edForm button[type=submit]');btn.disabled=true;btn.textContent='Saving…';
   try{
     if(id){await db.doc(`trees/${tid}/people/${id}`).update(data);
@@ -1394,7 +1396,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v130 · 22/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v131 · 22/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
