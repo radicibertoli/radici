@@ -70,6 +70,7 @@ input,select,textarea{font-size:16px;width:100%;padding:11px 12px;border:1px sol
 .wrap{max-width:680px;margin:0 auto;padding:20px 16px 40px}
 .fam{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin-bottom:12px;box-shadow:var(--shadow)}
 .fam b{font-family:Fraunces,serif;font-size:20px;display:block}
+.famrow{position:relative}.famrow .fam:not(:last-child){padding-inline-end:66px}.famdel{position:absolute;inset-inline-end:10px;top:calc(50% - 6px);transform:translateY(-50%);width:48px;height:48px;color:var(--muted)}#famDel .btn:disabled{opacity:.45}
 .fam .dot{width:48px;height:48px;border-radius:14px;background:var(--green2);display:grid;place-items:center;flex:none;color:var(--green);font-family:Fraunces,serif;font-size:22px;font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
@@ -596,9 +597,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=131"></script>
+<script src="i18n.js?v=132"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=131"></script>
+<script src="radici-data.js?v=132"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -707,17 +708,31 @@ async function authSubmit(mode,email){
 }
 $('#signOutBtn').addEventListener('click',async()=>{lsSet('ft.last','');try{await pushForget()}catch(x){}await sb.auth.signOut();onSession(null)});
 
+let myFams=new Map();
 async function showHome(auto){
   $('#app').hidden=true;$('#boot').hidden=true;$('#auth').hidden=true;$('#home').hidden=false;stopChat();
   const list=$('#famList');list.innerHTML='<p class="muted">Loading…</p>';
   let ts=new Map();try{ts=await rdMyFamilies(me)}catch(e){list.innerHTML='<p class="muted">Could not load your families. Check your connection.</p>';return}
-  list.innerHTML=[...ts].map(([k,t])=>`<button class="fam" data-t="${esc(k)}"><span class="dot">${esc((t.name||'F')[0])}</span><span><b>${esc(t.name||'Family')}</b><span class="muted">${t.ownerId===me?'You manage this family':'Member'}</span></span></button>`).join('');
+  myFams=ts;list.innerHTML=[...ts].map(([k,t])=>`<div class="famrow"><button class="fam" data-t="${esc(k)}"><span class="dot">${esc((t.name||'F')[0])}</span><span><b>${esc(t.name||'Family')}</b><span class="muted">${t.ownerId===me?'You manage this family':'Member'}</span></span></button>${t.ownerId===me?`<button class="ib famdel" data-famdel="${esc(k)}" aria-label="${esc(T_('Delete this family'))}" title="${esc(T_('Delete this family'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>`:''}</div>`).join('');
   $('#famEmpty').hidden=ts.size>0;
   const last=lsGet('ft.last');
   if(auto&&last&&ts.has(last))openTree(last);
   else if(auto&&ts.size===1)openTree([...ts.keys()][0]);
 }
-$('#famList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)openTree(b.dataset.t)});
+$('#famList').addEventListener('click',e=>{const x=e.target.closest('[data-famdel]');if(x){askDelFamily(x.dataset.famdel);return}const b=e.target.closest('[data-t]');if(b)openTree(b.dataset.t)});
+/* delete a whole family: only its creator (the database checks this too), after typing its name */
+async function askDelFamily(fid){const t=myFams.get(fid);if(!t||t.ownerId!==me||$('#famDel'))return;const nm=t.name||'';const key=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const s=document.createElement('div');s.className='scrim';s.id='famDel';s.style.cssText='z-index:70;align-items:center';
+  s.innerHTML=`<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="fdT"><h2 style="font-size:24px" id="fdT">${esc(T_('Delete this family'))}?</h2><p style="margin:6px 0"><b data-noi18n>${esc(nm)}</b><span class="muted" id="fdN"></span></p>
+   <p class="muted">${esc(T_('The tree, the chats, the photos and the calendar will be deleted for everyone in this family. This can’t be undone.'))}</p>
+   <label for="fdIn" style="display:block;margin:12px 0 6px">${esc(T_('To confirm, type the name of the family:'))}</label><input id="fdIn" autocomplete="off" autocapitalize="off" placeholder="${esc(nm)}" data-noi18n style="width:100%">
+   <p class="err" id="fdErr" role="alert" hidden></p><div class="acts" style="margin:16px 0 0"><button class="btn acc" id="fdYes" disabled>${esc(T_('Delete for everyone'))}</button><button class="btn" type="button" id="fdNo">${esc(T_('Keep'))}</button></div></form>`;
+  document.body.appendChild(s);const q=x=>s.querySelector(x);let busy=false;
+  q('#fdNo').onclick=()=>{if(!busy)s.remove()};q('#fdIn').oninput=()=>{q('#fdYes').disabled=busy||key(q('#fdIn').value)!==key(nm)};
+  rdFamilyCounts(fid).then(c=>{const n=q('#fdN');if(n)n.textContent=` · ${c.people} ${T_('people in the tree')} · ${c.members} ${T_(c.members===1?'account':'accounts')}`}).catch(()=>{});
+  q('form').onsubmit=async e=>{e.preventDefault();if(busy||key(q('#fdIn').value)!==key(nm))return;busy=true;q('#fdYes').disabled=true;q('#fdYes').textContent=T_('Deleting…');q('#fdErr').hidden=true;
+    try{await rdDeleteFamily(fid);if(lsGet('ft.last')===fid)lsSet('ft.last','');s.remove();toast(T_('The family was deleted.'));showHome(false)}
+    catch(x){busy=false;q('#fdYes').disabled=false;q('#fdYes').textContent=T_('Delete for everyone');const er=q('#fdErr');er.textContent=T_('Could not delete. Check your connection and try again.');er.hidden=false}}}
 $('#newTreeForm').addEventListener('submit',async e=>{e.preventDefault();const n=$('#newTreeName').value.trim();if(!n)return;
   try{const id=await rdCreateFamily(n);$('#newTreeName').value='';await openTree(id);setTimeout(()=>openEdit(null,{first:true}),600)}
   catch(err){toast('Could not create the family. Try again.')}
@@ -1396,7 +1411,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v131 · 22/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v132 · 22/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -2385,7 +2400,7 @@ function avatarSVG(a0,mode){const a=avClean(a0);const cx=100,girl=a.body==='girl
 
 /* ---------- profiles of the people in this family (avatar + bio) ---------- */
 let PROF={};
-async function loadProfiles(){if(!tid)return;const ids=[...new Set([me,...chatMlist.map(m=>m.user_id),...Object.values(P).map(x=>x.claimedBy)])].filter(Boolean);try{const r=await rdProfiles(ids);PROF={};r.forEach(x=>PROF[x.id]=x)}catch(e){}navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed()}
+async function loadProfiles(){if(!tid)return;const t=tid;const ids=[...new Set([me,...chatMlist.map(m=>m.user_id),...Object.values(P).map(x=>x.claimedBy)])].filter(Boolean);try{const r=await rdProfiles(t,ids);if(t!==tid)return;PROF={};r.forEach(x=>PROF[x.id]=x)}catch(e){}navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed()}
 function avatarOf(uid){const p=PROF[uid];return p&&p.avatar&&Object.keys(p.avatar).length?p.avatar:null}
 function userName(uid){if(uid===me){const mp=myPerson();return mp?name(mp):((meUser&&meUser.user_metadata&&meUser.user_metadata.display_name)||T_('You'))}return memberName(uid)||(PROF[uid]&&PROF[uid].display_name)||T_('Relative')}
 function userFace(uid,cls='ph'){const av=avatarOf(uid);if(av)return `<span class="${cls} avface">${avatarSVG(av,'head')}</span>`;const per=uid===me?myPerson():memberPerson(uid);if(per)return phHTML(per,cls);return `<span class="${cls}">${esc(initials({first:userName(uid)}))}</span>`}
@@ -2415,7 +2430,7 @@ document.addEventListener('visibilitychange',backLoad);addEventListener('pagesho
 let feedTry=0,feedTm=0;
 function feedAgain(){if(feedTry>=5||feedTm)return;feedTm=setTimeout(()=>{feedTm=0;if(tid&&document.visibilityState==='visible'){storiesLoad();feedLoad()}},1500*++feedTry)}
 let ST={rows:[],seen:[]},stUrls={};
-function storiesStart(){ST={rows:[],seen:[]};stUrls={};storiesLoad();feedStart();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
+function storiesStart(){PROF={};profAsked.clear();profUid=null;ST={rows:[],seen:[]};stUrls={};storiesLoad();feedStart();loadProfiles();try{unsub.push(rdLiveStories(tid,()=>storiesLoad()))}catch(e){}}
 async function storiesLoad(){if(!tid)return;const t=tid;try{const r=await rdStories(t);if(t!==tid)return;ST=r;
     const now=Date.now();const old=ST.rows.filter(s=>s.user_id===me&&Date.parse(s.expires_at)<now);
     for(const s of old){try{await rdDeleteStory(s)}catch(e){}}if(old.length)ST.rows=ST.rows.filter(s=>!old.includes(s));
@@ -2538,10 +2553,10 @@ function aboutHTML(uid,mine){const a=aboutOf(uid);const rows=ABOUT_F.filter(f=>a
 function openAboutEdit(){const a=aboutOf(me);openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('About me'))}</h2>${ABOUT_F.map(f=>`<label for="ab_${f[0]}" style="display:block;margin:12px 0 4px;font-weight:600">${f[1]} ${esc(T_(f[2]))}</label><textarea id="ab_${f[0]}" maxlength="450" rows="3" style="width:100%" placeholder="${esc(T_(f[3]))}">${esc(a[f[0]]||'')}</textarea>`).join('')}<button class="btn pri" id="aboutSave" style="width:100%;margin-top:14px">${esc(T_('Save'))}</button></div>`,{kind:'about'})}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-aboutedit]')){if(flipId)closeFlip(true);openAboutEdit();return}
   const b=e.target.closest('#aboutSave');if(!b)return;const o={};ABOUT_F.forEach(f=>{const v=($('#ab_'+f[0])?.value||'').trim().slice(0,450);if(v)o[f[0]]=v});const txt=Object.keys(o).length?JSON.stringify(o):null;b.disabled=true;
-  try{await rdSaveProfile(me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt};closeSheet();if(view==='vProf')renderProf();if(flipId&&P[flipId]){const fb=document.querySelector('#fc .fc-back');if(fb)fb.innerHTML=backHTML(P[flipId])}refreshSheet&&refreshSheet();toast(T_('Saved'))}catch(x){b.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
+  try{await rdSaveProfile(tid,me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt};closeSheet();if(view==='vProf')renderProf();if(flipId&&P[flipId]){const fb=document.querySelector('#fc .fc-back');if(fb)fb.innerHTML=backHTML(P[flipId])}refreshSheet&&refreshSheet();toast(T_('Saved'))}catch(x){b.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
 function openBioEdit(){const pr=PROF[me]||{};openSheet(`<div style="padding:0 16px 16px"><h2 style="font-size:26px">${esc(T_('Edit my bio'))}</h2><textarea id="bioIn" maxlength="300" rows="4" style="width:100%;margin:12px 0" placeholder="${esc(T_('Write a few words about yourself.'))}">${esc(pr.bio||'')}</textarea><button class="btn pri" id="bioSave" style="width:100%">${esc(T_('Save'))}</button></div>`,{kind:'bio'});setTimeout(()=>$('#bioIn')?.focus(),60)}
 $('#sheet').addEventListener('click',async e=>{if(!e.target.closest('#bioSave'))return;const v=($('#bioIn').value||'').trim().slice(0,300);e.target.disabled=true;
-  try{await rdSaveProfile(me,{bio:v||null});PROF[me]={...(PROF[me]||{id:me}),bio:v||null};closeSheet();renderProf();toast(T_('Saved'))}catch(x){e.target.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
+  try{await rdSaveProfile(tid,me,{bio:v||null});PROF[me]={...(PROF[me]||{id:me}),bio:v||null};closeSheet();renderProf();toast(T_('Saved'))}catch(x){e.target.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}});
 
 /* ---------- add a story ---------- */
 let stFile=null;
@@ -2619,7 +2634,7 @@ $('#sheet').addEventListener('click',async e=>{if(!AVD||(sheetState||{}).kind!==
   const o=e.target.closest('[data-avk]');if(o){const k=o.dataset.avk;AVD[k]=typeof AV_DEF[k]==='boolean'?o.dataset.avv==='1':o.dataset.avv;if(k==='body'){if(AVD.body==='girl'&&AVD.mouth==='smile')AVD.mouth='lips';if(AVD.body==='boy'&&AVD.mouth==='lips')AVD.mouth='smile'}
     if(k==='body'&&!hairList().some(h=>h[0]===AVD.hair)){AVD.hair=hairList()[0][0];if(AVD.body==='girl'&&AVD.bottom==='jeans'&&AVD.top==='tshirt'){}}avPaint();return}
   if(e.target.closest('[data-avrand]')){const r=l=>l[Math.random()*l.length|0];AVD={...AVD,hair:r(hairList())[0],hairColor:r(AV_HAIRC),eyes:r(AV_EYES),top:r(AV_OPTS.top.filter(x=>AVD.body==='girl'||x[0]!=='dress'))[0],topColor:r(AV_CLOTH),bottom:r(AV_OPTS.bottom.filter(x=>AVD.body==='girl'||x[0]!=='skirt'))[0],bottomColor:r(AV_CLOTH),shoes:r(AV_OPTS.shoes)[0],shoeColor:r(AV_CLOTH),socks:r(AV_CLOTH),specs:Math.random()<.25?r(AV_OPTS.specs.slice(1))[0]:'none',eyeShape:r(AV_OPTS.eyeShape)[0],brows:r(AV_OPTS.brows)[0],mouth:AVD.body==='girl'&&Math.random()<.5?'lips':r(AV_OPTS.mouth)[0],lipColor:r(AV_LIPS),beard:AVD.body==='boy'&&Math.random()<.35?r(AV_OPTS.beard)[0]:'none',freckles:Math.random()<.25,hat:Math.random()<.3?r(AV_OPTS.hat.slice(1,6))[0]:'none',hatColor:r(AV_CLOTH),earrings:AVD.body==='girl'&&Math.random()<.5?r(AV_OPTS.earrings)[0]:'none',necklace:Math.random()<.2?r(AV_OPTS.necklace)[0]:'none',pattern:Math.random()<.3?r(AV_OPTS.pattern)[0]:'plain',patColor:r(AV_CLOTH)};avPaint();return}
-  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{const _u=avFor||me;await rdSaveProfile(_u,{avatar:AVD});PROF[_u]={...(PROF[_u]||{id:_u}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'));popConfetti()}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
+  const sv=e.target.closest('[data-avsave]');if(sv){sv.disabled=true;try{const _u=avFor||me;await rdSaveProfile(tid,_u,{avatar:AVD});PROF[_u]={...(PROF[_u]||{id:_u}),avatar:{...AVD}};closeSheet();AVD=null;navFacePaint();if(view==='vProf')renderProf();if(view==='vFeed')renderFeed();toast(T_('Avatar saved'));popConfetti()}catch(x){sv.disabled=false;toast(T_('Could not save. Check your connection and try again.'))}}});
 let avRaf=0;const avPrevNow=()=>{avRaf=0;const b=$('#avPrev');if(b&&AVD)b.innerHTML=avatarSVG(AVD)};
 const avPick=c=>{AVD[c.dataset.avc]=c.value;const lab=c.parentElement;lab.classList.add('on');lab.parentElement.querySelectorAll('button.on').forEach(b=>b.classList.remove('on'));if(!avRaf)avRaf=requestAnimationFrame(avPrevNow)};
 $('#sheet').addEventListener('input',e=>{const c=e.target.closest('[data-avc]');if(c&&AVD)avPick(c)});
@@ -2932,13 +2947,13 @@ document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matc
   box.innerHTML=`<h3><span aria-hidden="true">👋</span> ${esc(T_('About me'))}</h3><p class="muted">${esc(T_('Your family sees this when they tap your card.'))}</p>`+ABOUT_F.map(f=>`<label for="eab_${f[0]}">${f[1]} ${esc(T_(f[2]))}</label><textarea id="eab_${f[0]}" maxlength="450" rows="2" placeholder="${esc(T_(f[3]))}">${esc(a[f[0]]||'')}</textarea>`).join('');
   const acts=$('#edForm > .acts');if(acts)acts.parentNode.insertBefore(box,acts)}}
 {const _se=saveEdit;saveEdit=async function(id,o){if($('#eab_w')){const ob={};ABOUT_F.forEach(f=>{const v=($('#eab_'+f[0])?.value||'').trim().slice(0,450);if(v)ob[f[0]]=v});
-    const txt=Object.keys(ob).length?JSON.stringify(ob):null;if(txt!==(((PROF[me]||{}).about)||null)){try{await rdSaveProfile(me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt}}catch(e){toast(T_('Could not save. Check your connection and try again.'));return}}}
+    const txt=Object.keys(ob).length?JSON.stringify(ob):null;if(txt!==(((PROF[me]||{}).about)||null)){try{await rdSaveProfile(tid,me,{about:txt});PROF[me]={...(PROF[me]||{id:me}),about:txt}}catch(e){toast(T_('Could not save. Check your connection and try again.'));return}}}
   return _se(id,o)}}
 
 /* Fetch the profile (about + avatar) of anyone whose card is opened, if we don't have it yet */
 const profAsked=new Set();
 function needProf(p){const uid=p&&p.claimedBy;if(!uid||PROF[uid]||profAsked.has(uid))return;profAsked.add(uid);
-  rdProfiles([uid]).then(r=>{if(!r||!r.length)return;r.forEach(x=>PROF[x.id]=x);if(flipId===p.id)refreshFlip();if(sheetState&&sheetState.kind==='profile'&&sheetState.id===p.id)openProfile(p.id,true)}).catch(()=>{})}
+  const t=tid;rdProfiles(t,[uid]).then(r=>{if(t!==tid||!r||!r.length)return;r.forEach(x=>PROF[x.id]=x);if(flipId===p.id)refreshFlip();if(sheetState&&sheetState.kind==='profile'&&sheetState.id===p.id)openProfile(p.id,true)}).catch(()=>{})}
 /* Avatar beside the card, just for fun (only if they made one) */
 function cardAv(p){const av=p&&p.claimedBy&&!p.died?avatarOf(p.claimedBy):null;return av?`<span class="cardav" aria-hidden="true">${avatarSVG(av)}</span>`:''}
 {const _bh=backHTML;backHTML=function(p){needProf(p);const h=_bh(p),a=cardAv(p);return a?h.replace('<div class="phwrap2">',a+'<div class="phwrap2">'):h}}
