@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Installer Radici</title>
+<meta name="theme-color" content="#1f4d3a">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<style>
+:root{--g:#1f4d3a;--ink:#1d1b16;--bg:#f6f1e7;--card:#fffdf8;--line:#e5dccb;--acc:#b5651d}
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
+header{display:flex;align-items:center;gap:12px}header img{width:56px;height:56px;border-radius:14px}
+h1{font:600 28px/1.15 Georgia,serif;margin:0}
+.langs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.langs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer}
+.langs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.tabs{display:flex;gap:6px;margin:16px 0 8px}.tabs button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{outline:3px solid var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:10px}
+ol{margin:0;padding-left:0;list-style:none;counter-reset:s}ol li{counter-increment:s;display:flex;gap:10px;margin:0 0 12px}
+ol li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700}
+.btn{display:block;width:100%;text-align:center;background:var(--g);color:#fff;text-decoration:none;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;margin-top:14px;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--g);border:2px solid var(--g)}
+.note{color:#5a5548;font-size:15px}
+[dir=rtl] ol li{flex-direction:row}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../icons/apple-touch-icon.png" alt=""><div><h1 id="t"></h1><div class="note" id="st"></div></div></header>
+<div class="langs" id="langs"></div>
+<div class="tabs" id="tabs"><button data-os="ios">iPhone / iPad</button><button data-os="and">Android</button></div>
+<div class="card" id="box"></div>
+<a class="btn" id="open" href="../"></a>
+<button class="btn alt" id="copy"></button>
+<p class="note" id="after"></p>
+</main>
+<script>
+const L={
+fr:{t:"Installer Radici",st:"L'appli de notre famille, sur ton écran d'accueil.",open:"Ouvrir Radici",copy:"Copier le lien",copied:"Lien copié ✓",after:"Ensuite, ouvre Radici depuis son icône : elle s'ouvre en plein écran, comme une vraie appli.",
+ inapp:"Tu es dans WhatsApp, Instagram ou une autre appli. Ouvre d'abord ce lien dans {b} : touche ⋯ (ou ⋮) puis « Ouvrir dans le navigateur », ou copie le lien ci-dessous et colle-le dans {b}.",
+ ios:["Ouvre ce lien dans <b>Safari</b>.","Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut). Sur les iPhone récents, touche d'abord <b>⋯</b> en bas à droite, puis <b>Partager</b>.","Fais défiler et touche <b>Sur l'écran d'accueil</b>.","Touche <b>Ajouter</b>, en haut à droite."],
+ and:["Ouvre ce lien dans <b>Chrome</b>.","Touche <b>Ouvrir Radici</b> ci-dessous : un bouton <b>Installer</b> apparaît dans l'appli. Sinon, touche <b>⋮</b> en haut à droite.","Touche <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).","Touche <b>Installer</b>."]},
+en:{t:"Install Radici",st:"Our family app, on your home screen.",open:"Open Radici",copy:"Copy the link",copied:"Link copied ✓",after:"Then open Radici from its icon: it opens full screen, like a real app.",
+ inapp:"You are inside WhatsApp, Instagram or another app. First open this link in {b}: tap ⋯ (or ⋮) then “Open in browser”, or copy the link below and paste it into {b}.",
+ ios:["Open this link in <b>Safari</b>.","Tap the <b>Share</b> button (the square with an arrow pointing up). On newer iPhones, tap <b>⋯</b> at the bottom right first, then <b>Share</b>.","Scroll down and tap <b>Add to Home Screen</b>.","Tap <b>Add</b>, top right."],
+ and:["Open this link in <b>Chrome</b>.","Tap <b>Open Radici</b> below: an <b>Install</b> button appears in the app. Otherwise tap <b>⋮</b> at the top right.","Tap <b>Install app</b> (or <b>Add to Home screen</b>).","Tap <b>Install</b>."]},
+ar:{t:"تثبيت Radici",st:"تطبيق عائلتنا على شاشتك الرئيسية.",open:"افتح Radici",copy:"انسخ الرابط",copied:"تم نسخ الرابط ✓",after:"بعد ذلك، افتح Radici من أيقونته: سيفتح بملء الشاشة مثل تطبيق حقيقي.",
+ inapp:"أنت داخل واتساب أو إنستغرام أو تطبيق آخر. افتح هذا الرابط أولًا في {b}: المس ⋯ (أو ⋮) ثم «فتح في المتصفح»، أو انسخ الرابط أدناه والصقه في {b}.",
+ ios:["افتح هذا الرابط في <b>Safari</b>.","المس زر <b>مشاركة</b> (المربع مع سهم للأعلى). في أجهزة iPhone الحديثة، المس أولًا <b>⋯</b> في الأسفل يمينًا ثم <b>مشاركة</b>.","مرّر للأسفل والمس <b>إضافة إلى الشاشة الرئيسية</b>.","المس <b>إضافة</b> في الأعلى."],
+ and:["افتح هذا الرابط في <b>Chrome</b>.","المس <b>افتح Radici</b> أدناه: سيظهر زر <b>تثبيت</b> داخل التطبيق. وإلا فالمس <b>⋮</b> في الأعلى.","المس <b>تثبيت التطبيق</b> (أو <b>إضافة إلى الشاشة الرئيسية</b>).","المس <b>تثبيت</b>."]},
+it:{t:"Installa Radici",st:"L'app della nostra famiglia, sulla tua schermata Home.",open:"Apri Radici",copy:"Copia il link",copied:"Link copiato ✓",after:"Poi apri Radici dalla sua icona: si apre a schermo intero, come una vera app.",
+ inapp:"Sei dentro WhatsApp, Instagram o un'altra app. Apri prima questo link in {b}: tocca ⋯ (o ⋮) e poi «Apri nel browser», oppure copia il link qui sotto e incollalo in {b}.",
+ ios:["Apri questo link in <b>Safari</b>.","Tocca il pulsante <b>Condividi</b> (il quadrato con la freccia in su). Sugli iPhone recenti, tocca prima <b>⋯</b> in basso a destra, poi <b>Condividi</b>.","Scorri e tocca <b>Aggiungi alla schermata Home</b>.","Tocca <b>Aggiungi</b>, in alto a destra."],
+ and:["Apri questo link in <b>Chrome</b>.","Tocca <b>Apri Radici</b> qui sotto: nell'app compare un pulsante <b>Installa</b>. Altrimenti tocca <b>⋮</b> in alto a destra.","Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).","Tocca <b>Installa</b>."]}};
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|Messenger|TikTok|Line\//.test(ua)||(ios&&!/Safari\//.test(ua));
+let lang=(new URLSearchParams(location.search).get('lang')||localStorage.getItem('rd.lang')||navigator.language||'fr').slice(0,2);if(!L[lang])lang='fr';
+let os=ios?'ios':(/Android/.test(ua)?'and':'ios');
+const APP=new URL('../'+location.search.replace(/([?&])lang=[a-z]+&?/,'$1').replace(/[?&]$/,''),location.href).href;
+function draw(){const t=L[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.getElementById('t').textContent=t.t;document.getElementById('st').textContent=t.st;
+ document.getElementById('open').textContent=t.open;document.getElementById('open').href=APP;document.getElementById('copy').textContent=t.copy;document.getElementById('after').textContent=t.after;
+ document.getElementById('langs').innerHTML=[['fr','Français'],['en','English'],['ar','العربية'],['it','Italiano']].map(([k,n])=>`<button data-l="${k}" class="${k===lang?'on':''}">${n}</button>`).join('');
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.os===os));
+ const b=os==='ios'?'Safari':'Chrome';
+ document.getElementById('box').innerHTML=(inApp?`<p><b>⚠️</b> ${t.inapp.replace(/\{b\}/g,'<b>'+b+'</b>')}</p>`:'')+'<ol>'+t[os].map(x=>`<li><span>${x}</span></li>`).join('')+'</ol>'}
+document.addEventListener('click',async e=>{const l=e.target.closest('[data-l]');if(l){lang=l.dataset.l;draw()}const o=e.target.closest('[data-os]');if(o){os=o.dataset.os;draw()}
+ if(e.target.closest('#copy')){try{await navigator.clipboard.writeText(location.href);e.target.textContent=L[lang].copied}catch(x){prompt('',location.href)}}});
+draw();
+</script>
+</body>
+</html>
