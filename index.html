@@ -595,9 +595,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=127"></script>
+<script src="i18n.js?v=128"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=127"></script>
+<script src="radici-data.js?v=128"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -612,7 +612,7 @@ function fmtDate(s){const p=parseDate(s);if(!p)return'';return p.d?`${p.d} ${MON
 function yr(s){const p=parseDate(s);return p?p.y:''}
 const name=p=>p?[p.first,p.last].filter(Boolean).join(' ')||'Unknown':'Unknown';
 const initials=p=>(((p.first||'?')[0]||'')+((p.last||'')[0]||'')).toUpperCase();
-function photoSrc(p){const s=p&&p.photo||'';return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)||/^photos\/p\d+\.jpg$/.test(s)||(s.startsWith(PHOTO_BASE)&&/^[A-Za-z0-9._\/-]+$/.test(s.slice(PHOTO_BASE.length)))?s:''}
+function photoSrc(p){const s=p&&p.photo||'';return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)||/^photos\/p\d+[a-z]?\.jpg$/.test(s)||(s.startsWith(PHOTO_BASE)&&/^[A-Za-z0-9._\/-]+$/.test(s.slice(PHOTO_BASE.length)))?s:''}
 function phHTML(p,cls='ph'){const s=photoSrc(p);return s?`<img class="${cls}" src="${s}" alt="" loading="lazy">`:`<span class="${cls}">${esc(initials(p))}</span>`}
 function years(p){const b=yr(p.born),d=yr(p.deathDate);if(p.died)return b||d?(b||'?')+' – '+(d||'?'):'';return b?'b. '+b:''}
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -1390,7 +1390,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v127 · 22/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v128 · 22/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
