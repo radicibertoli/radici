@@ -1,8 +1,8 @@
 // Radici service worker: keeps the app shell and photos available offline.
 // Family data and messages always come live from Supabase (never cached here).
-const CACHE = 'radici-v127';
+const CACHE = 'radici-v128';
 const BADGE = 'radici-badge'; // keeps the number shown on the app icon
-const SHELL = ['./', 'index.html', 'radici-data.js?v=127', 'i18n.js?v=127', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL = ['./', 'index.html', 'radici-data.js?v=128', 'i18n.js?v=128', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (u.pathname.includes('/photos/') || u.pathname.includes('/icons/')) {
     // photos: cache first
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
-      const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; // never keep a failed photo
     })));
     return;
   }
