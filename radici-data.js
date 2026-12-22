@@ -118,6 +118,29 @@ async function rdMyFamilies(uid) {
 }
 async function rdCreateFamily(name) { return sbCheck(await sb.rpc('create_family', { fname: name })); }
 async function rdJoinFamily(code) { return sbCheck(await sb.rpc('join_family', { fcode: code })); }
+async function rdFamilyCounts(fid) {
+  const r = await sb.from('people').select('id', { count: 'exact', head: true }).eq('family_id', fid); sbCheck(r);
+  return { people: r.count || 0, members: (await rdMembers(fid)).length };
+}
+/* every file under <family>/ in one bucket (files sit directly there or in one folder per person) */
+async function rdFilesOf(bucket, dir, deep) {
+  const out = [];
+  for (let offset = 0; ; offset += 1000) {
+    const l = sbCheck(await sb.storage.from(bucket).list(dir, { limit: 1000, offset })) || [];
+    for (const f of l) { if (f.id) out.push(dir + '/' + f.name); else if (deep) out.push(...await rdFilesOf(bucket, dir + '/' + f.name, false)); }
+    if (l.length < 1000) return out;
+  }
+}
+/* the database lets only the creator do this; everything that belongs to the family goes with it */
+async function rdDeleteFamily(fid) {
+  if (!fid) throw new Error('no family');
+  const own = sbCheck(await sb.from('families').select('owner_id').eq('id', fid).single());
+  if (own.owner_id !== (await sb.auth.getUser()).data.user.id) { const e = new Error('not allowed'); e.code = 'permission'; throw e; }
+  for (const b of ['photos', 'memories', 'posts', 'stories', 'chat']) { // files first: once the family is gone nobody may touch them
+    try { const l = await rdFilesOf(b, fid, true); for (let i = 0; i < l.length; i += 100) await sb.storage.from(b).remove(l.slice(i, i + 100)); } catch (e) {}
+  }
+  rdNoRows(sbCheck(await sb.from('families').delete().eq('id', fid).select('id')));
+}
 async function rdMembers(fid) { return sbCheck(await sb.rpc('family_members', { fid })) || []; }
 
 /* ---------- chat ---------- */
@@ -305,14 +328,18 @@ async function rdAddGroupPeople(gid, pids) {
 }
 async function rdRemoveGroupPerson(gid, pid) { sbCheck(await sb.from('chat_group_people').delete().eq('group_id', gid).eq('person_id', pid)); }
 
-/* ---------- profiles: avatar + short bio ---------- */
-async function rdProfiles(ids) {
-  if (!ids.length) return [];
-  return sbCheck(await sb.from('profiles').select('id,display_name,avatar,bio,about').in('id', ids)) || [];
+/* ---------- profiles: avatar, bio, about me. One per family: nothing follows a person from one tree to another ---------- */
+async function rdProfiles(fid, ids) {
+  if (!fid || !ids.length) return [];
+  const [names, own] = await Promise.all([
+    sb.from('profiles').select('id,display_name').in('id', ids),
+    sb.from('family_profiles').select('user_id,avatar,bio,about').eq('family_id', fid).in('user_id', ids)]);
+  const mine = new Map((sbCheck(own) || []).map(x => [x.user_id, x]));
+  return (sbCheck(names) || []).map(n => { const x = mine.get(n.id) || {}; return { ...n, avatar: x.avatar || null, bio: x.bio || null, about: x.about || null }; });
 }
-async function rdSaveProfile(me, fields) {
-  const r = sbCheck(await sb.from('profiles').update(fields).eq('id', me).select('id'));
-  if (!r || !r.length) sbCheck(await sb.from('profiles').insert({ id: me, ...fields }));
+async function rdSaveProfile(fid, uid, fields) {
+  if (!fid) throw new Error('no family');
+  sbCheck(await sb.from('family_profiles').upsert({ family_id: fid, user_id: uid, ...fields, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id' }));
 }
 
 /* ---------- stories (24 hours, private bucket "stories": <family>/<user>/<id>.jpg) ---------- */
