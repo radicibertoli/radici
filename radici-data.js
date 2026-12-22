@@ -141,6 +141,13 @@ async function rdDeleteFamily(fid) {
   }
   rdNoRows(sbCheck(await sb.from('families').delete().eq('id', fid).select('id')));
 }
+/* a relative who is not an admin adds someone to the tree (database update 41) */
+async function rdAddRelative(fid, rel, to, other, person, wedding) {
+  person = await prepPhoto(fid, 'new', person);
+  const id = sbCheck(await sb.rpc('add_relative', { fid, rel, to_id: to, other_id: other, person, wedding }));
+  await Promise.all([liveRefresh('people', fid), liveRefresh('unions', fid)]);
+  return id;
+}
 async function rdMembers(fid) { return sbCheck(await sb.rpc('family_members', { fid })) || []; }
 
 /* ---------- chat ---------- */

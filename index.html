@@ -597,9 +597,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=133"></script>
+<script src="i18n.js?v=134"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=133"></script>
+<script src="radici-data.js?v=134"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -770,7 +770,11 @@ document.addEventListener('input',e=>{if(e.target.id==='fBorn')visSync()});
 function visSync(){const s=$('#fPhoneVis');if(!s||s.dataset.chosen||s.dataset.saved)return;s.value=visDef({born:($('#fBorn')?.value||'').trim().replace(/^(\d\d)\/(\d\d)$/,'$1$2'),tooYoung:!!$('#fYoung')?.checked})}
 function isMinor(p){return under15(p)||(underAge(p,18)&&!p.claimedBy)}
 function isMyKid(p){const mp=myPerson();return !!(mp&&p&&Array.isArray(p.parents)&&p.parents.includes(mp.id)&&isMinor(p))}
-function canEditP(p){return isManager()||(tree&&tree.selfEdit&&p&&p.claimedBy===me&&!under15(p))||isMyKid(p)}
+/* once someone has joined, their card is theirs: admins only edit the cards of people who aren't on Radici (asked by Bertoli) */
+const isTheirs=p=>!!(p&&p.claimedBy&&p.claimedBy!==me&&!p.died);
+/* every relative who has joined can add people; they can correct a card they added until that person joins */
+function canAdd(){if(isManager())return true;const mp=myPerson();return !!(tree&&tree.selfEdit&&mp&&!under15(mp))}
+function canEditP(p){return(isManager()&&!isTheirs(p))||(!!p&&p.addedBy===me&&!p.claimedBy)||(tree&&tree.selfEdit&&p&&p.claimedBy===me&&!under15(p))||isMyKid(p)}
 const myPerson=()=>Object.values(P).find(p=>p.claimedBy===me);
 
 /* ---------- graph ---------- */
@@ -844,7 +848,8 @@ function computeLayout(){
       for(const k of g.kids){const c=pos[k];if(!c)continue;const cx=c.x+CW/2;
         if(g.far&&g.far.includes(k)){far.push(`M${px} ${ps.length>=2?u.y+CH:py}C${px} ${bar+80} ${cx} ${c.y-90} ${cx} ${c.y}`)}
         else links.push(`M${px} ${py}V${bar}H${cx}V${c.y}`)}});
-    u.members.forEach((m,i)=>{const un=i<u.members.length-1&&unionsOf(m).find(o=>o.other===u.members[i+1]);if(un)(un.u.divorced?far:links).push(`M${pos[m].x+CW} ${pos[m].y+CH/2}H${pos[u.members[i+1]].x}`)});
+    u.members.forEach((m,i)=>{const un=i<u.members.length-1&&unionsOf(m).find(o=>o.other===u.members[i+1]);if(!un)return;const x1=pos[m].x+CW,x2=pos[u.members[i+1]].x,y=pos[m].y+CH/2;
+      links.push(`M${x1} ${y}H${x2}`);hearts.push({x:(x1+x2)/2,y,ex:!!un.u.divorced})}); /* always a full line: dashes left a gap on one side, so the children seemed to have one parent */
     u.kids.forEach(walk)}
   units.forEach(walk);
 }
@@ -1089,7 +1094,7 @@ function yrsShort(p){const b=yr(p.born),d=yr(p.deathDate);if(p.died)return(b||d)
 function unionBetween(a,b){return Object.values(U).find(u=>(u.a===a&&u.b===b)||(u.a===b&&u.b===a))||null}
 function fcard(id,o={}){const p=P[id];if(!p)return'';const you=p.claimedBy&&p.claimedBy===me;const y=yrsShort(p);
   return `<button class="fcd ${p.sex==='F'?'F':''} ${p.died?'dead':''} ${o.ex?'ex':''}" data-go="${esc(id)}" aria-label="${esc(name(p))}${o.tag?', '+esc(o.tag):''}">${o.tag?`<span class="ftag ${o.tagCls||''}">${esc(o.tag)}</span>`:''}${you?'<span class="you">You</span>':''}${phHTML(p)}<b>${esc(p.first||'Unknown')}</b><small>${esc(p.last||'')||'&nbsp;'}</small>${y?`<i>${esc(y)}</i>`:`<i class="none">${esc(T_('Year not known'))}</i>`}${p.died?`<span class="dmark">${esc(T_('In loving memory'))}</span>`:''}</button>`}
-function addCard(rel,label){return isManager()?`<button class="fcd add" data-addrel="${rel}"><span class="plus">+</span>${esc(label)}</button>`:''}
+function addCard(rel,label){return canAdd()?`<button class="fcd add" data-addrel="${rel}"><span class="plus">+</span>${esc(label)}</button>`:''}
 function defaultFocus(){const m=myPerson();if(m)return m.id;const s=lsGet('rd.focus.'+tid);if(s&&P[s])return s;
   let best=null,bs=-1e9;for(const p of Object.values(P)){const sc=childrenOf(p.id).length*2+parentsOf(p.id).length+unionsOf(p.id).length*2-(p.died?4:0);if(sc>bs){bs=sc;best=p.id}}return best}
 function relShort(a,b){if(!a||!b||a===b||!P[a]||!P[b])return'';let r;try{r=relation(a,b)}catch(e){return''}if(typeof r!=='string'||r==='the same person')return'';if(/removed|third|fourth|fifth|great-great|×|by marriage/.test(r))return'';return r}
@@ -1113,7 +1118,7 @@ function focusHTML(id){const p=P[id];const bd=parseDate(p.born);const phone=Stri
   if(!p.died){h+=`<div class="phbox">${phone?`<div class="num">${esc(phone)}</div><div class="btns"><a class="btn" href="tel:+${esc(digits)}">${IC.call}Call</a>${canChatWith(p)?`<button class="btn pri" data-fact="msg">${IC.msg}Message</button>`:''}<button class="btn" data-copy="${esc(phone)}">${IC.copy}Copy</button></div>`
       :`<div>${p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:'<span class="muted">Phone number to be added</span>'}</div>${canChatWith(p)?`<div class="btns"><button class="btn pri" data-fact="msg">${IC.msg}Message</button></div>`:''}`}
       ${!canChatWith(p)&&!you&&!p.tooYoung?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${p.claimedBy?'':'Not on Radici yet. Invite them so you can message here.'}</p>`:''}</div>`}
-  h+=`<div class="more"><button class="btn ghost" data-fact="profile">Full profile</button>${isManager()?'<button class="btn ghost" data-fact="addrel">+ Add a relative</button>':''}${canEditP(p)?'<button class="btn ghost" data-fact="edit">Edit</button>':''}${mine&&mine.id!==id?'<button class="btn ghost" data-fact="rel">How are we related?</button>':''}${!p.claimedBy&&!mine&&!p.died&&tree&&tree.selfEdit?'<button class="btn ghost" data-fact="claim">This is me</button>':''}</div></div>`;
+  h+=`<div class="more"><button class="btn ghost" data-fact="profile">Full profile</button>${canAdd()?'<button class="btn ghost" data-fact="addrel">+ Add a relative</button>':''}${canEditP(p)?'<button class="btn ghost" data-fact="edit">Edit</button>':''}${mine&&mine.id!==id?'<button class="btn ghost" data-fact="rel">How are we related?</button>':''}${!p.claimedBy&&!mine&&!p.died&&tree&&tree.selfEdit?'<button class="btn ghost" data-fact="claim">This is me</button>':''}</div></div>`;
   return h}
 function genName(g,up){if(up)return g===1?'Parents':g===2?'Grandparents':g===3?'Great-grandparents':g===4?'Great-great-grandparents':`${g-2}× great-grandparents`;
   return g===1?'Children':g===2?'Grandchildren':g===3?'Great-grandchildren':g===4?'Great-great-grandchildren':`${g-2}× great-grandchildren`}
@@ -1148,7 +1153,7 @@ function renderFam(anim){const box=$('#fvIn');if(!box)return;syncTreeNav();
   const prev=focusHist.length?focusHist[focusHist.length-1]:null;
   if(prev&&P[prev])h+=`<button class="fv-back" data-back="1">${IC.back}${phHTML(P[prev])}Back to ${esc(P[prev].first||name(P[prev]))}</button>`;
   // parents with their own parents as small faces
-  if(ps.length||isManager()){h+=`<div class="fv-lbl">Parents</div><div class="fv-row">`;
+  if(ps.length||canAdd()){h+=`<div class="fv-lbl">Parents</div><div class="fv-row">`;
     ps.forEach((x,i)=>{const gp=parentsOf(x);
       if(i===1){const u=unionBetween(ps[0],ps[1]);h+=`<span class="knot ${u&&u.divorced?'ex':''}" title="${u&&u.divorced?'Divorced':'Together'}">${u&&u.divorced?'💔':'♥'}</span>`}
       h+=`<div class="pcol">${gp.length?`<div class="gp">${gp.map(g=>`<button class="${P[g].died?'dead':''}" data-go="${esc(g)}" aria-label="${esc(name(P[g]))}, grandparent" title="${esc(name(P[g]))}">${phHTML(P[g])}</button>`).join('')}</div>`:''}${fcard(x,{tag:G(P[x],'Father','Mother','Parent')})}</div>`});
@@ -1158,9 +1163,9 @@ function renderFam(anim){const box=$('#fvIn');if(!box)return;syncTreeNav();
   {const pc=o=>fcard(o.other,{tag:exLabel(o.u,o.other)+(o.u.date&&!o.u.divorced&&yr(o.u.date)?' · '+yr(o.u.date):''),ex:!!o.u.divorced,tagCls:o.u.divorced?'ex':''});
    const spL=sp.filter(o=>o.u.divorced),spR=sp.filter(o=>!o.u.divorced),split=spL.length&&spR.length; /* former partner on the left, current one on the right (asked by Bertoli) */
    h+=split?`<div class="fmid split"><div class="partners pl">${spL.map(pc).join('')}</div><div class="fcen">${focusHTML(id)}</div><div class="partners pr">${spR.map(pc).join('')}${addCard('partner','Add partner')}</div></div>`
-     :`<div class="fmid">${focusHTML(id)}${sp.length||isManager()?`<div class="partners">${sp.map(pc).join('')}${addCard('partner','Add partner')}</div>`:''}</div>`}
+     :`<div class="fmid">${focusHTML(id)}${sp.length||canAdd()?`<div class="partners">${sp.map(pc).join('')}${addCard('partner','Add partner')}</div>`:''}</div>`}
   // children grouped by the other parent
-  if(kids.length||isManager()){const groups=[];const used=new Set();
+  if(kids.length||canAdd()){const groups=[];const used=new Set();
     for(const o of [...sp.filter(o=>o.u.divorced),...sp.filter(o=>!o.u.divorced)]){const ks=kids.filter(k=>(P[k].parents||[]).includes(o.other));if(ks.length){groups.push({o,ks});ks.forEach(k=>used.add(k))}}
     const rest=kids.filter(k=>!used.has(k));if(rest.length)groups.push({o:null,ks:rest});
     h+=`<div class="stem"></div>`;
@@ -1168,7 +1173,7 @@ function renderFam(anim){const box=$('#fvIn');if(!box)return;syncTreeNav();
     groups.forEach((g,i)=>{const lbl=(groups.length>1||sp.length>1)&&g.o?`Children with ${P[g.o.other].first||name(P[g.o.other])}`:'Children';
       h+=`<div class="kidgrp"><div class="fv-lbl">${esc(lbl)}</div><div class="fv-row">${g.ks.map(k=>fcard(k,{tag:G(P[k],'Son','Daughter','Child')})).join('')}${i===groups.length-1?addCard('child','Add child'):''}</div></div>`})}
   // brothers & sisters
-  if(sib.length||(isManager()&&ps.length)){const mine=new Set(parentsOf(id));
+  if(sib.length||(canAdd()&&ps.length)){const mine=new Set(parentsOf(id));
     h+=`<div class="fv-lbl">Brothers &amp; sisters</div><div class="fv-scroll">${sib.map(s=>{const sp2=parentsOf(s);const half=sp2.length&&mine.size&&!(sp2.length===mine.size&&sp2.every(x=>mine.has(x)));return fcard(s,{tag:half?'Half-'+G(P[s],'brother','sister','sibling'):'',tagCls:'half'})}).join('')}${addCard('sibling','Add brother or sister')}</div>`}
   box.innerHTML=h;
   if(anim){box.classList.remove('go');void box.offsetWidth;box.classList.add('go')}}
@@ -1293,8 +1298,9 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
   const ed=canEditP(p),mgr=isManager(),mine=myPerson();
   h+=aboutCard(p);
   h+=`<div class="acts"><button class="btn pri" data-act="tree">Show on tree</button>${mine&&mine.id!==id?'<button class="btn" data-act="rel">How are we related?</button>':''}${canChatWith(p)&&!phone?'<button class="btn" data-act="msg">Message</button>':''}${ed?'<button class="btn" data-act="edit">Edit</button>':''}</div>`;
-  if(mgr)h+=`<div class="sec"><h3>Add a relative</h3><div class="acts" style="margin:6px 0 12px"><button class="btn" data-add="parent">+ Parent</button><button class="btn" data-add="partner">+ Partner</button><button class="btn" data-add="child">+ Child</button><button class="btn" data-add="sibling">+ Brother or sister</button></div></div>`;
+  if(canAdd())h+=`<div class="sec"><h3>Add a relative</h3><div class="acts" style="margin:6px 0 12px"><button class="btn" data-add="parent">+ Parent</button><button class="btn" data-add="partner">+ Partner</button><button class="btn" data-add="child">+ Child</button><button class="btn" data-add="sibling">+ Brother or sister</button></div></div>`;
   if(tree&&tree.selfEdit&&!p.claimedBy&&!mine&&!p.died)h+=`<div class="acts"><button class="btn ghost" data-act="claim">This is me — let me fill in my own details</button></div>`;
+  if(mgr&&isTheirs(p)&&!ed)h+=`<div class="sec"><p class="muted" style="margin:0 0 8px">${esc(T_(under15(p)?'This child is on Radici. Their parents edit this card.':'This person is on Radici and edits their own card.'))}</p><button class="btn ghost" data-act="unclaim">${esc(T_('Unlink from their account'))}</button></div>`;
   if(p.claimedBy===me)h+=`<p class="muted" style="text-align:center;margin:14px 16px 0">This is your profile. You can edit it any time.</p>`;
   openSheet(h,{kind:'profile',id});hydrate($('#sheet'));if(keepScroll)$('#sheet').scrollTop=sc;
   if(flip){const sh=$('#sheet');sh.classList.remove('flipin');void sh.offsetWidth;sh.classList.add('flipin');setTimeout(()=>sh.classList.remove('flipin'),400)}}
@@ -1314,6 +1320,7 @@ $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return
   if(!a)return;const id=st.id;
   if(a.dataset.act==='tree'){closeSheet();hl=null;$('#relBar').hidden=true;show('vTree');setFocus(id)}
   if(a.dataset.act==='edit')openEdit(id,{});
+  if(a.dataset.act==='unclaim'){if(!a.dataset.sure){a.dataset.sure='1';a.textContent=T_('Tap again to unlink');return}try{await db.doc(`trees/${tid}/people/${id}`).update({claimedBy:''});toast(T_('Unlinked'))}catch(err){writeErr(err)}}
   if(a.dataset.act==='msg'){closeSheet();openThread(P[id].claimedBy)}
   if(a.dataset.act==='rel'){relA=myPerson().id;relB=id;closeSheet();show('vRel')}
   if(a.dataset.act==='claim'){try{await db.doc(`trees/${tid}/people/${id}`).update({claimedBy:me});toast('Linked to you. You can now edit your details.')}catch(err){writeErr(err)}}
@@ -1389,6 +1396,9 @@ async function saveEdit(id,o){
       for(const el of document.querySelectorAll('#edForm [data-div]')){const u=U[el.dataset.div];if(u&&!!u.divorced!==el.checked)await db.doc(`trees/${tid}/unions/${u.id}`).update({divorced:el.checked})}
       for(const el of document.querySelectorAll('#edForm [data-upart]')){const u=U[el.dataset.upart];if(u&&!!u.partner!==el.checked)await db.doc(`trees/${tid}/unions/${u.id}`).update({partner:el.checked})}
       closeSheet();if(treeMode==='fam'&&focusId===id)renderFam();toast('Saved');return}
+    if(!isManager()){ /* relatives add through the database function, which checks everything */
+      await rdAddRelative(tid,o.rel,o.to,o.rel==='child'?$('#fOther')?.value||null:null,data,{date:v('#fMDate'),place:v('#fMPlace'),divorced:!!$('#fMDiv')?.checked,partner:!!$('#fMPart')?.checked});
+      closeSheet();toast('Added');if(treeMode==='fam')renderFam();return}
     const nid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     const order=Date.now();const doc={phone:'',email:'',livesIn:'',photo:'',...data,parents:[],order,claimedBy:o.first?me:''};
     const to=o.to;
@@ -1415,8 +1425,8 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <label class="toggle"><input type="checkbox" id="sSelf"${tree.selfEdit?' checked':''}>Let relatives fill in their own profile (they tap “This is me”)</label>
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
-    :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v133 · 22/12/2026</p>
+    :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v134 · 22/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
