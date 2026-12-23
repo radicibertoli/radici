@@ -597,9 +597,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=134"></script>
+<script src="i18n.js?v=135"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=134"></script>
+<script src="radici-data.js?v=135"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -931,7 +931,7 @@ function renderTree(){window.__gd=null;
    window.__glbl=bands}
   svg.innerHTML=s;const myId=(myPerson()||{}).id;
   $('#cards').innerHTML=Object.keys(pos).map(id=>{const p=P[id];const c=['pc',p.sex==='F'?'F':'',p.died?'dead':'',hl?(hl.ids.has(id)?'hl':'dim'):''].join(' ');
-    return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In loving memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>`:kidOf(id)?`<span class="sp kp">${esc(kidOf(id))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('')+(window.__glbl||'');window.__glbl='';
+    return `<button class="${c}${p.claimedBy&&p.claimedBy===me?' me':''}" data-p="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px">${p.claimedBy&&p.claimedBy===me?'<span class="you"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>You</span>':''}${relPill(myId,id)}${phHTML(p)}<b>${esc(p.first||'Unknown')}<br>${esc(p.last||'')}</b>${yrsShort(p)&&yrsShort(p)!=='In loving memory'?`<span class="cy">${esc(yrsShort(p))}</span>`:''}${spouseTxt(id,true)?`<span class="sp">${esc(spouseTxt(id,true))}</span>${widowTxt(id)?`<span class="sp">${esc(widowTxt(id))}</span>`:''}`:kidOf(id)?`<span class="sp kp">${esc(kidOf(id))}</span>`:''}${p.died?'<em>In loving memory</em>':''}</button>`}).join('')+(window.__glbl||'');window.__glbl='';
   $('#world').style.width=W+'px';$('#world').style.height=H+'px';
   $('#bgTree').setAttribute('width',W);$('#bgTree').setAttribute('height',H);$('#bgTree').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#bgTree').innerHTML='';
   const _ys=Object.values(P).map(p=>+yr(p.born)).filter(Boolean),_yr=_ys.length?` · ${Math.min(..._ys)}–${Math.max(..._ys)}`:'';const ttl=cfg?`${T_(cfg.title)}${_yr}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family')+_yr:'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(14,Math.min(Math.max(34,Math.min(90,W/45)),W*1.3/Math.max(8,ttl.length)))+'px';$('#chartTitle').style.whiteSpace='nowrap';
@@ -1088,7 +1088,11 @@ let treeMode=lsGet('rd.mode')==='all'?'all':'fam',focusId=null,focusHist=[];
 function spouseOf(id){const L=unionsOf(id);const x=(!P[id].died&&L.find(o=>!o.u.divorced&&!P[o.other].died))||L.find(o=>!o.u.divorced)||L[0];return x?{other:x.other,u:x.u}:null}
 function spouseTxt(id,short){const p=P[id],x=spouseOf(id);if(!x)return'';const o=P[x.other];const role=spRole(p,x.u);return role+' of '+(short?(o.first||name(o)):name(o))}
 /* role of a partner. u.partner = living together, not married ("conjoint/conjointe"). The invisible marks keep his/her versions apart for translation */
-function spRole(p,u,low){const f=low?t=>t.toLowerCase():t=>t;if(u&&u.divorced)return G(p,f('Former husband'),f('Former wife'),f('Former partner'));if(u&&u.partner)return G(p,f('Partner\u200c'),f('Partner\u200b'),f('Partner'));return G(p,f('Husband'),f('Wife'),f('Partner'))}
+/* u.widow = one of them died and the other is shown as the widow or widower, even after marrying again */
+const isWidowed=u=>!!(u&&u.widow&&!u.divorced&&P[u.a]&&P[u.b]&&!!P[u.a].died!==!!P[u.b].died);
+function spRole(p,u,low){const f=low?t=>t.toLowerCase():t=>t;if(isWidowed(u))return p.died?G(p,f('Late husband'),f('Late wife'),f('Late partner')):G(p,f('Widower'),f('Widow'),f('Widowed partner'));if(u&&u.divorced)return G(p,f('Former husband'),f('Former wife'),f('Former partner'));if(u&&u.partner)return G(p,f('Partner\u200c'),f('Partner\u200b'),f('Partner'));return G(p,f('Husband'),f('Wife'),f('Partner'))}
+/* remarried: the card also says whose widow or widower they are */
+function widowTxt(id){const p=P[id],o=!p.died&&unionsOf(id).find(x=>isWidowed(x.u));if(!o||spouseOf(id).other===o.other)return'';return spRole(p,o.u)+' of '+(P[o.other].first||name(P[o.other]))}
 function exLabel(u,other){return spRole(P[other],u)}
 function yrsShort(p){const b=yr(p.born),d=yr(p.deathDate);if(p.died)return(b||d)?`${b||'?'} – ${d||'?'}`:'In loving memory';return b?String(b):''}
 function unionBetween(a,b){return Object.values(U).find(u=>(u.a===a&&u.b===b)||(u.a===b&&u.b===a))||null}
@@ -1161,7 +1165,7 @@ function renderFam(anim){const box=$('#fvIn');if(!box)return;syncTreeNav();
     h+=`</div><div class="stem"></div>`}
   // focus + partners
   {const pc=o=>fcard(o.other,{tag:exLabel(o.u,o.other)+(o.u.date&&!o.u.divorced&&yr(o.u.date)?' · '+yr(o.u.date):''),ex:!!o.u.divorced,tagCls:o.u.divorced?'ex':''});
-   const spL=sp.filter(o=>o.u.divorced),spR=sp.filter(o=>!o.u.divorced),split=spL.length&&spR.length; /* former partner on the left, current one on the right (asked by Bertoli) */
+   const past=o=>o.u.divorced||(isWidowed(o.u)&&P[o.other].died),spL=sp.filter(past),spR=sp.filter(o=>!past(o)),split=spL.length&&spR.length; /* former partner on the left, current one on the right (asked by Bertoli) */
    h+=split?`<div class="fmid split"><div class="partners pl">${spL.map(pc).join('')}</div><div class="fcen">${focusHTML(id)}</div><div class="partners pr">${spR.map(pc).join('')}${addCard('partner','Add partner')}</div></div>`
      :`<div class="fmid">${focusHTML(id)}${sp.length||canAdd()?`<div class="partners">${sp.map(pc).join('')}${addCard('partner','Add partner')}</div>`:''}</div>`}
   // children grouped by the other parent
@@ -1290,7 +1294,7 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
     <div class="kv"><span class="k">Lives in</span><span class="v">${p.livesIn?esc(p.livesIn):TBA}</span></div></div>`}
   h+=`<div class="sec"><h3>Family</h3>
     ${ps.length?`<div class="fam-g"><div class="k">Parents</div>${chipList(ps)}</div>`:''}
-    ${sp.length?`<div class="fam-g"><div class="k">${sp.length>1?'Partners':'Partner'}</div>${chipList(sp.map(o=>o.other),o=>{const u=sp.find(x=>x.other===o).u;return u.divorced?' · '+exLabel(u,o).toLowerCase():u.date||u.place?' · married '+[fmtDate(u.date),u.place].filter(Boolean).join(', '):''})}</div>`:''}
+    ${sp.length?`<div class="fam-g"><div class="k">${sp.length>1?'Partners':'Partner'}</div>${chipList(sp.map(o=>o.other),o=>{const u=sp.find(x=>x.other===o).u;return u.divorced?' · '+exLabel(u,o).toLowerCase():isWidowed(u)?' · '+T_(exLabel(u,o)).toLowerCase():u.date||u.place?' · married '+[fmtDate(u.date),u.place].filter(Boolean).join(', '):''})}</div>`:''}
     ${kids.length?`<div class="fam-g"><div class="k">Children</div>${chipList(kids)}</div>`:''}
     ${sib.length?`<div class="fam-g"><div class="k">Brothers &amp; sisters</div>${chipList(sib)}</div>`:''}
     ${!ps.length&&!sp.length&&!kids.length&&!sib.length?'<p class="muted">No relatives linked yet.</p>':''}</div>`;
@@ -1352,7 +1356,7 @@ function openEdit(id,o){const mn=o&&o.first?String(myName||'').trim().split(/\s+
    </div>
    ${otherParents.length?`<label for="fOther">Other parent</label><select id="fOther">${otherParents.map(x=>`<option value="${esc(x.other)}">${esc(name(P[x.other]))}</option>`).join('')}<option value="">${esc(T_(P[o.to]&&P[o.to].sex==='M'?'Unknown mother (not in the tree)':P[o.to]&&P[o.to].sex==='F'?'Unknown father (not in the tree)':'Not in the tree / unknown'))}</option></select>`:''}
    ${o.rel==='partner'?`<div class="g2"><div><label for="fMDate">Wedding date</label><input id="fMDate" placeholder="22/08/1920" inputmode="numeric"></div><div><label for="fMPlace">Wedding place</label><input id="fMPlace"></div></div><div class="mstat3" role="radiogroup" aria-label="${esc(T_('Their situation'))}"><p style="margin:12px 0 6px;font-weight:600">${esc(T_('Their situation'))}</p><label class="toggle"><input type="radio" name="fMSt" id="fMMar" checked>💍 ${esc(T_('Married'))}</label><label class="toggle"><input type="radio" name="fMSt" id="fMPart">❤️ ${esc(T_('They live together but are not married'))}</label><label class="toggle"><input type="radio" name="fMSt" id="fMDiv">💔 ${esc(T_('They are divorced or separated'))}</label></div>`:''}
-   ${sp.length?sp.map((x,i)=>`<div class="g2"><div><label for="fUD${i}">Wedding date with ${esc(P[x.other].first)}</label><input id="fUD${i}" data-u="${esc(x.u.id)}" data-f="date" value="${esc(x.u.date)}" inputmode="numeric"></div><div><label for="fUP${i}">Place</label><input id="fUP${i}" data-u="${esc(x.u.id)}" data-f="place" value="${esc(x.u.place)}"></div></div><label class="toggle"><input type="checkbox" data-div="${esc(x.u.id)}"${x.u.divorced?' checked':''}>Divorced or separated from ${esc(P[x.other].first||name(P[x.other]))}</label><label class="toggle"><input type="checkbox" data-upart="${esc(x.u.id)}"${x.u.partner?' checked':''}>${esc(T_('Partners, not married:'))} <span data-noi18n>${esc(P[x.other].first||name(P[x.other]))}</span></label>`).join(''):''}
+   ${sp.length?sp.map((x,i)=>`<div class="g2"><div><label for="fUD${i}">Wedding date with ${esc(P[x.other].first)}</label><input id="fUD${i}" data-u="${esc(x.u.id)}" data-f="date" value="${esc(x.u.date)}" inputmode="numeric"></div><div><label for="fUP${i}">Place</label><input id="fUP${i}" data-u="${esc(x.u.id)}" data-f="place" value="${esc(x.u.place)}"></div></div><label class="toggle"><input type="checkbox" data-div="${esc(x.u.id)}"${x.u.divorced?' checked':''}>Divorced or separated from ${esc(P[x.other].first||name(P[x.other]))}</label><label class="toggle"><input type="checkbox" data-upart="${esc(x.u.id)}"${x.u.partner?' checked':''}>${esc(T_('Partners, not married:'))} <span data-noi18n>${esc(P[x.other].first||name(P[x.other]))}</span></label>${!!p.died!==!!P[x.other].died?`<label class="toggle"><input type="checkbox" data-widow="${esc(x.u.id)}"${x.u.widow?' checked':''}><span>${esc(T_('Show as widow or widower:'))} <span data-noi18n>${esc((p.died?P[x.other]:p).first||name(p.died?P[x.other]:p))}</span></span></label>`:''}`).join(''):''}
    <div class="acts" style="margin:20px 0 0"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-close>Cancel</button></div>
    ${id&&isManager()?`<div class="acts" style="margin:22px 0 0;border-top:1px solid var(--line);padding-top:16px">${p.claimedBy?'<button type="button" class="btn ghost" id="unclaim">Unlink from their account</button>':''}<button type="button" class="btn ghost" id="delBtn" style="color:var(--accent)">Remove from the tree</button></div>`:''}
    <datalist id="gaz">${GAZ_NAMES.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>`;
@@ -1394,6 +1398,7 @@ async function saveEdit(id,o){
     if(id){await db.doc(`trees/${tid}/people/${id}`).update(data);
       for(const el of document.querySelectorAll('#edForm [data-u]')){const u=U[el.dataset.u];if(u&&(u[el.dataset.f]||'')!==el.value.trim())await db.doc(`trees/${tid}/unions/${u.id}`).update({[el.dataset.f]:el.value.trim()})}
       for(const el of document.querySelectorAll('#edForm [data-div]')){const u=U[el.dataset.div];if(u&&!!u.divorced!==el.checked)await db.doc(`trees/${tid}/unions/${u.id}`).update({divorced:el.checked})}
+      for(const el of document.querySelectorAll('#edForm [data-widow]')){const u=U[el.dataset.widow];if(u&&!!u.widow!==el.checked)await db.doc(`trees/${tid}/unions/${u.id}`).update({widow:el.checked})}
       for(const el of document.querySelectorAll('#edForm [data-upart]')){const u=U[el.dataset.upart];if(u&&!!u.partner!==el.checked)await db.doc(`trees/${tid}/unions/${u.id}`).update({partner:el.checked})}
       closeSheet();if(treeMode==='fam'&&focusId===id)renderFam();toast('Saved');return}
     if(!isManager()){ /* relatives add through the database function, which checks everything */
@@ -1426,7 +1431,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v134 · 22/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v135 · 23/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
