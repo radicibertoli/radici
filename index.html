@@ -487,11 +487,16 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
 .pchip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .mpanel{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow);animation:fvIn .35s}
 .mpanel h3{font-size:22px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mpanel .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.mpanel .ppl{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
 .mpanel .ppl button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px;text-align:left;min-height:56px}
 .mpanel .ppl .ph{width:40px;height:40px;font-size:14px}
 .mpanel .ppl b{font-size:14px;display:block;line-height:1.2}
 .mpanel .ppl small{color:var(--muted);font-size:12px}
+.mpanel .pokerow{grid-column:1/-1;display:flex;gap:8px}.mpanel .pokerow [data-go]{flex:1;min-width:0}
+.mpanel .ppl .pokeb{flex:none;justify-content:center;gap:6px;padding:8px 16px;font-weight:700;background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#191713);cursor:pointer}
+.mpanel .ppl .pokeb:disabled{opacity:.55}
+.pokesh{text-align:center;padding:0 16px 20px}.pokesh .ph{width:96px;height:96px;font-size:32px;margin:0 auto 10px}.pokesh .pokehand{font-size:40px;display:inline-block;animation:pokeh .5s ease-in-out 4 alternate}@keyframes pokeh{to{transform:translateX(12px)}}
+.pokesh .one{padding:14px 0;border-top:1px solid var(--line)}.pokesh .one:first-of-type{border-top:0}.pokesh .row2{display:flex;gap:8px;margin-top:12px}.pokesh .row2 .btn{flex:1}
 </style>
 <div id="vCal" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap cal" id="calIn"></div></div>
 <div id="vProf" class="view" hidden style="position:absolute;inset:0;overflow:auto"><div class="wrap prof" id="profIn"></div></div>
@@ -597,9 +602,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=136"></script>
+<script src="i18n.js?v=137"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=136"></script>
+<script src="radici-data.js?v=137"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1243,7 +1248,7 @@ function mapOption(groups){const ac=css('--accent')||'#d9482f';return{background
     symbolSize:v=>14+Math.min(26,Math.sqrt(v[2])*7),itemStyle:{color:ac,borderColor:'#fff',borderWidth:2,shadowBlur:10,shadowColor:'rgba(0,0,0,.25)'},
     label:{show:true,formatter:x=>String(x.data.n),color:'#fff',fontWeight:700,fontSize:11},emphasis:{scale:true},zlevel:2}]}}
 function mapPanel(g){if(!g)return'';return `<div class="mpanel"><h3><span>${esc(g.label)}${countryOf(g.label)&&FLAG[countryOf(g.label)]?' '+FLAG[countryOf(g.label)]:''}</span><span class="muted" style="font:600 15px Figtree">${g.people.length} ${g.people.length===1?'person':'people'}</span></h3>
-  <div class="ppl">${g.people.sort((a,b)=>name(a).localeCompare(name(b))).map(p=>`<button data-go="${esc(p.id)}">${phHTML(p)}<span><b>${esc(name(p))}</b><small>${esc(yrsShort(p))}</small></span></button>`).join('')}</div></div>`}
+  <div class="ppl">${g.people.sort((a,b)=>name(a).localeCompare(name(b))).map(p=>{const b=`<button data-go="${esc(p.id)}">${phHTML(p)}<span><b>${esc(name(p))}</b><small>${esc(yrsShort(p))}</small></span></button>`;return canChatWith(p)?`<div class="pokerow">${b}<button type="button" class="pokeb" data-poke="${esc(p.id)}" data-noi18n aria-label="${esc(T_('Poke')+' '+name(p))}">👉 ${esc(T_('Poke'))}</button></div>`:b}).join('')}</div></div>`}
 let mapGroups=[];
 async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=groups;
   const total=groups.reduce((s,g)=>s+g.people.length,0);const countries=new Set(groups.map(g=>countryOf(g.label)||g.label));
@@ -1431,7 +1436,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v136 · 23/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v137 · 24/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -1852,18 +1857,18 @@ function itemsBetween(a,b){const out=[],hb=hidBd();
 function rsvpOf(eid){const r=CAL.rsvps.filter(x=>x.event_id===eid);return{going:r.filter(x=>x.status==='going'),maybe:r.filter(x=>x.status==='maybe'),no:r.filter(x=>x.status==='no'),mine:(r.find(x=>x.user_id===me)||{}).status}}
 async function calLoad(){if(!tid)return;const f=tid;try{const c=await rdCal(f);if(f!==tid)return;CAL=c;calReady=true}catch(e){calReady=true;CAL={events:[],rsvps:[],comments:[]};if(String(e.message||'').includes('events'))CAL.missing=true}
   if(view==='vCal')renderCal();if(sheetState&&sheetState.kind==='event')openEvent(sheetState.id,sheetState.date,true)}
-async function notesLoad(){if(!tid)return;try{NOTES=await rdNotes(tid)}catch(e){NOTES=[]}bellBadge()}
+async function notesLoad(){if(!tid)return;const f=tid;let L=[];try{L=await rdNotes(f)}catch(e){}if(f!==tid)return;NOTES=L;bellBadge();pokeSoon()}
 function bellBadge(){navBadges();const n=NOTES.filter(x=>!x.read_at).length;for(const b of [$('#bellBtn'),$('#acctBtn')]){const i=b&&b.querySelector('i.nbadge');if(!i)continue;i.hidden=!n;i.textContent=n>9?'9+':n}const r=$('#acctNoteN');if(r){r.hidden=!n;r.textContent=n>9?'9+':n}}
 function calStart(){CAL={events:[],rsvps:[],comments:[]};calReady=false;NOTES=[];bellBadge();calLoad();notesLoad();
   rdMembers(tid).then(m=>{calMembers=m;if(view==='vCal')renderCal()}).catch(()=>{});
   unsub.push(rdLiveCal(tid,calLoad));
-  unsub.push(rdLiveNotes(me,n=>{if(n.family_id!==tid)return;NOTES.unshift(n);bellBadge();const t=noteText(n);popBanner({face:n.actor_id?userFace(n.actor_id,'ph'):'',title:n.photo_id?T_('Memories'):T_('Calendar'),text:t,go:()=>show(n.photo_id?'vMem':'vCal')});sysNote(t,n)}))}
+  unsub.push(rdLiveNotes(me,n=>{if(n.family_id!==tid)return;if(!NOTES.some(x=>x.id===n.id))NOTES.unshift(n);bellBadge();const t=noteText(n);if(n.kind==='poke'){popBanner({face:userFace(n.actor_id,'ph'),title:'👉 '+T_('Poke'),text:t,go:pokeShow});sysNote(t,n);return}popBanner({face:n.actor_id?userFace(n.actor_id,'ph'):'',title:n.photo_id?T_('Memories'):T_('Calendar'),text:t,go:()=>show(n.photo_id?'vMem':'vCal')});sysNote(t,n)}))}
 function sysNote(t,n){try{if(localStorage.getItem('rd.push')==='1'||document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted')return;navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('Radici',{body:t,icon:'icons/icon-192.png',tag:'rd-'+n.id}))}catch(e){}}
 function noteText(n){const who=n.actor_id?uidName(n.actor_id):'',t=`“${n.title}”`;
   return {event_new:`${who} ${T_('added an event')}: ${t}`,event_updated:`${who} ${T_('changed')} ${t}`,event_cancelled:`${t} ${T_('was cancelled')}`,event_deleted:`${t} ${T_('was deleted')}`,
     rsvp:`${who} · ${T_({going:'Going',maybe:'Maybe',no:'Not going'}[n.body]||n.body)} · ${t}`,comment:`${who} ${T_('commented on')} ${t}: ${n.body}`,
     reminder:`⏰ ${T_('Reminder')}: ${t} · ${n.body===dkey(new Date(n.created_at))?T_('today'):T_('tomorrow')}`,
-    photo_tag:`${who} ${T_('tagged you in a photo')}${n.title?': '+t:''}`,photo_comment:`${who} ${T_('commented on your photo')}${n.title?' '+t:''}: ${n.body}`,photo_reply:`${who} ${T_('replied to your comment')}: ${n.body}`,birthday:`🎂 ${n.title} · ${T_('birthday today')} · ${T_('Turns')} ${n.body}`,birthday_eve:`🎂 ${n.title} · ${T_('birthday tomorrow')} · ${T_('Turns')} ${n.body}`,photo_untag:`${who} ${T_('asks to remove')} ${n.body} ${T_('from a photo')}${n.title?' '+t:''}`}[n.kind]||t}
+    photo_tag:`${who} ${T_('tagged you in a photo')}${n.title?': '+t:''}`,photo_comment:`${who} ${T_('commented on your photo')}${n.title?' '+t:''}: ${n.body}`,photo_reply:`${who} ${T_('replied to your comment')}: ${n.body}`,birthday:`🎂 ${n.title} · ${T_('birthday today')} · ${T_('Turns')} ${n.body}`,poke:T_('{name} poked you').replace('{name}',()=>n.title||who)+' 👋',birthday_eve:`🎂 ${n.title} · ${T_('birthday tomorrow')} · ${T_('Turns')} ${n.body}`,photo_untag:`${who} ${T_('asks to remove')} ${n.body} ${T_('from a photo')}${n.title?' '+t:''}`}[n.kind]||t}
 /* ---------- calendar page ---------- */
 function catChip(c){const k=CATS[c]||CATS.other;return `<span class="cchip" style="--c:${k[2]}">${k[0]} ${esc(T_(k[1]))}</span>`}
 function itemRow(it,showDate){if(it.bday){const p=it.bday;return `<div class="evwrap"><button class="evrow" data-bd="${esc(p.id)}"><span class="evic" style="--c:${CATS.birthday[2]}">${phHTML(p)}</span><span class="evtx"><b>🎂 ${esc(name(p))}</b><small>${showDate?esc(fmtD(it.d,{weekday:'short',day:'numeric',month:'short'}))+' · ':''}${esc(T_('Turns'))} ${it.age}${esc(T_('·yrs'))}</small></span></button><button class="evdel" data-bdhide="${esc(p.id)}" aria-label="${esc(T_('Remove from calendar'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>${esc(T_('Remove?'))}</span></button></div>`}
@@ -1943,7 +1948,7 @@ $('#sheet').addEventListener('click',async e=>{const st=sheetState;if(!st)return
     const vb=e.target.closest('[data-vis]');if(vb){$('#evVis').value=vb.dataset.vis;evVisSync();return}
     if(e.target.closest('#evCoverRm')){$('#evCoverV').value='';$('#evCoverP').innerHTML='';return}
     if(e.target.closest('#evAllDay')){const on=$('#evAllDay').checked;$('#evTimes').hidden=on}return}
-  if(st.kind==='notes'){const n=e.target.closest('[data-note]');if(n){const x=NOTES.find(y=>y.id==n.dataset.note);if(x&&x.photo_id){if(phById(x.photo_id)){show('vMem');openPhoto(x.photo_id)}else toast(T_('This photo was deleted.'));return}if(x&&(x.kind==='birthday'||x.kind==='birthday_eve')){show('vCal');return}if(x&&x.event_id&&evById(x.event_id)){if(view!=='vCal')show('vCal');openEvent(x.event_id,x.kind==='reminder'?x.body:null)}else toast(T_('This event was deleted.'));return}
+  if(st.kind==='notes'){const n=e.target.closest('[data-note]');if(n){const x=NOTES.find(y=>y.id==n.dataset.note);if(x&&x.photo_id){if(phById(x.photo_id)){show('vMem');openPhoto(x.photo_id)}else toast(T_('This photo was deleted.'));return}if(x&&x.kind==='poke'){openThread(x.actor_id);return}if(x&&(x.kind==='birthday'||x.kind==='birthday_eve')){show('vCal');return}if(x&&x.event_id&&evById(x.event_id)){if(view!=='vCal')show('vCal');openEvent(x.event_id,x.kind==='reminder'?x.body:null)}else toast(T_('This event was deleted.'));return}
     if(e.target.closest('#notePerm')){try{const p=await Notification.requestPermission();toast(p==='granted'?T_('Alerts are on for this device'):T_('Alerts are off. You can change this in your browser settings.'))}catch(err){toast(T_('This browser can’t show alerts.'))}openNotes()}}});
 $('#sheet').addEventListener('change',async e=>{if(e.target.id!=='evCoverIn')return;const f=e.target.files[0];if(!f)return;try{const d=await coverShrink(f);$('#evCoverV').value=d;$('#evCoverP').innerHTML=`<img src="${d}" alt=""><button type="button" class="ib sm" id="evCoverRm" aria-label="Remove photo">✕</button>`}catch(err){toast('That photo could not be read. Try a JPEG or PNG.')}});
 function coverShrink(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const W=1200,H=630,r=Math.max(W/img.width,H/img.height),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const w=img.width*r,h=img.height*r;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.82))};img.onerror=no;img.src=url})}
@@ -1978,7 +1983,7 @@ async function saveEv(){if(evSaving)return;const st=sheetState;const g=s=>$(s).v
   catch(err){$('#evErr').textContent=T_('Couldn’t save. Check your connection and try again.');$('#evSave').disabled=false;$('#evSave').textContent=T_(st.id?'Save changes':'Create event')}
   finally{evSaving=false}}
 /* ---------- notifications ---------- */
-async function openNotes(){const icon={event_new:'📅',event_updated:'✏️',event_cancelled:'🚫',event_deleted:'🗑️',rsvp:'🙋',comment:'💬',reminder:'⏰',photo_tag:'🖼️',photo_comment:'💬',photo_untag:'🏷️'};
+async function openNotes(){const icon={poke:'👉',event_new:'📅',event_updated:'✏️',event_cancelled:'🚫',event_deleted:'🗑️',rsvp:'🙋',comment:'💬',reminder:'⏰',photo_tag:'🖼️',photo_comment:'💬',photo_untag:'🏷️'};
   const perm='Notification' in window?Notification.permission:'unsupported';
   openSheet(`<div style="padding:0 16px"><h2 style="font-size:26px">${esc(T_('Notifications'))}</h2>
   ${perm==='default'?`<button class="btn ghost" id="notePerm" style="margin:8px 0">🔔 ${esc(T_('Also show alerts on this device'))}</button>`:''}
@@ -2213,14 +2218,14 @@ $('#sheet').addEventListener('input',e=>{const st=sheetState;if(!st||st.kind!=='
 function themeFromAccount(u){if(!u)return;const t=u.user_metadata&&u.user_metadata.theme;if(!t){try{if(localStorage.getItem('rd.theme')||localStorage.getItem('rd.look')){localStorage.removeItem('rd.theme');localStorage.removeItem('rd.look');rdApplyTheme(null)}}catch(e){}return}try{if(localStorage.getItem('rd.theme')!==JSON.stringify(t)){localStorage.setItem('rd.theme',JSON.stringify(t));rdApplyTheme(t)}}catch(e){}}
 
 /* ---------- little numbers on the Calendar and Memories tabs ---------- */
-const isPhotoNote=n=>!!n.photo_id||/^photo_/.test(n.kind||'');
+const isPhotoNote=n=>!!n.photo_id||/^photo_/.test(n.kind||''),isCalNote=n=>!isPhotoNote(n)&&n.kind!=='poke';
 function memSeen(){const k='rd.memseen.'+tid;let v=lsGet(k);if(!v){v=new Date().toISOString();lsSet(k,v)}return v}
 function navBadges(){if(!tid)return;const un=NOTES.filter(n=>!n.read_at);
-  const cal=view==='vCal'?0:un.filter(n=>!isPhotoNote(n)).length;
+  const cal=view==='vCal'?0:un.filter(isCalNote).length;
   let mem=0;if(view!=='vMem'){const seen=memSeen(),pn=un.filter(isPhotoNote),ids=new Set(pn.map(n=>n.photo_id));mem=pn.length+MEM.photos.filter(p=>p.created_by!==me&&p.created_at>seen&&!ids.has(p.id)).length}
   for(const [id,n] of [['#calBadge',cal],['#memBadge',mem]]){const b=$(id);if(!b)continue;b.hidden=!n;b.textContent=n>9?'9+':n}
-  if(view==='vCal'&&un.some(n=>!isPhotoNote(n)))readNotesOf(false);if(view==='vMem'&&un.some(isPhotoNote))readNotesOf(true)}
-async function readNotesOf(photo){const ids=NOTES.filter(n=>!n.read_at&&isPhotoNote(n)===photo).map(n=>n.id);if(photo)lsSet('rd.memseen.'+tid,new Date().toISOString());
+  if(view==='vCal'&&un.some(isCalNote))readNotesOf(false);if(view==='vMem'&&un.some(isPhotoNote))readNotesOf(true)}
+async function readNotesOf(photo){const ids=NOTES.filter(n=>!n.read_at&&(photo?isPhotoNote(n):isCalNote(n))).map(n=>n.id);if(photo)lsSet('rd.memseen.'+tid,new Date().toISOString());
   const t=new Date().toISOString();NOTES.forEach(n=>{if(ids.includes(n.id))n.read_at=t});navBadges();if(ids.length)try{await rdReadNoteIds(ids)}catch(e){}}
 {const sh=show;show=function(v){sh(v);if(v==='vCal')readNotesOf(false);if(v==='vMem')readNotesOf(true);navBadges()}}
 {const ml=memLoad;memLoad=async function(){await ml();navBadges()}}
@@ -3394,19 +3399,19 @@ const IS_SVG={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function installOpen(){const E=instEnv();let h=`<div style="padding:0 16px 20px" class="inst"><h2 style="font-size:24px">📲 ${esc(T_('Put Radici on your home screen'))}</h2>`;
   if(E.standalone){h+=`<p class="instok">✅ ${esc(T_('Radici is already on your home screen. You are using it right now!'))}</p>`}
   else if(window.__bip){h+=`<p>${esc(T_('One tap and Radici gets its own icon, like a real app.'))}</p><button class="btn pri instbig" data-instgo>📲 ${esc(T_('Install Radici'))}</button>`}
-  else if(E.ios&&E.inApp){h+=`<p>${esc(T_('You opened Radici inside another app (like WhatsApp). On iPhone, only Safari can put it on the home screen.'))}</p>
+  else if(E.ios&&E.inApp){h+=`<p>${esc(T_('You opened Radici inside another app (like WhatsApp). On iPhone, open it in Safari or Chrome to put it on the home screen.'))}</p>
     <ol class="insteps"><li><span class="instn">1</span>${esc(T_('Tap the button below to copy the link.'))}<button class="btn pri instbig" data-instcopy>🔗 ${esc(T_('Copy the Radici link'))}</button></li>
-    <li><span class="instn">2</span>${esc(T_('Open Safari (the blue compass icon), tap the address bar at the bottom and paste the link.'))}</li>
+    <li><span class="instn">2</span>${esc(T_('Open Safari (the blue compass icon) or Chrome, tap the address bar and paste the link.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Then open these steps again from ⚙️ Settings.'))}</li></ol>`}
-  else if(E.ios){h+=`<p>${esc(T_('On iPhone it takes 3 taps in Safari:'))}</p><ol class="insteps">
-    <li><span class="instn">1</span>${esc(T_('At the very bottom of the screen, tap'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share). If you only see'))} <span class="instic">${IS_SVG.dots}</span>${esc(T_(', tap it first, then tap Share.'))}</li>
+  else if(E.ios){h+=`<p>${esc(T_('On iPhone it takes 3 taps:'))}</p><ol class="insteps">
+    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share), near the web address. It can be at the top or at the bottom of your screen.'))} ${esc(T_('Can’t see it? First tap'))} <span class="instic">${IS_SVG.dots}</span> ${esc(T_('and then Share.'))}</li>
     <li><span class="instn">2</span>${esc(T_('Scroll down the list and tap'))} <span class="instic">${IS_SVG.plus}</span> <b>${esc(T_('Add to Home Screen'))}</b>. ${esc(T_('If you don’t see it, tap “View More” or “Edit Actions”.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Add'))}</b> ${esc(T_('at the top right. Radici now has its own icon!'))}</li></ol>
-    <div class="instarrow" aria-hidden="true">⬇️</div>`}
+`}
   else{h+=`<p>${esc(T_('In Chrome or Samsung Internet:'))}</p><ol class="insteps">
-    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.vdots}</span> ${esc(T_('at the top right (or ≡ at the bottom in Samsung Internet).'))}</li>
+    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.vdots}</span> ${esc(T_('or ≡, near the web address. It can be at the top or at the bottom of your screen.'))}</li>
     <li><span class="instn">2</span>${esc(T_('Tap'))} <b>${esc(T_('Install app'))}</b> ${esc(T_('or'))} <b>${esc(T_('Add to Home screen'))}</b>.</li>
-    <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Install'))}</b>.</li></ol><div class="instarrow up" aria-hidden="true">⬆️</div>`}
+    <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Install'))}</b>.</li></ol>`}
   h+=`<p class="muted" style="margin-top:14px">${esc(T_('After that, open Radici from its icon: it opens full screen, like a real app.'))}</p></div>`;
   openSheet(h,{kind:'install'})}
 document.addEventListener('click',async e=>{
@@ -3459,7 +3464,7 @@ function badgeClear(){try{navigator.clearAppBadge&&navigator.clearAppBadge()}cat
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')badgeClear()});
 window.pushOpen=pushOpen;window.pushForget=pushForget;window.pushEnable=pushEnable;
 const PUSH_VIEW={chat:'vChat',cal:'vCal',mem:'vMem',feed:'vFeed'};
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open'&&PUSH_VIEW[d.view]&&me){try{closeSheet()}catch(x){}show(PUSH_VIEW[d.view])}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='open'&&d.view==='poke'&&me){notesLoad();return}if(d.type==='open'&&PUSH_VIEW[d.view]&&me){try{closeSheet()}catch(x){}show(PUSH_VIEW[d.view])}});
 {const _os5=onSession;onSession=async function(session){const r=await _os5.apply(this,arguments);
   if(session){badgeClear();
     const q=new URLSearchParams(location.search).get('open');if(q&&PUSH_VIEW[q]){history.replaceState(null,'',location.pathname);setTimeout(()=>{try{show(PUSH_VIEW[q])}catch(x){}},600)}
@@ -3665,16 +3670,16 @@ document.addEventListener('click',async e=>{if(e.target.closest('#msCancel')){me
 const INST_WEEK=7*864e5;
 function instSnoozed(){const t=+(localStorage.getItem('rd.instlater')||0);return Date.now()-t<INST_WEEK}
 function instNeeded(){const E=instEnv();return !E.standalone&&localStorage.getItem('rd.installed')!=='1'}
-function iosGuideHTML(){const bar=(hl)=>`<div class="sfbar"><span class="sfb">‹</span><span class="sfurl">radicibertoli.github.io</span><span class="sfb ${hl==='dots'?'hl':''}">${IS_SVG.dots}</span></div>`;
+function iosGuideHTML(){
   return `<div class="iosg" aria-hidden="true">
-   <div class="iosl"><div class="sfscreen"><div class="sftop">Radici</div><div class="sfrow"><span class="sfb">‹</span><span class="sfb hl">${IS_SVG.share}</span><span class="sfb">📖</span><span class="sfb">⧉</span></div>${bar('dots')}<i class="iosarr a1">⬇</i></div><b>1</b><span>${esc(T_('Tap Share (or ⋯ then Share)'))}</span></div>
+   <div class="iosl"><div class="sfscreen sfpick"><span class="sfbig hl">${IS_SVG.share}</span><small>${esc(T_('or'))}</small><span class="sfsteps"><span class="sfbig">${IS_SVG.dots}</span><i>→</i><span class="sfbig">${IS_SVG.share}</span></span></div><b>1</b><span>${esc(T_('Tap Share (or ⋯ then Share)'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfsheet"><div class="sfit">${esc(T_('Copy'))}</div><div class="sfit">${esc(T_('Add to Reading List'))}</div><div class="sfit hl">${IS_SVG.plus} ${esc(T_('Add to Home Screen'))}</div><div class="sfit">${esc(T_('Find on Page'))}</div></div><i class="iosarr a2">➡</i></div><b>2</b><span>${esc(T_('Tap Add to Home Screen'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfadd"><span>${esc(T_('Cancel'))}</span><span class="hl">${esc(T_('Add'))}</span></div><div class="sfapp"><img src="icons/apple-touch-icon.png" alt=""><span>Radici</span></div><i class="iosarr a3">⬆</i></div><b>3</b><span>${esc(T_('Tap Add, top right'))}</span></div>
   </div>`}
 {const _io=installOpen;installOpen=function(first){_io();const sh=$('#sheet .inst');if(!sh)return;const E=instEnv();
   if(first===true){const h=sh.querySelector('h2');if(h)h.textContent='📲 '+T_('Install Radici on your phone');
     sh.insertAdjacentHTML('beforeend',`<button class="btn ghost wide" data-instlater style="margin-top:10px">${esc(T_('Later'))}</button>`)}
-  if(E.ios&&!E.inApp&&!E.standalone&&!window.__bip){const ol=sh.querySelector('.insteps');if(ol)ol.insertAdjacentHTML('beforebegin',iosGuideHTML());const ar=sh.querySelector('.instarrow');if(ar)ar.remove()}
+  if(E.ios&&!E.inApp&&!E.standalone&&!window.__bip){const ol=sh.querySelector('.insteps');if(ol)ol.insertAdjacentHTML('beforebegin',iosGuideHTML());}
   if(E.inApp&&!E.standalone){const h=sh.querySelector('h2');if(h)h.textContent='🧭 '+T_('Open this link in Safari');if(!E.ios){const p=sh.querySelector('p');if(p)p.insertAdjacentHTML('afterend',`<p>${esc(T_('Tap ⋮ or ⋯ and choose “Open in browser” (Chrome), then install from there.'))}</p><button class="btn pri instbig" data-instcopy>🔗 ${esc(T_('Copy the Radici link'))}</button>`)}}}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-instlater]')){localStorage.setItem('rd.instlater',String(Date.now()));localStorage.removeItem('rd.instnow');closeSheet()}
   if(e.target.closest('[data-instpillx]')){e.stopPropagation();localStorage.setItem('rd.instpill',String(Date.now()));instPill()}
@@ -3695,6 +3700,21 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-instshar
 /* v127: parents edit their kids' avatar too (asked by Bertoli) */
 {const _os7=openSheet;openSheet=function(h,o){const r=_os7.apply(this,arguments);try{if(o&&o.kind==='profile'&&o.id){const p=P[o.id];if(p&&p.claimedBy&&p.claimedBy!==me&&isMyKid(p)){const box=$('#sheet');const b=document.createElement('button');b.className='btn wide';b.style.margin='8px 16px';b.dataset.kidav=p.claimedBy;b.textContent='🧒 '+T_('Edit their avatar')+' ('+(p.first||'')+')';box.appendChild(b)}}}catch(e){}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kidav]');if(b)openAvatarMaker(b.dataset.kidav)});
+
+/* v137: pokes from the family map (asked by Bertoli). The database checks both people are in the family and allows one poke per person every 5 minutes */
+async function pokeSend(pid,btn){const p=P[pid];if(!p||!tid)return;if(btn)btn.disabled=true;
+  try{const r=await sb.rpc('poke',{fid:tid,pid});if(r.error)throw r.error;
+    toast(r.data==='wait'?T_('You already poked them. Try again in 5 minutes.'):`👉 ${T_('Poke sent to')} ${p.first||name(p)}`+(r.data==='app'?` · ${T_('visible next time they open Radici')}`:''))}
+  catch(e){toast(T_('That didn’t work. Check your connection and try again.'))}
+  if(btn)setTimeout(()=>{btn.disabled=false},1500)}
+const pokesNew=()=>{const s=new Set();return NOTES.filter(n=>n.kind==='poke'&&!n.read_at&&n.actor_id&&!s.has(n.actor_id)&&s.add(n.actor_id))};
+function pokeShow(){const L=pokesNew();if(!L.length)return;
+  openSheet(`<div class="pokesh" data-noi18n><span class="pokehand" aria-hidden="true">👉</span>${L.map(n=>{const per=memberPerson(n.actor_id);return `<div class="one">${userFace(n.actor_id,'ph')}<h2 style="font-size:24px;margin:0">${esc(noteText(n))}</h2><div class="row2">${per?`<button class="btn pri" data-poke="${esc(per.id)}">👉 ${esc(T_('Poke back'))}</button>`:''}<button class="btn" data-pokemsg="${esc(n.actor_id)}">💬 ${esc(T_('Message'))}</button></div></div>`}).join('')}</div>`,{kind:'poke'});
+  const ids=NOTES.filter(n=>n.kind==='poke'&&!n.read_at).map(n=>n.id),t=new Date().toISOString();NOTES.forEach(n=>{if(ids.includes(n.id))n.read_at=t});bellBadge();rdReadNoteIds(ids).catch(()=>{})}
+/* shown once the screen is free: never on top of another sheet, the birthday page or the loading screen */
+let pokeT=null;function pokeSoon(){clearTimeout(pokeT);if(!pokesNew().length)return;let n=0;const go=()=>{if(!pokesNew().length)return;if(sheetState||$('#bdaySplash')||!$('#app')||$('#app').hidden){if(++n<60)pokeT=setTimeout(go,1500);return}pokeShow()};pokeT=setTimeout(go,900)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-poke]');if(b){pokeSend(b.dataset.poke,b);return}const m=e.target.closest('[data-pokemsg]');if(m){closeSheet();openThread(m.dataset.pokemsg)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tid&&me)notesLoad()});
 
 let dayShown=new Date().toDateString();
 /* v130: a birthday wish never stays in the box of another chat; the birthday page also comes up when the app wakes on the day */
@@ -4438,7 +4458,6 @@ main.credit #vTree.mode-all{bottom:var(--credh,30px)}
 .insteps{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:12px}.insteps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px 12px 52px;position:relative;line-height:1.5}
 .instn{position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
 .instic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#e9f1ff;color:#0a66d8;vertical-align:middle}.instic svg{width:20px;height:20px}
-.instarrow{text-align:center;font-size:34px;animation:instb 1s ease-in-out infinite}.instarrow.up{animation-name:instu}@keyframes instb{50%{transform:translateY(8px)}}@keyframes instu{50%{transform:translateY(-8px)}}
 .instok{background:#e8f6ea;border:1px solid #9fd3a8;border-radius:12px;padding:12px}
 .fmid.split{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fmid.split .pl{grid-column:1;justify-content:flex-end;padding:0}.fmid.split .fcen{grid-column:2;display:flex;justify-content:center;min-width:0}.fmid.split .pr{grid-column:3;justify-content:flex-start;padding:0}
 @media (max-width:600px){.fmid.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fmid.split .fcen{grid-column:1/3;grid-row:1}.fmid.split .pl{grid-column:1;grid-row:2;justify-content:center}.fmid.split .pr{grid-column:2;grid-row:2;justify-content:center}.fmid.split .pl,.fmid.split .pr{align-self:start}}
@@ -4611,11 +4630,9 @@ body:has(#home:not([hidden])) #devHome{display:block}
 .iosl>b{position:absolute;top:6px;left:calc(50% - 120px);width:28px;height:28px;border-radius:50%;background:var(--accent,#8a3b4a);color:#fff;display:grid;place-items:center}
 .iosl>span{font-weight:600;text-align:center}
 .sfscreen{position:relative;width:210px;height:190px;border-radius:22px;border:3px solid #222;background:#f2f2f7;overflow:hidden;color:#111}
-.sftop{text-align:center;font:600 13px/1 system-ui;padding:14px 0;color:#666}
-.sfrow{position:absolute;left:8px;right:8px;bottom:44px;display:flex;justify-content:space-around}
-.sfbar{position:absolute;left:8px;right:8px;bottom:8px;height:32px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 8px;font:12px system-ui;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-.sfurl{flex:1;text-align:center;color:#333;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sfb{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;color:#0a84ff}.sfb svg{width:18px;height:18px}
+.sfpick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:15px system-ui}
+.sfbig{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:#fff;color:#0a84ff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.sfbig svg{width:28px;height:28px}.sfbig.hl{border-radius:14px}
+.sfsteps{display:flex;align-items:center;gap:8px;direction:ltr}.sfsteps i{font-style:normal;color:#666}
 .hl{outline:3px solid #ff9f0a;outline-offset:1px;border-radius:8px;animation:iosp 1s infinite alternate}
 @keyframes iosp{to{outline-color:rgba(255,159,10,.25)}}
 .sfsheet{position:absolute;left:8px;right:8px;bottom:8px;top:24px;background:#fff;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;font:13px system-ui}
@@ -4624,7 +4641,7 @@ body:has(#home:not([hidden])) #devHome{display:block}
 .sfadd .hl{padding:2px 6px}
 .sfapp{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:22px;font:12px system-ui}.sfapp img{width:58px;height:58px;border-radius:14px}
 .iosarr{position:absolute;font-style:normal;font-size:28px;color:#ff9f0a;animation:iosb .8s infinite alternate}
-.iosarr.a1{right:10px;bottom:40px}.iosarr.a2{left:-2px;top:96px}.iosarr.a3{right:18px;top:30px}
+.iosarr.a2{left:-2px;top:96px}.iosarr.a3{right:18px;top:30px}
 @keyframes iosb{to{transform:translateY(-6px)}}
 .iosarr.a2{animation-name:iosbx}@keyframes iosbx{to{transform:translateX(6px)}}
 .bdnext1{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:22px;padding:16px;margin:8px 0 12px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ff7a7a,#ffb347 45%,#9b6bff);box-shadow:0 10px 24px rgba(155,107,255,.3)}
