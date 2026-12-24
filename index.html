@@ -487,14 +487,11 @@ label.pick input:focus-visible~.tick{outline:2px solid var(--accent);outline-off
 .pchip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .mpanel{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow);animation:fvIn .35s}
 .mpanel h3{font-size:22px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mpanel .ppl{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.mpanel .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
 .mpanel .ppl button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px;text-align:left;min-height:56px}
 .mpanel .ppl .ph{width:40px;height:40px;font-size:14px}
 .mpanel .ppl b{font-size:14px;display:block;line-height:1.2}
 .mpanel .ppl small{color:var(--muted);font-size:12px}
-.mpanel .pokerow{grid-column:1/-1;display:flex;gap:8px}.mpanel .pokerow [data-go]{flex:1;min-width:0}
-.mpanel .ppl .pokeb{flex:none;justify-content:center;gap:6px;padding:8px 16px;font-weight:700;background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#191713);cursor:pointer}
-.mpanel .ppl .pokeb:disabled{opacity:.55}
 .pokesh{text-align:center;padding:0 16px 20px}.pokesh .ph{width:96px;height:96px;font-size:32px;margin:0 auto 10px}.pokesh .pokehand{font-size:40px;display:inline-block;animation:pokeh .5s ease-in-out 4 alternate}@keyframes pokeh{to{transform:translateX(12px)}}
 .pokesh .one{padding:14px 0;border-top:1px solid var(--line)}.pokesh .one:first-of-type{border-top:0}.pokesh .row2{display:flex;gap:8px;margin-top:12px}.pokesh .row2 .btn{flex:1}
 </style>
@@ -602,9 +599,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=140"></script>
+<script src="i18n.js?v=141"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=140"></script>
+<script src="radici-data.js?v=141"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1125,8 +1122,8 @@ function focusHTML(id){const p=P[id];const bd=parseDate(p.born);const phone=Stri
     <h2>${esc(name(p))}</h2><div class="yr">${IC.cake}${esc(born)}</div>
     ${meta.length?`<div class="meta">${meta.join('')}</div>`:''}
     ${p.died?'<div class="memo2">In loving memory</div>':''}`;
-  if(!p.died){h+=`<div class="phbox">${phone?`<div class="num">${esc(phone)}</div><div class="btns"><a class="btn" href="tel:+${esc(digits)}">${IC.call}Call</a>${canChatWith(p)?`<button class="btn pri" data-fact="msg">${IC.msg}Message</button>`:''}<button class="btn" data-copy="${esc(phone)}">${IC.copy}Copy</button></div>`
-      :`<div>${p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:'<span class="muted">Phone number to be added</span>'}</div>${canChatWith(p)?`<div class="btns"><button class="btn pri" data-fact="msg">${IC.msg}Message</button></div>`:''}`}
+  if(!p.died){h+=`<div class="phbox">${phone?`<div class="num">${esc(phone)}</div><div class="btns"><a class="btn" href="tel:+${esc(digits)}">${IC.call}Call</a>${canChatWith(p)?`<button class="btn pri" data-fact="msg">${IC.msg}Message</button>`:''}${pokeBtn(p)}<button class="btn" data-copy="${esc(phone)}">${IC.copy}Copy</button></div>`
+      :`<div>${p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:'<span class="muted">Phone number to be added</span>'}</div>${canChatWith(p)?`<div class="btns"><button class="btn pri" data-fact="msg">${IC.msg}Message</button>${pokeBtn(p)}</div>`:''}`}
       ${!canChatWith(p)&&!you&&!p.tooYoung?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">${p.claimedBy?'':'Not on Radici yet. Invite them so you can message here.'}</p>`:''}</div>`}
   h+=`<div class="more"><button class="btn ghost" data-fact="profile">Full profile</button>${canAdd()?'<button class="btn ghost" data-fact="addrel">+ Add a relative</button>':''}${canEditP(p)?'<button class="btn ghost" data-fact="edit">Edit</button>':''}${mine&&mine.id!==id?'<button class="btn ghost" data-fact="rel">How are we related?</button>':''}${!p.claimedBy&&!mine&&!p.died&&tree&&tree.selfEdit?'<button class="btn ghost" data-fact="claim">This is me</button>':''}</div></div>`;
   return h}
@@ -1250,7 +1247,7 @@ function mapOption(groups){const ac=css('--accent')||'#d9482f';return{background
     symbolSize:v=>14+Math.min(26,Math.sqrt(v[2])*7),itemStyle:{color:ac,borderColor:'#fff',borderWidth:2,shadowBlur:10,shadowColor:'rgba(0,0,0,.25)'},
     label:{show:true,formatter:x=>String(x.data.n),color:'#fff',fontWeight:700,fontSize:11},emphasis:{scale:true},zlevel:2}]}}
 function mapPanel(g){if(!g)return'';return `<div class="mpanel"><h3><span>${esc(g.label)}${countryOf(g.label)&&FLAG[countryOf(g.label)]?' '+FLAG[countryOf(g.label)]:''}</span><span class="muted" style="font:600 15px Figtree">${g.people.length} ${g.people.length===1?'person':'people'}</span></h3>
-  <div class="ppl">${g.people.sort((a,b)=>name(a).localeCompare(name(b))).map(p=>{const b=`<button data-go="${esc(p.id)}">${phHTML(p)}<span><b>${esc(name(p))}</b><small>${esc(yrsShort(p))}</small></span></button>`;return canChatWith(p)?`<div class="pokerow">${b}<button type="button" class="pokeb" data-poke="${esc(p.id)}" data-noi18n aria-label="${esc(T_('Poke')+' '+name(p))}">👉 ${esc(T_('Poke'))}</button></div>`:b}).join('')}</div></div>`}
+  <div class="ppl">${g.people.sort((a,b)=>name(a).localeCompare(name(b))).map(p=>`<button data-go="${esc(p.id)}">${phHTML(p)}<span><b>${esc(name(p))}</b><small>${esc(yrsShort(p))}</small></span></button>`).join('')}</div></div>`}
 let mapGroups=[];
 async function renderMap(){const {groups,missing}=groupsFor(mapMode);mapGroups=groups;
   const total=groups.reduce((s,g)=>s+g.people.length,0);const countries=new Set(groups.map(g=>countryOf(g.label)||g.label));
@@ -1296,7 +1293,7 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
   else{h+=`<div class="sec"><h3>Contact &amp; birthday</h3>
     <div class="kv"><span class="k">Birthday</span><span class="v">${bd&&bd.d?esc(`${bd.d} ${MONTHS[bd.m-1]}`)+`<span class="muted" style="font-weight:500"> · born ${esc(bd.y)}${esc(ageTxt)}</span>`:born?esc(born)+'<span class="muted" style="font-weight:500"> · day not added yet</span>':'<span class="muted">Not added yet</span>'}</span></div>
     ${p.birthPlace?`<div class="kv"><span class="k">Born in</span><span class="v">${esc(p.birthPlace)}</span></div>`:''}
-    <div class="kv"><span class="k">Phone</span><span class="v">${phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA}</span>${phone&&p.claimedBy!==me?`<span class="act"><a class="btn" href="tel:${esc(digits?'+'+digits.replace(/^00/,''):phone)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-act="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits.replace(/^00/,''))}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button></span>`:''}</div>
+    <div class="kv"><span class="k">Phone</span><span class="v">${phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA}</span>${phone&&p.claimedBy!==me?`<span class="act"><a class="btn" href="tel:${esc(digits?'+'+digits.replace(/^00/,''):phone)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-act="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits.replace(/^00/,''))}" target="_blank" rel="noopener">WhatsApp</a>`}${pokeBtn(p)}<button class="btn" data-copy="${esc(phone)}">Copy</button></span>`:''}</div>
     <div class="kv"><span class="k">Email</span><span class="v">${email?esc(email):'<span class="muted">Not added yet</span>'}</span>${email?`<span class="act"><a class="btn" href="mailto:${esc(email)}">Email</a><button class="btn" data-copy="${esc(email)}">Copy</button></span>`:''}</div>
     <div class="kv"><span class="k">Lives in</span><span class="v">${p.livesIn?esc(p.livesIn):TBA}</span></div></div>`}
   h+=`<div class="sec"><h3>Family</h3>
@@ -1308,7 +1305,7 @@ function openProfile(id,keepScroll,flip){const p=P[id];if(!p)return;const sc=$('
   h+=profilePhotosHTML(id);
   const ed=canEditP(p),mgr=isManager(),mine=myPerson();
   h+=aboutCard(p);
-  h+=`<div class="acts"><button class="btn pri" data-act="tree">Show on tree</button>${mine&&mine.id!==id?'<button class="btn" data-act="rel">How are we related?</button>':''}${canChatWith(p)&&!phone?'<button class="btn" data-act="msg">Message</button>':''}${ed?'<button class="btn" data-act="edit">Edit</button>':''}</div>`;
+  h+=`<div class="acts"><button class="btn pri" data-act="tree">Show on tree</button>${mine&&mine.id!==id?'<button class="btn" data-act="rel">How are we related?</button>':''}${canChatWith(p)&&!phone?'<button class="btn" data-act="msg">Message</button>'+pokeBtn(p):''}${ed?'<button class="btn" data-act="edit">Edit</button>':''}</div>`;
   if(canAdd())h+=`<div class="sec"><h3>Add a relative</h3><div class="acts" style="margin:6px 0 12px"><button class="btn" data-add="parent">+ Parent</button><button class="btn" data-add="partner">+ Partner</button><button class="btn" data-add="child">+ Child</button><button class="btn" data-add="sibling">+ Brother or sister</button></div></div>`;
   if(tree&&tree.selfEdit&&!p.claimedBy&&!mine&&!p.died)h+=`<div class="acts"><button class="btn ghost" data-act="claim">This is me — let me fill in my own details</button></div>`;
   if(mgr&&isTheirs(p)&&!ed)h+=`<div class="sec"><p class="muted" style="margin:0 0 8px">${esc(T_(under15(p)?'This child is on Radici. Their parents edit this card.':'This person is on Radici and edits their own card.'))}</p><button class="btn ghost" data-act="unclaim">${esc(T_('Unlink from their account'))}</button></div>`;
@@ -1438,7 +1435,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v140 · 24/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v141 · 24/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -1546,7 +1543,7 @@ function backHTML(p){const bd=parseDate(p.born),t=new Date();let age='';if(!p.di
   if(p.died){h+=row('Born',esc([fmtDate(p.born),p.birthPlace].filter(Boolean).join(' · ')||'Not known'))+row('Passed away',esc(fmtDate(p.deathDate)||'Date unknown'))}
   else{h+=row('Birthday',bd&&bd.d?esc(`${bd.d} ${MONTHS[bd.m-1]} ${bd.y}`)+(age?`<span class="muted" style="font-weight:500"> · ${esc(age)}</span>`:''):bd?esc('Born in '+bd.y):none)
     +(p.birthPlace?row('Born in',esc(p.birthPlace)):'')
-    +row('Phone',phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA,phone&&p.claimedBy!==me?`<a class="btn" href="tel:+${esc(digits)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-fc="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits)}" target="_blank" rel="noopener">WhatsApp</a>`}<button class="btn" data-copy="${esc(phone)}">Copy</button>`:'')
+    +row('Phone',phone?esc(phone):p.tooYoung?YOUNG_TXT:p.phoneLock?LOCK_TXT:TBA,phone&&p.claimedBy!==me?`<a class="btn" href="tel:+${esc(digits)}">Call</a>${canChatWith(p)?'<button class="btn pri" data-fc="msg">Message</button>':`<a class="btn" href="https://wa.me/${esc(digits)}" target="_blank" rel="noopener">WhatsApp</a>`}${pokeBtn(p)}<button class="btn" data-copy="${esc(phone)}">Copy</button>`:pokeBtn(p))
     +row('Email',email?esc(email):none,email?`<a class="btn" href="mailto:${esc(email)}">Email</a><button class="btn" data-copy="${esc(email)}">Copy</button>`:'')
     +row('Lives in',p.livesIn?esc(p.livesIn):TBA)}
   h+=aboutCard(p);
@@ -1591,6 +1588,7 @@ let chatFid=null,chatMsgs=[],chatMembers=new Map(),chatStop=null,chatOpen=null,c
 const GROUP='__family__';
 function memberName(uid,list){const per=Object.values(P).find(p=>p.claimedBy===uid);if(per)return name(per);const m=(list||chatMlist).find(x=>x.user_id===uid);return m&&m.display_name||''}
 function memberPerson(uid){return Object.values(P).find(p=>p.claimedBy===uid)||null}
+const pokeBtn=p=>canChatWith(p)?`<button type="button" class="btn" data-poke="${esc(p.id)}" data-noi18n>👉 ${esc(T_('Poke'))}</button>`:''; /* only people who are on Radici can be poked */
 function canChatWith(p){return !!(p&&!p.died&&p.claimedBy&&p.claimedBy!==me&&chatMembers.has(p.claimedBy))}
 function threadKey(m){if(m.group_id)return 'g:'+m.group_id;if(!m.recipient_id)return GROUP;return m.sender_id===me?m.recipient_id:m.sender_id}
 function lastRead(k){return +(lsGet(`rd.read.${chatFid}.${k}`)||0)}
@@ -3704,7 +3702,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-instshar
 {const _os7=openSheet;openSheet=function(h,o){const r=_os7.apply(this,arguments);try{if(o&&o.kind==='profile'&&o.id){const p=P[o.id];if(p&&p.claimedBy&&p.claimedBy!==me&&isMyKid(p)){const box=$('#sheet');const b=document.createElement('button');b.className='btn wide';b.style.margin='8px 16px';b.dataset.kidav=p.claimedBy;b.textContent='🧒 '+T_('Edit their avatar')+' ('+(p.first||'')+')';box.appendChild(b)}}}catch(e){}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kidav]');if(b)openAvatarMaker(b.dataset.kidav)});
 
-/* v137: pokes from the family map (asked by Bertoli). The database checks both people are in the family */
+/* v137: pokes (asked by Bertoli), from the buttons on a relative's card since v141. The database checks both people are in the family */
 async function pokeSend(pid,btn){const p=P[pid];if(!p||!tid)return;if(btn)btn.disabled=true;
   try{const r=await sb.rpc('poke',{fid:tid,pid});if(r.error)throw r.error;
     toast(`👉 ${T_('Poke sent to')} ${p.first||name(p)}`+(r.data==='app'?` · ${T_('visible next time they open Radici')}`:''))}
