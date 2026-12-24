@@ -602,9 +602,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=138"></script>
+<script src="i18n.js?v=139"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=138"></script>
+<script src="radici-data.js?v=139"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -1436,7 +1436,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v138 · 24/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v139 · 24/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -3393,6 +3393,7 @@ function instEnv(){const ua=navigator.userAgent||'';const ios=/iPhone|iPad|iPod/
   const inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line\/|Messenger|TikTok|wv\)/.test(ua)||(ios&&!/Safari\//.test(ua));
   const iosOther=ios&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);const android=/Android/.test(ua);return{ios,standalone,inApp,iosOther,android}}
 const IS_SVG={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>',
+  lines:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   vdots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
@@ -3404,12 +3405,12 @@ function installOpen(){const E=instEnv();let h=`<div style="padding:0 16px 20px"
     <li><span class="instn">2</span>${esc(T_('Open Safari (the blue compass icon) or Chrome, tap the address bar and paste the link.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Then open these steps again from ⚙️ Settings.'))}</li></ol>`}
   else if(E.ios){h+=`<p>${esc(T_('On iPhone it takes 3 taps:'))}</p><ol class="insteps">
-    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share), near the web address. It can be at the top or at the bottom of your screen.'))} ${esc(T_('Can’t see it? First tap'))} <span class="instic">${IS_SVG.dots}</span> ${esc(T_('and then Share.'))}</li>
+    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share), near the web address. It can be at the top or at the bottom of your screen.'))} ${esc(T_('Can’t see it? First tap'))} <span class="instic">${IS_SVG.dots}</span> ${esc(T_('or'))} <span class="instic">${IS_SVG.lines}</span> ${esc(T_('and then Share.'))}</li>
     <li><span class="instn">2</span>${esc(T_('Scroll down the list and tap'))} <span class="instic">${IS_SVG.plus}</span> <b>${esc(T_('Add to Home Screen'))}</b>. ${esc(T_('If you don’t see it, tap “View More” or “Edit Actions”.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Add'))}</b> ${esc(T_('at the top right. Radici now has its own icon!'))}</li></ol>
 `}
   else{h+=`<p>${esc(T_('In Chrome or Samsung Internet:'))}</p><ol class="insteps">
-    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.vdots}</span> ${esc(T_('or ≡, near the web address. It can be at the top or at the bottom of your screen.'))}</li>
+    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.vdots}</span> ${esc(T_('or'))} <span class="instic">${IS_SVG.lines}</span> ${esc(T_('near the web address. It can be at the top or at the bottom of your screen.'))}</li>
     <li><span class="instn">2</span>${esc(T_('Tap'))} <b>${esc(T_('Install app'))}</b> ${esc(T_('or'))} <b>${esc(T_('Add to Home screen'))}</b>.</li>
     <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Install'))}</b>.</li></ol>`}
   h+=`<p class="muted" style="margin-top:14px">${esc(T_('After that, open Radici from its icon: it opens full screen, like a real app.'))}</p></div>`;
@@ -3672,7 +3673,7 @@ function instSnoozed(){const t=+(localStorage.getItem('rd.instlater')||0);return
 function instNeeded(){const E=instEnv();return !E.standalone&&localStorage.getItem('rd.installed')!=='1'}
 function iosGuideHTML(){
   return `<div class="iosg" aria-hidden="true">
-   <div class="iosl"><div class="sfscreen sfpick"><span class="sfbig hl">${IS_SVG.share}</span><small>${esc(T_('or'))}</small><span class="sfsteps"><span class="sfbig">${IS_SVG.dots}</span><i>→</i><span class="sfbig">${IS_SVG.share}</span></span></div><b>1</b><span>${esc(T_('Tap Share (or ⋯ then Share)'))}</span></div>
+   <div class="iosl"><div class="sfscreen sfpick"><span class="sfbig hl">${IS_SVG.share}</span><small>${esc(T_('or'))}</small><span class="sfsteps"><span class="sfbig">${IS_SVG.dots}</span><i>/</i><span class="sfbig">${IS_SVG.lines}</span><i>→</i><span class="sfbig">${IS_SVG.share}</span></span></div><b>1</b><span>${esc(T_('Tap Share (or ⋯ / ☰ then Share)'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfsheet"><div class="sfit">${esc(T_('Copy'))}</div><div class="sfit">${esc(T_('Add to Reading List'))}</div><div class="sfit hl">${IS_SVG.plus} ${esc(T_('Add to Home Screen'))}</div><div class="sfit">${esc(T_('Find on Page'))}</div></div><i class="iosarr a2">➡</i></div><b>2</b><span>${esc(T_('Tap Add to Home Screen'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfadd"><span>${esc(T_('Cancel'))}</span><span class="hl">${esc(T_('Add'))}</span></div><div class="sfapp"><img src="icons/apple-touch-icon.png" alt=""><span>Radici</span></div><i class="iosarr a3">⬆</i></div><b>3</b><span>${esc(T_('Tap Add, top right'))}</span></div>
   </div>`}
@@ -3680,7 +3681,7 @@ function iosGuideHTML(){
   if(first===true){const h=sh.querySelector('h2');if(h)h.textContent='📲 '+T_('Install Radici on your phone');
     sh.insertAdjacentHTML('beforeend',`<button class="btn ghost wide" data-instlater style="margin-top:10px">${esc(T_('Later'))}</button>`)}
   if(E.ios&&!E.inApp&&!E.standalone&&!window.__bip){const ol=sh.querySelector('.insteps');if(ol)ol.insertAdjacentHTML('beforebegin',iosGuideHTML());}
-  if(E.inApp&&!E.standalone){const h=sh.querySelector('h2');if(h)h.textContent='🧭 '+T_('Open this link in Safari');if(!E.ios){const p=sh.querySelector('p');if(p)p.insertAdjacentHTML('afterend',`<p>${esc(T_('Tap ⋮ or ⋯ and choose “Open in browser” (Chrome), then install from there.'))}</p><button class="btn pri instbig" data-instcopy>🔗 ${esc(T_('Copy the Radici link'))}</button>`)}}}}
+  if(E.inApp&&!E.standalone){const h=sh.querySelector('h2');if(h)h.textContent='🧭 '+T_('Open this link in Safari');if(!E.ios){const p=sh.querySelector('p');if(p)p.insertAdjacentHTML('afterend',`<p>${esc(T_('Tap ⋮, ⋯ or ☰ and choose “Open in browser” (Chrome), then install from there.'))}</p><button class="btn pri instbig" data-instcopy>🔗 ${esc(T_('Copy the Radici link'))}</button>`)}}}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-instlater]')){localStorage.setItem('rd.instlater',String(Date.now()));localStorage.removeItem('rd.instnow');closeSheet()}
   if(e.target.closest('[data-instpillx]')){e.stopPropagation();localStorage.setItem('rd.instpill',String(Date.now()));instPill()}
   else if(e.target.closest('[data-instpill]')){installOpen()}});
@@ -4632,7 +4633,7 @@ body:has(#home:not([hidden])) #devHome{display:block}
 .sfscreen{position:relative;width:210px;height:190px;border-radius:22px;border:3px solid #222;background:#f2f2f7;overflow:hidden;color:#111}
 .sfpick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:15px system-ui}
 .sfbig{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:#fff;color:#0a84ff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.sfbig svg{width:28px;height:28px}.sfbig.hl{border-radius:14px}
-.sfsteps{display:flex;align-items:center;gap:8px;direction:ltr}.sfsteps i{font-style:normal;color:#666}
+.sfsteps .sfbig{width:46px;height:46px}.sfsteps{display:flex;align-items:center;gap:6px;direction:ltr}.sfsteps i{font-style:normal;color:#666}
 .hl{outline:3px solid #ff9f0a;outline-offset:1px;border-radius:8px;animation:iosp 1s infinite alternate}
 @keyframes iosp{to{outline-color:rgba(255,159,10,.25)}}
 .sfsheet{position:absolute;left:8px;right:8px;bottom:8px;top:24px;background:#fff;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;font:13px system-ui}
