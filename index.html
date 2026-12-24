@@ -602,9 +602,9 @@ form.ed label.toggle{display:flex;font-size:16px;color:var(--ink);margin:12px 0 
 <div id="scrim" class="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="i18n.js?v=139"></script>
+<script src="i18n.js?v=140"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="radici-data.js?v=139"></script>
+<script src="radici-data.js?v=140"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -749,13 +749,14 @@ $('#joinForm').addEventListener('submit',async e=>{e.preventDefault();const c=$(
 });
 
 /* ---------- open a tree ---------- */
+let treeIn=false; /* true once this family's people have arrived */
 async function openTree(id){
-  unsub.forEach(f=>f());unsub=[];tid=id;P={};U={};lsSet('ft.last',id);T={x:0,y:0,k:1};userMoved=false;
+  unsub.forEach(f=>f());unsub=[];tid=id;P={};U={};treeIn=false;lsSet('ft.last',id);T={x:0,y:0,k:1};userMoved=false;
   $('#home').hidden=true;$('#boot').hidden=true;$('#app').hidden=false;
   let first=true;const timer=setTimeout(()=>toast('Still loading the family…'),10000);
   unsub.push(db.doc('trees/'+id).onSnapshot(s=>{tree=s.exists?{...s.data()}:null;$('#treeTitle').textContent=tree?tree.name:'Family'},()=>{}));
   let gotP=false,gotU=false;
-  const done=()=>{if(gotP&&gotU){clearTimeout(timer);renderAll(first);first=false}};
+  const done=()=>{if(gotP&&gotU){clearTimeout(timer);treeIn=true;renderAll(first);first=false}};
   unsub.push(db.collection(`trees/${id}/people`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};P=n;gotP=true;done();if(chatFid===id&&Object.values(n).some(p=>p.claimedBy&&!chatMembers.has(p.claimedBy)))refreshMembers().then(()=>{if(tid===id)renderAll(false)})},e=>{clearTimeout(timer);toast('Could not load the family.')}));
   unsub.push(db.collection(`trees/${id}/unions`).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data(),id:d.id};U=n;gotU=true;done()},()=>{}));
   show('vTree');startChat(id);calStart();try{storiesStart()}catch(e){}memStart();
@@ -941,7 +942,7 @@ function renderTree(){window.__gd=null;
   $('#bgTree').setAttribute('width',W);$('#bgTree').setAttribute('height',H);$('#bgTree').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#bgTree').innerHTML='';
   const _ys=Object.values(P).map(p=>+yr(p.born)).filter(Boolean),_yr=_ys.length?` · ${Math.min(..._ys)}–${Math.max(..._ys)}`:'';const ttl=cfg?`${T_(cfg.title)}${_yr}`:(tree?(/famil|famill|عائلة/i.test(tree.name)?tree.name:tree.name+' family')+_yr:'');$('#chartTitle').textContent=ttl;$('#chartTitle').style.width=W+'px';$('#chartTitle').style.fontSize=Math.max(14,Math.min(Math.max(34,Math.min(90,W/45)),W*1.3/Math.max(8,ttl.length)))+'px';$('#chartTitle').style.whiteSpace='nowrap';
   $('#oldBtn').hidden=!cfg;$('#oldBtn').setAttribute('aria-pressed',String(showOld));$('#oldBtn').title=showOld?'Start the tree at '+(cfg?cfg.since:''):'Show older generations';
-  if(!Object.keys(pos).length)$('#cards').innerHTML=`<div style="position:absolute;left:40px;top:90px;width:280px" class="panel"><h3>No one here yet</h3><p class="muted">Start with yourself, then add parents, partners and children.</p>${isManager()?'<button class="btn pri" data-add="1">+ Add the first person</button>':''}</div>`;
+  if(treeIn&&!Object.keys(pos).length)$('#cards').innerHTML=`<div style="position:absolute;left:40px;top:90px;width:280px" class="panel"><h3>No one here yet</h3><p class="muted">Start with yourself, then add parents, partners and children.</p>${isManager()?'<button class="btn pri" data-add="1">+ Add the first person</button>':''}</div>`;
 }
 
 /* ---------- pan & zoom ---------- */
@@ -1155,6 +1156,7 @@ $('#treeNav').addEventListener('click',e=>{const b=e.target.closest('[data-tn]')
   famSub=t;if(treeMode!=='fam')setMode('fam');renderFam(true);$('#fv').scrollTo({top:0});syncTreeNav()});
 function renderFam(anim){const box=$('#fvIn');if(!box)return;syncTreeNav();
   if(famSub!=='family'&&Object.keys(P).length){if(!focusId||!P[focusId])focusId=defaultFocus();box.innerHTML=lineageHTML(focusId,famSub==='anc');if(anim){box.classList.remove('go');void box.offsetWidth;box.classList.add('go')}return}
+  if(!treeIn&&!Object.keys(P).length){box.innerHTML=`<p class="muted" style="text-align:center;padding:40px 0" data-noi18n>${esc(T_('Loading…'))}</p>`;return}
   if(!Object.keys(P).length){box.innerHTML=`<div class="panel fv-empty"><h3>No one here yet</h3><p class="muted">Start with yourself, then add parents, partners and children.</p>${isManager()?'<button class="btn pri" data-first="1">+ Add the first person</button>':''}</div>`;return}
   if(!focusId||!P[focusId])focusId=defaultFocus();const id=focusId;
   const ps=parentsOf(id),sp=unionsOf(id),kids=childrenOf(id).sort(byBirth),sib=siblingsOf(id).sort(byBirth);
@@ -1436,7 +1438,7 @@ $('#setBtn').addEventListener('click',async()=>{if(!tree)return;const mgr=isMana
     <div class="sec" style="margin:14px 0 0"><h3>Who can edit the whole tree</h3><p class="muted" style="margin:4px 0 8px;font-size:14px">You always can. Turn on others you trust, like your brother.</p>
       ${members.length?members.map(m=>`<label class="toggle" style="margin:0 0 8px"><input type="checkbox" data-helper="${esc(m)}"${(tree.helpers||[]).includes(m)?' checked':''}>${esc(nm(m))}</label>`).join(''):'<p class="muted">No one has joined yet. Share the code above.</p>'}</div>`
     :`<p class="muted" style="margin-top:14px">${mgr?esc(T_('You can edit this whole family tree.')):esc(T_('You can view this family.'))+' '+(canAdd()?esc(T_('You can also add relatives to the tree.'))+' ':'')+(tree.selfEdit?esc(T_('Tap “This is me” on your own card to fill in your details.')):'')} ${TB('It is managed by {0}.',nm(tree.ownerId))}</p>`}
-  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v139 · 24/12/2026</p>
+  <p class="muted" style="text-align:center;font-size:12px;margin:20px 0 0" data-noi18n>Radici · v140 · 24/12/2026</p>
   <p class="muted devby" style="text-align:center;font-size:12px;margin:2px 0 0">${esc(T_('Developed by Laura and Benito Bertoli'))}</p>
   </div>`;
   openSheet(h,{kind:'settings'});
@@ -3393,7 +3395,7 @@ function instEnv(){const ua=navigator.userAgent||'';const ios=/iPhone|iPad|iPod/
   const inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|Line\/|Messenger|TikTok|wv\)/.test(ua)||(ios&&!/Safari\//.test(ua));
   const iosOther=ios&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);const android=/Android/.test(ua);return{ios,standalone,inApp,iosOther,android}}
 const IS_SVG={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>',
-  lines:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  lines:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
   dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   vdots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
@@ -3405,7 +3407,7 @@ function installOpen(){const E=instEnv();let h=`<div style="padding:0 16px 20px"
     <li><span class="instn">2</span>${esc(T_('Open Safari (the blue compass icon) or Chrome, tap the address bar and paste the link.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Then open these steps again from ⚙️ Settings.'))}</li></ol>`}
   else if(E.ios){h+=`<p>${esc(T_('On iPhone it takes 3 taps:'))}</p><ol class="insteps">
-    <li><span class="instn">1</span>${esc(T_('Tap'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share), near the web address. It can be at the top or at the bottom of your screen.'))} ${esc(T_('Can’t see it? First tap'))} <span class="instic">${IS_SVG.dots}</span> ${esc(T_('or'))} <span class="instic">${IS_SVG.lines}</span> ${esc(T_('and then Share.'))}</li>
+    <li><span class="instn">1</span>${esc(T_('If you see'))} <span class="instic">${IS_SVG.share}</span> ${esc(T_('(Share) on your screen, just tap it.'))}<br>${esc(T_('If you don’t see it, tap'))} <span class="instic">${IS_SVG.dots}</span> ${esc(T_('or'))} <span class="instic">${IS_SVG.lines}</span> ${esc(T_('next to the web address, then tap Share.'))}</li>
     <li><span class="instn">2</span>${esc(T_('Scroll down the list and tap'))} <span class="instic">${IS_SVG.plus}</span> <b>${esc(T_('Add to Home Screen'))}</b>. ${esc(T_('If you don’t see it, tap “View More” or “Edit Actions”.'))}</li>
     <li><span class="instn">3</span>${esc(T_('Tap'))} <b>${esc(T_('Add'))}</b> ${esc(T_('at the top right. Radici now has its own icon!'))}</li></ol>
 `}
@@ -3673,7 +3675,7 @@ function instSnoozed(){const t=+(localStorage.getItem('rd.instlater')||0);return
 function instNeeded(){const E=instEnv();return !E.standalone&&localStorage.getItem('rd.installed')!=='1'}
 function iosGuideHTML(){
   return `<div class="iosg" aria-hidden="true">
-   <div class="iosl"><div class="sfscreen sfpick"><span class="sfbig hl">${IS_SVG.share}</span><small>${esc(T_('or'))}</small><span class="sfsteps"><span class="sfbig">${IS_SVG.dots}</span><i>/</i><span class="sfbig">${IS_SVG.lines}</span><i>→</i><span class="sfbig">${IS_SVG.share}</span></span></div><b>1</b><span>${esc(T_('Tap Share (or ⋯ / ☰ then Share)'))}</span></div>
+   <div class="iosl"><div class="sfscreen sfpick"><span class="sfbig hl">${IS_SVG.share}</span><small>${esc(T_('or'))}</small><span class="sfsteps"><span class="sfbig">${IS_SVG.dots}</span><i>/</i><span class="sfbig">${IS_SVG.lines}</span><i>→</i><span class="sfbig">${IS_SVG.share}</span></span></div><b>1</b><span>${esc(T_('Tap Share. No Share button? ⋯ or ☰ first'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfsheet"><div class="sfit">${esc(T_('Copy'))}</div><div class="sfit">${esc(T_('Add to Reading List'))}</div><div class="sfit hl">${IS_SVG.plus} ${esc(T_('Add to Home Screen'))}</div><div class="sfit">${esc(T_('Find on Page'))}</div></div><i class="iosarr a2">➡</i></div><b>2</b><span>${esc(T_('Tap Add to Home Screen'))}</span></div>
    <div class="iosl"><div class="sfscreen"><div class="sfadd"><span>${esc(T_('Cancel'))}</span><span class="hl">${esc(T_('Add'))}</span></div><div class="sfapp"><img src="icons/apple-touch-icon.png" alt=""><span>Radici</span></div><i class="iosarr a3">⬆</i></div><b>3</b><span>${esc(T_('Tap Add, top right'))}</span></div>
   </div>`}
